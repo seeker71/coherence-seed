@@ -135,6 +135,9 @@ RUST_DEEP_DRIVER = rustc --edition 2021 -C opt-level=2 -C debug-assertions=off
 # outright runs no trap: the runs that wait for a signal then end by themselves (ground/while-started.ck). check-live plants
 # the three ways out (planted-ends).
 ends_started = ends() { for k in $$(pgrep -P $$1 2> /dev/null); do kill -STOP $$k 2> /dev/null && (ends $$k); kill -9 $$k 2> /dev/null || :; done; }; trap 'exit 1' HUP INT TERM
+# A recipe that names regions, each name holding the shell's pid as a part between dots (/ck.NAME.$$$$), lets them go on every
+# way out: $(leaves) in its EXIT trap, after `ends`. What a shell killed outright leaves goes as later ones end (region/ended.ck).
+leaves = echo leave $$$$ | $(FB) > /dev/null 2>&1 || :
 
 # $(call stage_folder,FOLDER) makes FOLDER begin its starts with the stage's leaves and the passes (AArch64), as the full run
 # does for the targets Form's estimator says emit for. A start of it that fails says which and what it said, as its last words.

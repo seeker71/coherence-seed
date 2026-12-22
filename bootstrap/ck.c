@@ -92,8 +92,8 @@ static const char *shown_as(const char *asked) {
   for (int i = 0; seen_rows && i < SEEN; i++) { uint32_t pid = seen_rows[i].pid;
     if (!pid || !kill((pid_t)pid, 0) || errno != ESRCH) continue;
     __atomic_compare_exchange_n(&seen_rows[i].pid, &pid, 0, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST); }
-  for (int i = 0; seen_rows && i < SEEN; i++, none = 0)
-    if (__atomic_compare_exchange_n(&seen_rows[i].pid, &none, me, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST)) { seen_slot = &seen_rows[i]; snprintf(seen_slot->name, sizeof seen_slot->name, "%s", asked ? asked : ""); atexit(unseen); break; }
+  for (int i = SEEN; seen_rows && i-- > 0; none = 0)   /* a row that still names a region an ended run left is not taken: tools/fb.ck lets those go */
+    if (!seen_rows[i].name[0] && __atomic_compare_exchange_n(&seen_rows[i].pid, &none, me, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST)) { seen_slot = &seen_rows[i]; snprintf(seen_slot->name, sizeof seen_slot->name, "%s", asked ? asked : ""); atexit(unseen); break; }
   return asked;
 }
 /* ---- the host: every capability the floor takes from it, one function each ------- */
