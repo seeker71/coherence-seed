@@ -129,6 +129,10 @@ See the [teaching protocol](deepseek.md#learning-and-composing-recipes)
 for the distinction between generated and instruction-derived targets.
 A failed verification stays visible and ends that course. Inspect
 each result's `exact`, `source`, `origin` and `next` fields.
+Each completed family writes a JSON receipt to standard error before
+the next family starts. Save that stream to retain completed comparisons
+if memory pressure stops the worker. Standard output carries the full
+array on completion.
 
 ```sh
 make -s llama-learning-bench
