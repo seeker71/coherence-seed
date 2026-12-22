@@ -67,7 +67,8 @@ added here too.
 
 `network/wire.ck` speaks PostgreSQL's own protocol. It signs in by SCRAM-SHA-256 and goes on only when the
 server has proved that it knows the password as well. A URL without a password is for a server that asks for none;
-a server that skips the proof while the URL holds a password is refused. The statements are prepared
+a server that skips the proof while the URL holds a password is refused, and so is one that asks for more than a
+million rounds of PBKDF2, which would hold a worker too long. The statements are prepared
 together when a connection opens; one whose table was missing then is prepared again when it is asked for. The values of a request travel apart from the SQL. The connection is read-only, so a statement that writes is
 refused by the database. A lost connection is opened once more within the same request; when that does not
 help, the answer is 503, and the worker asks the database again after a second. Opening a connection takes three
