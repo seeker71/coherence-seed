@@ -1427,6 +1427,8 @@ A let's value, an argument or an earlier part of a `seq` that gives nothing leav
 when nothing asks for it. Compiled code finds out before it is written whether the answer would miss such a
 part. Where it would not and the part gives nothing, the code declines and the walker answers. It never takes the
 other arm of an `if` for it. The sweep holds this too, and `ground/code-or-walker.ck` holds it for `base.floor`.
+A node that is not there equals no node, itself included: `base.floor` and `x64.floor` take the else arm for it where the comparison
+is the condition, and `x64.floor` declines elsewhere. `ground/x64-gather.ck` holds this on x86_64.
 
 `load`, `store` and `cas` also take, in place of a room, an integer naming an area of the region:
 its number in the layout's rows (`region/layout.ck`: the process's own areas, then the
