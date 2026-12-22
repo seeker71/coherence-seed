@@ -746,7 +746,7 @@ define verify_packages
     (cd "$$work/ts-probe" && deno check clean.ts > /dev/null 2>&1) || { echo "the TypeScript runtime made from the nodes does not declare count"; exit 1; }; \
     if (cd "$$work/ts-probe" && deno check broken.ts > /dev/null 2>&1); then echo "deno check took a type error for TypeScript"; exit 1; fi; \
     printf typescript-independent | ./ck text ground/independent-targets.ck > "$$ts/driver.ts"; \
-    (cd "$$ts" && deno run --allow-read driver.ts ../ts.reference $$modules) > "$$work/independent.out" || { cat "$$work/independent.out"; echo "the packages as written in TypeScript answer differently from ours"; exit 1; }; \
+    (cd "$$ts" && deno run --check --allow-read driver.ts ../ts.reference $$modules) > "$$work/independent.out" || { cat "$$work/independent.out"; echo "the packages as written in TypeScript answer differently from ours"; exit 1; }; \
     head -1 "$$work/independent.out" | sed 's/^independent/packages: the encoder, the alphabet and the resolver written in TypeScript and run by deno, against ours/'; \
     ran() { (cd "$$ts" && deno run --allow-read driver.ts ../planted.reference $$modules 2>&1) | head -1; }; \
     differs() { ran | grep -Eq '^independent: .*, [1-9][0-9]* differ$$'; }; \
