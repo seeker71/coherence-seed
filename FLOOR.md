@@ -294,6 +294,7 @@ The loop yields the arms before the call while counting down, the then-arm at ze
 and the arms after the call while counting back up, moving by that same integer.
 Each answer suspends once from that frame. A negative argument declines to the walker.
 A when of (0 < n) whose body is that choice counts in the same loop and yields nothing when n is not positive.
+A when of (0 < n) whose body takes sixteen bytes, stores a leaf, an argument or a sum or difference of those, and yields that word on both sides of one self-call, counts in the same loop. The word is yielded on the way down and again on the way up. The loop does not call take. When n is not positive it yields nothing. Another size, the buffer as the stored word, a word that calls or loads, and a call by name stay on the caller chain.
 A chain that notes and does not mark uses that loop when the then-arm is a leaf.
 The suspend copies the journal out with that frame and copies it back when the
 answer left the journal empty. The cell holds the last note. The copy is the whole
