@@ -48,7 +48,7 @@ A kind is stored only where the nodes prove it, from these and nothing else:
   blueprint a node, `r.all` of kind `K` is `(list K)`, a part of a list of kind `(list K)` is `K`.
 - **What a function answers.** The kind of a call to a function of the scope is the join of the kind of every
   `r.return` value of that function, as the solver has it, and not the declared result. A local is the join of
-  everything it is bound to.
+  everything it is bound to. A function whose every end is a fault is proved to answer nothing.
 - **A use that faults.** `(r.member S k v)` is `(child v k S)`, which faults when `v` is not of blueprint `S`
   (`spec/nums.md`, "Reading a member"). A parameter that is read this way on every path on which the function
   answers is a `S` in every run that answers, whatever its callers pass. Only the first operand of `r.and` and `r.or`,
@@ -170,12 +170,29 @@ holds the proof against change:
   callers broke; they are mended ("Checked where a function is entered"). It observes a run and proves nothing about
   another.
 
-A test can refine the kind of a parameter or local inside a branch. Equality with an integer or
-text literal narrows the matching branch. A failed equality with one value leaves other values of
-that kind possible. A blueprint comparison can also exclude that kind from a union. Negation
-exchanges branches. Both operands hold in a true conjunction and both fail in a false disjunction.
-The right operand inherits only what reaching it proves. These facts stay within the branch.
-`ground/kind-projections.ck` checks these cases and results that depend on the argument.
+**What a test shows.** A part that may be missing, `(b.union K table.null)`, is read as a `K` where the program has
+shown that it is there. A fact is kept of a parameter, of a local, and of a member or a part at a written place in one of
+them. These give facts:
+
+- a comparison with the missing value, with a written number or text, or with `yes` or `no`; a comparison of
+  `(blueprint x)` with a written blueprint; and a part that is itself yes or no, asked as the condition;
+- `r.not` turns the arms round. Both sides hold where an `r.and` holds, and both fail where an `r.or` fails. Where an
+  `r.or` holds, or an `r.and` fails, a part is of the kind either side leaves it;
+- both arms of an `r.if-else`, the arm of an `r.if`, and the options after one of a committed choice that answered nothing;
+- a local bound to a part shares its facts, and a local bound to a test, or to a call of a function that answers one,
+  gives what the test gives;
+- after a statement whose one arm returns, faults or fails, the other arm holds. After a call of a function that faults
+  unless its test holds, the test holds. After an `r.while` its condition fails.
+
+A fact ends where its local is bound again, and a loop that binds a local ends what was known of it before the body.
+A failed comparison with one number or text leaves the other values of that kind. A part whose blueprint is a shape
+that no package declares is an entry or a node, and is said to be no more than that. A call of a function that declares
+no more than `b.any` or a `list` is also read with the kinds and the written blueprints of its own arguments, so a
+reader that takes a blueprint and answers the parts of that blueprint says so at the call.
+
+`ground/kind-projections.ck` holds the cases: a missing value tested in each of these ways has no conflict, and one used
+untested, in the wrong arm, or tested and then written over is named as a conflict each time. It also checks results that
+depend on the argument.
 `ground/independent-operators.ck` compares a typed call and the same body with unrestricted kinds.
 
 ## Checked where a function is entered
