@@ -26,9 +26,9 @@ Then open `http://127.0.0.1:8010/substrate/form`.
 
 A list takes a `limit` from 1 to 500 (50 without one) and an `offset`, and `/api/ideas/resonance` a `window_hours` from 1
 to 87600. The `selection_weight` of an idea is its share among all the ideas that match the request, not only those
-of one page; for one idea asked for by itself it is 1. A stored value that is no number, date or yes-or-no counts as absent.
+of one page; for one idea asked for by itself it is 1. The members of an answer come in an order of their own. A stored value that is no number, date or yes-or-no counts as absent.
 
-The statements are those of Coherence Network's own native routes. The paths under `/api/ideas/` that another
+The routes ask what Coherence Network's own native routes ask. The paths under `/api/ideas/` that another
 service answers, such as `/api/ideas/progress`, are rows of `network.elsewhere`, looked at before `{idea_id}`. Every other request, of any method, is handed to
 the service `NETWORK_UPSTREAM` names, so one address answers for both. Without that setting it is answered 404.
 
@@ -77,10 +77,45 @@ beside the statement's name.
 PostgreSQL 16 or later answers every statement. On an older one the peers and the lattice counts are answered 503,
 since they read a stored text only where it is sound JSON.
 
+What a route asks for is read in one transaction, so a page and its count speak of the same rows.
+
 A search takes `%` and `_` as patterns, as Coherence Network does.
 
 The connection to PostgreSQL is not encrypted, so it belongs on a private network. A URL that asks for TLS is
 refused.
+
+## Tables, queries and rows
+
+`network/table.ck` knows no table of its own. A class describes a row, its members are the columns, and one
+description gives both the SQL and the reading of the rows. In the C# view of `network/queries.ck` it reads:
+
+```csharp
+TableOf(GRAPH_NODE, "graph_nodes", [Column("id", new Field(GRAPH_NODE, ID), TEXT_KIND), ..,
+    Nullable(Column("updated_at", new Field(GRAPH_NODE, UPDATED), TIME_KIND))]);
+
+RowsOf(NodesAs(GRAPH_NODE)).Where(Equals(new Field(GRAPH_NODE, NETWORK_TYPE), Asks("type")))
+    .OrderBy(Descending(new Field(GRAPH_NODE, UPDATED))).Limit(50)
+```
+
+- **Kinds**: text, whole number of 64 bits, fraction, truth, time and JSON, each with or without null. A fraction, a
+  time and a JSON value keep the text the database wrote, so no digit is lost.
+- **Queries**: `where`, `order-by`, `limit` and `offset` on a select; `extended` adds columns worked out from a
+  query's rows, `gathered` groups or counts them, `drawn` makes rows of another class, `paired` joins two queries and
+  `unfolded` makes rows of a JSON object. The operators are the rows of `table.operators`: a new one is a row and a
+  function of one line.
+- **Values**: SQL is made from described names and those rows only. Every value given travels beside it as a
+  parameter, a plain value in a query as well as one that comes with a request.
+- **Refused while the query is made**: a member that is no column of the table, a value or a column of the
+  wrong kind, a name that is not plain small letters, digits and underscores, a member left without a column.
+- **Rows**: the columns an answer declares are compared by number, name, type and form, and each value is read
+  strictly. A null where none may be, a length that does not fit, text that is not UTF-8 or a number that does not read
+  makes the whole answer lost, and the route answers 503.
+
+`table.written` writes objects as JSON when the answer leaves. The database has judged a stored JSON value
+sound, so only its two ends are looked at here. A page of 500 rows takes a worker about a quarter of a
+second, many times what the database takes to find them.
+
+There is no insert, update or delete, and no other way to join than the inner one.
 
 ## HTTPS and what is not NUMS
 
@@ -126,7 +161,8 @@ client sends late does not cut its answer short.
 | `network/page.ck` | writes the page as elements |
 | `network/routing.ck` | hands a request to its route |
 | `network/wire.ck` | speaks to PostgreSQL, opens TLS sessions, moves octets over sockets |
-| `network/queries.ck` | holds the statements, their routes and the values they want |
+| `network/table.ck` | describes tables by classes, writes queries as SQL, reads rows into objects and writes them as JSON |
+| `network/queries.ck` | describes the graph's tables, asks them, and says what each route answers |
 | `network/workers.ck` | starts the workers and answers requests in each |
 
 `network/server.ck` loads what a data worker needs and `network/port.ck` what the playground needs. A
@@ -158,3 +194,9 @@ their bounds, and which route takes a path. The sign-in is compared with the exa
 servers that skip or falsify their proof.
 It runs expressions on both engines and compares them, and sends requests that are whole, cut
 short, malformed and without a route.
+
+`ground/table.ck` holds the SQL and the values of three queries, the queries that are refused, rows read
+from the octets of an answer, the answers that are refused, and JSON with every octet below 128, read back by
+`translation/json.ck`. It asks all of it as loaded, and again once the package's functions are machine code. Inside
+the check the host is not called, so JSON is escaped octet by octet there; `make check-native` runs the same
+program by itself, where the host finds the octets to escape.

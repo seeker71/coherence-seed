@@ -2730,6 +2730,9 @@ check-native: ck
 	  for k in 1 2 3 4 5 6 7 8 9; do cat ice/seed.ck; done | head -c 2097451 > "$$top/pieces"; \
 	  printf '(id "%s" file)' "$$top/pieces" | ./ck text lens/to-nodes.ck lens/all.ck > "$$top/pieces.ck"; \
 	  if [ -n "$$other" ]; then ( work="$$top/other"; mkdir -m 700 "$$work"; cpus=$$other; ( export CK_NO_BOOT=1 CK_IMAGES=; $(native_cpus) ); $(start_keep) ) > "$$top/other.log" 2>&1 & half=$$!; fi; \
+	  printf '%s' '(let seen (step (read (file "ground/table.ck"))) rows (read (file "ground/expect.ck")) (first (let row (child rows (range 0 (count rows))) (when ((child row 0) = "ground/table.ck") ((child (child row 1) 1) = seen)))))' \
+	    | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/table.ck"; \
+	  [ "$$(./ck run "$$work/table.ck" </dev/null)" = 'node #33' ] || { echo 'native: ground/table.ck run by itself, where JSON is escaped through the host, answers otherwise than expected'; exit 1; }; \
 	  export CK_NO_BOOT=1 CK_IMAGES=; \
 	  ./ck text ground/kernel-cases.ck > "$$work/kernel-cases" || { cat "$$work/kernel-cases"; exit 1; }; \
 	  ./ck text ground/lean-suite.ck </dev/null > "$$work/lean-suite" & lean=$$!; \
