@@ -75,7 +75,7 @@ walker and compares them, and SHA-256 with `form/sha256.ck` too. It seals texts 
 behind the tag ends just below, at and just above Poly1305's modulus, where random texts never bring it. It alters every octet of a sealed text, a key, a nonce
 and the extra data, and cuts the text at every length: each is refused. It disturbs a digest's desk as code that
 stopped midway would, and the walker still gives the right answer. It seals with AES-GCM on the walker, with the
-compiled recipes and with the processor's instructions, and the three agree. Instructions that do nothing, or that the processor does
+compiled recipes and with the processor's instructions, texts and extra data from none to several blocks, and the three agree. Instructions that do nothing, or that the processor does
 not know, are left aside. It answers the names of the parts that do
 not hold. `make check-native` runs it on each processor the host has, so on an Apple machine also as x86-64
 through Rosetta.
