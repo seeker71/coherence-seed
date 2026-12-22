@@ -221,6 +221,9 @@ the map's identity. Both targets take the same captured recipe.
 ```
 
 `ground/metal-programs.ck` compares both targets with the original bindings.
+Before capturing `lens.unmarked?`, the comparison checks the lens cache against
+the marked rows over all bytes. It flips the last byte of a copy and requires
+the same check to refuse it before the Metal compiler runs.
 It runs `lens.wordchar?` and `lens.hexval` over all bytes, `emit.jump-kind` and
 `emit.disp` over Arm encoding rows, and `emit.fits` at displacement boundaries.
 
