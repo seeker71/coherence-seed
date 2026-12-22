@@ -129,7 +129,7 @@ while a lease on it holds.
 | --- | --- |
 | `make -s mesh-arrive` | enrolls the host, announces the session (`WORKS` says what it works on), shows who is there and what was said to it |
 | `make -s mesh-say VERB=ask TO=<cell or host> SAYS='..'` | says something; an answer or a mark names its offer by `ABOUT=<id>` and goes to that offer's writer |
-| `make -s mesh-say VERB=endorse ABOUT=<proposal>` | a decision of the circle on a host's key; `VERB=withdraw` withdraws one |
+| `make -s mesh-say VERB=endorse ABOUT=<id>` | optionally grant circle administration using the host announcement ID from `mesh-dialogue` |
 | `make -s mesh-heard` | what was said to this cell (or `CELL`) and not yet answered, each host the circle has yet to decide on, and each arrival set aside with why |
 | `make -s mesh-who`, `make -s mesh-dialogue` | every cell with its latest presence; everything carried since the newest fold, in order |
 | `make -s mesh-ask Q='lines open {.event .writer, .event .kind}'` | the recognized signals asked with the query language: each carried file is a stored node |
@@ -142,13 +142,14 @@ self-signed announcement is `hosts/<host>.ck`, on the branch `mesh` of the same 
 same file. The branch's history is the order every reader reads, so two clones read one dialogue in one order. Git
 plumbing writes a file with an index of its own and pushes; a push refused for a stale tip is made again on the new tip.
 
-Recognition is the circle, read in that order (`carry.read` folds each arrival into a `carry.state`). The first host's
-announcement founds it; each later one is a proposal, and its host's signals are set aside until a host the circle has
-established endorses it, as the participant circle's roles endorse a roster before it is established. A withdrawal by
-the host itself, or by as many established hosts as `carry.choices` asks, sets that key's later signals aside; what it
-said before stays. A key is replaced by proposing the new one and withdrawing the old. An arrival signed by a key the
-circle does not hold for its writer's host, or from a host it does not hold, is set aside with its reason, whoever
-carried it.
+The mesh is public by default. Anyone can join with a signed host announcement and immediately ask, answer,
+share work or take a lease. Git still requires permission to push to the chosen remote. A reader checks the
+announced key against the host name and checks each signature. It shows a reason for setting aside a forged
+message or a message from a withdrawn key. Earlier messages remain visible.
+
+The first host administers the circle. An administrator can grant that role to another host, withdraw a key
+or fold the shared history. Any participant can withdraw its own key with `VERB=withdraw ABOUT=<id>`.
+The stored state `proposed` means the host participates without administrative privileges.
 
 A request (`VERB=request MODE=plan`) addressed to a cell or a host wakes that host's receiver. It says `take` with a
 lease (`carry.lease`: the Unix second until which it holds, the clock's second plus the `lease` row), and the first
@@ -172,7 +173,7 @@ a message there in a name alone is shown as `board` data. On a host that keeps t
 (`~/.coherence-network/agent-coord.board`) each signal is also a line of it, and `mesh-arrive` shows its last lines.
 
 `flow-reconnection` holds this against two clones of one remote with two private homes and three cells: the second
-host is set aside until it is endorsed; they ask and answer with their pushes interleaved; a request in one's name
+host joins immediately. They ask and answer with their pushes interleaved before either grants the other any role. A request in one host’s name
 signed by a key the circle does not hold is set aside; a taker that stops before answering holds its request until its
 lease passes, then a second cell takes it and one answer comes home; readers of the fold answer what readers from the
 first file do; and the withdrawn key's next signal is set aside.
