@@ -1897,11 +1897,13 @@ the branch displacement past the operation. On x86-64 it recognizes both
 register and stack transfers. The verifier trusts the specified instruction
 fragments and calling convention. A replacement needs no reference emission.
 The artifact's proof input records the decoded operands and checked rule.
-The proof cache requires the same target, source goal, complete candidate
-and decoder binding. The x86-64 block compiler indexes the existing word
-target rules at load time. The verifier has its own operation table.
+Each proof request checks the full rule against the verifier's operation
+table and decodes the candidate again. A previous proof cannot authorize
+another program. The runtime reuses the approved publication on subsequent
+calls. The x86-64 block compiler indexes its own word target rules at load time.
 
-`ground/profile-clock.ck` tests both source forms, disables reference emission
+`ground/profile-clock.ck` tests both source forms, presents a mismatched proof
+and a rule with changed operand order requirements, disables reference emission
 for operand swaps and checks that the semantic id survives an accepted swap.
 It also presents a wrong operation, repeated operand and single-byte changes
 at every position with both emitters set to the same wrong implementation.
