@@ -487,6 +487,7 @@ define verify_packages
       if cmp -s "$$gd/$$file" "$$d/$$file"; then echo "the mutation $$1 of the Go ($$file) changed nothing"; exit 1; fi; \
       (cd "$$d" && $(GO) build -o "$$d/drive.bin" ./drive) || { echo "the mutation $$1 of the Go does not build"; exit 1; }; \
       if limited "$$d/drive.bin" "$$work/$$ref" > /dev/null 2>&1; then echo "a wrong Go ($$1) was taken for the right one by the independent run"; exit 1; fi; }; \
+    pooled gomutate recipe-entry '/"sha.of", /s/byte{/byte{0, /'; \
     pooled gomutate range 's/at < to; at++/at <= to; at++/'; \
     pooled gomutate division 's/^    return a \/ b$$/    return (a - (((a % b) + b) % b)) \/ b/'; \
     pooled gomutate parts 's/return \[\]any(x)\[:len(x):len(x)\]$$/return nil/'; \
