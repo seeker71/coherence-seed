@@ -121,6 +121,14 @@ package twice and compares both sets of plans with fresh compilation. The
 audit requires the same packages and body counts as the incremental run
 and no new compilations on the second installation. Installation timings
 include checking and binding the declarations.
+
+`make bench-revision-edits` edits each function and method separately.
+It wraps the original return value in a true branch with a distinct unreachable
+fault, preserving the signature. For each installation it checks the published
+declaration and history digest, compares the plans with independent lowering
+and requires exactly the edited position to compile. Restoring the original
+package must restore its plans and declaration with no compilation and publish
+the rollback digest. The audit matches these rows to the incremental inventory.
 Run the full and deep repository gates separately.
 
 ## 5. Leaf rules

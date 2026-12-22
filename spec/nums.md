@@ -221,7 +221,7 @@ the map's identity. Both targets take the same captured recipe.
 ```
 
 `ground/metal-programs.ck` compares both targets with the original bindings.
-It runs `lens.wordchar?` and `lens.hexval` over all bytes, `emit.jump-kind` and
+It runs `lens.unmarked?` and `lens.hexval` over all bytes, `emit.jump-kind` and
 `emit.disp` over Arm encoding rows, and `emit.fits` at displacement boundaries.
 
 ```sh
@@ -638,8 +638,12 @@ choose one that fits the pipeline and extent. A group grid takes an explicit wid
 the pipeline limit. A concurrent batch can place a buffer barrier before a dependent stage.
 The GPU works in the region's own pages and reads a leaf where it lies. The device sees memory
 through spans, shared Metal buffers made without a copy (`metal.view-of`,
-`newBufferWithBytesNoCopy`), each at most as long as the rooms area and starting at the first page of
-the mapped region that holds it or every half of that length after, so a room or a leaf no
+`newBufferWithBytesNoCopy`). Each covers what is bound and grows as needed: the first is 16 MiB, or the
+next power of two that is twice what is bound there; one made beside a kept span is twice as long as
+that one; none is longer than the rooms area (`metal.span-fitting`, `metal.span-near`). The device holds
+every page of a span, wired while it works and kept with the region after, so a span as long as the
+rooms area holds 4 GiB of zero pages whatever the run uses. A span starts at the first page of
+the mapped region that holds it or every half of its length after, so a room or a leaf no
 longer than half a span lies whole in one and is bound by its offset there. The region grows by
 mapping more pages, so a room can lie across two mapped regions: a span reaches over the mapped
 regions that follow one another from its start (`metal.reach`). It is made the first time
@@ -660,7 +664,8 @@ opens its pool it releases every kept span whose start no longer lies on the obj
 (`metal.views-held`), so the spans of an earlier mapping are not kept beside those of the new one,
 and GPU work bound through an old span takes new views and runs again (`metal.healed`).
 `ground/matvec-pair.ck` publishes its own region between turns and holds the device's allocated
-bytes level across the turns before it and no higher after it. A weight file that fits one buffer is mapped whole the first time a
+bytes level across the turns before it and no higher after it, and holds the device's allocated bytes
+of its small turns and of a room longer than the first span to a few times that room. A weight file that fits one buffer is mapped whole the first time a
 turn binds it and kept for the turns after (`metal.weight-mapped`), its pages counted with the
 spans: a turn that mapped its window and gave it back left the release to Metal, which under load
 came after the turn had answered and was read as growth. A station takes one room for

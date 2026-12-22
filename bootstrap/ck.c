@@ -92,8 +92,8 @@ static const char *shown_as(const char *asked) {
   for (int i = 0; seen_rows && i < SEEN; i++) { uint32_t pid = seen_rows[i].pid;
     if (!pid || !kill((pid_t)pid, 0) || errno != ESRCH) continue;
     __atomic_compare_exchange_n(&seen_rows[i].pid, &pid, 0, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST); }
-  for (int i = 0; seen_rows && i < SEEN; i++, none = 0)
-    if (__atomic_compare_exchange_n(&seen_rows[i].pid, &none, me, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST)) { seen_slot = &seen_rows[i]; snprintf(seen_slot->name, sizeof seen_slot->name, "%s", asked ? asked : ""); atexit(unseen); break; }
+  for (int i = SEEN; seen_rows && i-- > 0; none = 0)   /* a row that still names a region an ended run left is not taken: tools/fb.ck lets those go */
+    if (!seen_rows[i].name[0] && __atomic_compare_exchange_n(&seen_rows[i].pid, &none, me, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST)) { seen_slot = &seen_rows[i]; snprintf(seen_slot->name, sizeof seen_slot->name, "%s", asked ? asked : ""); atexit(unseen); break; }
   return asked;
 }
 /* ---- the host: every capability the floor takes from it, one function each ------- */
@@ -702,11 +702,14 @@ static int digest(const uint8_t *msg, size_t len, uint8_t out[32], int fd, uint6
     if (host.call(fn, arg).k) die("the leaf of id did not run");
   } while ((done += k) < len);
   memcpy(out, w, 32); ntext = mark; return 1; }
-static char kept_at[PATH_MAX]; static int64_t kept_most[3]; static unsigned kept_due;   /* the budgets region/rest.ck states; 1 digests written, 2 code, 4 shared code */
+static char kept_at[PATH_MAX]; static int64_t kept_most[3];   /* the budgets region/rest.ck states: digests, code, shared code */
 static int trim_path(char *path, const char *dir) {
   return *dir && snprintf(path, PATH_MAX, "%s/.ck-trim-due", dir) < PATH_MAX; }
-static void written_cache(const char *dir, unsigned flag) {
-  char p[PATH_MAX]; kept_due |= flag; if (trim_path(p, dir)) mkdir(p, 0700); }
+static void written_cache(const char *dir) { char p[PATH_MAX]; if (trim_path(p, dir)) mkdir(p, 0700); }
+static int tally_path(char *path) { return *kept_at && snprintf(path, PATH_MAX, "%s/.ck-written", kept_at) < PATH_MAX; }
+static int tallied(int again) {   /* each kept digest adds an octet: the first, and one in 4096 after it, ask for a trim, so no other write pays for a look at the folder */
+  char p[PATH_MAX]; int fd = tally_path(p) ? open(p, O_WRONLY | O_APPEND | O_CREAT | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK | (again ? O_TRUNC : 0), 0600) : -1;
+  int64_t at = fd >= 0 && write(fd, "", 1) == 1 ? (int64_t)lseek(fd, 0, SEEK_CUR) : 1; if (fd >= 0) close(fd); else remove(p); return at % 4096 == 1; }
 static int kept_name(char *to, const uint64_t s[5]) {
   return *kept_at && snprintf(to, PATH_MAX, "%s/%016llx%016llx%016llx%016llx%016llx", kept_at,
     (unsigned long long)s[0], (unsigned long long)s[1], (unsigned long long)s[2], (unsigned long long)s[3], (unsigned long long)s[4]) < PATH_MAX; }
@@ -720,7 +723,7 @@ static int sha256_file(int fd, int cache, uint64_t prefix, uint8_t out[32], cons
   if (!hit && (prefix > first[2] || !digest(NULL, first[2], out, fd, prefix))) return 0;
   if (fstat(fd, &st)) return 0;
   file_signature(st, last); if (memcmp(first, last, sizeof last)) return 0;
-  if (keep && !hit && host.file_write(name, out, 32) == 32) written_cache(kept_at, 1);
+  if (keep && !hit && host.file_write(name, out, 32) == 32 && tallied(0)) written_cache(kept_at);
   return 1; }
 
 /* The store compares content for equality and computes ids on demand. */
@@ -1737,7 +1740,7 @@ static void parts(long long op, const H *a, uint32_t c, int own) {
     char kp[PATH_MAX]; int kept = kept_file(s, kp); int64_t put = -1;   /* the kept code: no read of the start. Empty content removes the file (probe cleanup). */
     if (kept > 0 && nd[l].n == 0) put = unlink(kp) == 0 || errno == ENOENT ? 0 : -1;
     else if (kept >= 0) put = host.file_write(kept ? kp : s, bytes + nd[l].off, nd[l].n);
-    if (!kept && strcmp(s, "/dev/stderr")) read_seen(0, 0, 0, 0, 0); else if (kept > 0 && put > 0) { int o = s[3] == 'o'; written_cache(kept_code[o], 2u << o); shared_code_written |= choosing && o; } ntext = m;
+    if (!kept && strcmp(s, "/dev/stderr")) read_seen(0, 0, 0, 0, 0); else if (kept > 0 && put > 0) { int o = s[3] == 'o'; written_cache(kept_code[o]); shared_code_written |= choosing && o; } ntext = m;
     if (put < 0) { nothing_as(S_NO_FILE); } else W->v = E(YES);
     return;
   }
@@ -2671,21 +2674,18 @@ static H rest_call(H v, int w, H *a, uint32_t n) {        /* recipe w of them, c
   return r;
 }
 static int spent(void) { return W->outcome != 'n' && W->reason == full_at[full]; }   /* a region that is full takes no more */
-/* A writer can die before trim. The next visitor takes up its work. A changing directory needs another look. */
+/* The run that takes the mark away is the one that trims; what is written after that marks again. A trim that dies waits for the next mark. */
 static void kept_trimmed(void) {
-  char path[PATH_MAX]; size_t len; Status why; struct stat mark; const char *dirs[] = { kept_at, kept_code[0], kept_code[1] };
-  for (int i = 0; i < 3; i++) if (trim_path(path, dirs[i]) && !lstat(path, &mark) && S_ISDIR(mark.st_mode)) kept_due |= 1u << i;
-  if (!kept_due || spent() || !rest_path || snprintf(path, sizeof path, "%sregion/trim.ck", home) >= (int)sizeof path || access(path, R_OK)) return;
+  char path[PATH_MAX]; size_t len; Status why; struct stat mark; unsigned due = 0; const char *dirs[] = { kept_at, kept_code[0], kept_code[1] };
+  for (int i = 0; i < 3; i++) if (trim_path(path, dirs[i]) && !lstat(path, &mark) && S_ISDIR(mark.st_mode)) due |= 1u << i;
+  if (!due || spent() || !rest_path || snprintf(path, sizeof path, "%sregion/trim.ck", home) >= (int)sizeof path || access(path, R_OK)) return;
   Machine m = *W; hidden = nbind; top = OWN | PM; H seed = facts(), v = rest_load(), h = v ? rest_call(v, 2, &seed, 1) : 0;
   uint8_t *data = h ? load(path, &len) : NULL; H t = h ? read_nodes(data, len, &why, 0) : 0;
   if (t) run(t);
   t = t && W->outcome == 'n' && nd[W->v].comp && nd[W->v].n == 1 ? W->v : 0;
-  for (int i = 0; t && i < 3; i++) if ((kept_due & (1u << i)) && *dirs[i]) {
-    struct stat before, after; int seen = !stat(dirs[i], &before); int64_t removed;
-    H a[3] = { h, txt(dirs[i]), mki(kept_most[i]) }, result = rest_call(t, 0, a, 3);
-    if (seen && result && geti(result, &removed) && !removed && !stat(dirs[i], &after) && trim_path(path, dirs[i]) &&
-        STAMP(before,m).tv_sec == STAMP(after,m).tv_sec && STAMP(before,m).tv_nsec == STAMP(after,m).tv_nsec) rmdir(path); }
-  hidden = 0; top = ~COOL; kept_due = 0; m.ncode = W->ncode; m.ids = W->ids; *W = m;
+  for (int i = 0; t && i < 3; i++) if ((due & (1u << i)) && trim_path(path, dirs[i]) && !rmdir(path)) {
+    H a[3] = { h, txt(dirs[i]), mki(kept_most[i]) }; if (!rest_call(t, 0, a, 3)) written_cache(dirs[i]); else if (!i) tallied(1); }
+  hidden = 0; top = ~COOL; m.ncode = W->ncode; m.ids = W->ids; *W = m;
 }
 /* region/rest.ck checks the catalogue, layout and reads. Map its answer and replace the files with the spread start.
  * Return the number entered (0 for a miss, -1 without a cache). skip counts omitted optional files. */
