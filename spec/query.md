@@ -33,6 +33,272 @@ The text below is a shorter way to write the same node: `make ask Q='node("** :c
 `(q.count (q.then (q.deep) (q.is child)))`, and a kept query is shown through the lens like any node
 (`./ck text lens/to-words.ck lens/all.ck < nums/queries.ck`).
 
+## Tools in a recipe
+
+Load `nums/ask-libs.ck` once. Pass a step and a subject to `q.go`. Each answer is a node.
+Use `first` to stop at one answer and `all` when the caller needs a list. A step can be
+stored, passed to another recipe, or inspected with the same reflection queries as its input.
+Only the optional command line reads a query from standard input.
+
+```
+(seq
+  (step (read (file "nums/ask-libs.ck")))
+  (let
+    records (quote (list (q.stats 0 1 3) (q.stats 2 4 12)))
+    project (quote (q.rq (q.part "tokens")))
+    names (quote (q.then (q.values) (q.jq "name")))
+    people (quote (json.array (json.object "name" "Ada")))
+    (tuple (all (q.go project records)) (all (q.go names people)) (q.go (quote (q.id)) records))))
+```
+
+This gives the word counts `(list 1 4)`, the names `(list "Ada")` and the records' content ID.
+Use `(q.go (join q.by-id (tuple digest)) no)` to recover a node still present in the region.
+
+| Step | Result |
+| --- | --- |
+| `cat` | File bytes from a path, using `raw`. For a leaf already in memory, start with the next step. |
+| `lines-of` | Lines split at LF, including empty lines and a final unterminated line. A line that cannot be text stays bytes. |
+| `grep("abc")` | The whole matching text or byte leaf, once per input. The pattern is literal. |
+| `wc` | A `q.stats` record with `.newlines`, `.tokens` (words separated by ASCII whitespace) and `.octets`. |
+| `\| head(n)`, `\| tail(n)` | First or last n answers. Head uses `take`. Tail reads the stream once and reuses n slots. Nonpositive limits return no answers. |
+| `rq(.name)` | Run any query on each child of a collection. The step receives the original records, including their blueprints. |
+| `json`, `compact` | Decode JSON at input or encode a JSON node at output. Invalid input faults. |
+| `jq("key")`, `values` | Select an object field with JSON null for a missing key, or iterate array elements and object values. Use `.0` for the first array element. |
+| `id` | Hexadecimal NUMS content ID of the subject. |
+| `git-index` | Read a regular SHA-1 Git index v2 byte leaf. Each `q.git-file` has `.path`, numeric `.mode`, hex `.oid` and `.conflict` (stage 0–3). Paths retain non-text bytes. The reader stops after the declared entries. It does not verify the checksum or interpret extensions such as split indexes. |
+
+```sh
+make ask Q='"README.md" cat lines-of grep("seed") | head(1)'
+make ask Q='"items.json" cat json values jq("name") | distinct'
+make ask Q="\"$(git rev-parse --git-path index)\" cat git-index [.path ~ \"nums/*.ck\"] {.path, .oid}"
+```
+
+The last example asks Git for the index location in this worktree. A recipe with the
+index leaf calls `(q.go (quote (q.git-index)) index)` directly. The Git object ID describes
+staged content. Opening `.path` reads the working copy, which may differ. The query steps
+are a subset of the familiar tools. They use the NUMS query language throughout.
+
+## Git in recipes
+
+Load `nums/git-libs.ck` once. This recipe collects the changed methods in a
+working copy, with both versions of each method still available as nodes.
+
+```
+(seq
+  (step (read (file "nums/git-libs.ck")))
+  (let
+    repo (git.open "." (list) (quote (list "nums/query.ck")))
+    files (git.diff repo "INDEX" "WORKTREE")
+    (all
+      (let
+        row (q.go (quote (q.each)) files)
+        item (git.file-changes row)
+        (when ((q.go (quote (q.part "kind")) item) = "method") item)))))
+```
+
+| Call | Answer |
+| --- | --- |
+| `(git.status repo)` | Changed paths with separate `.staged`, `.unstaged` and `.conflict` fields. |
+| `(git.diff repo "HEAD" "INDEX")` | Staged file deltas with path, kind, modes, object IDs, before and after values, lines and a binary flag. Two revisions compare trees. `"EMPTY"` starts from an empty tree. |
+| `(git.log repo "HEAD" 5)` | Up to five first-parent commits with `.oid`, `.parents`, `.tree`, `.author`, `.email`, `.time` and `.message`. |
+| `(git.show repo "HEAD~1")` | A `.commit` and its `.files` relative to its first parent, or the empty tree for a root. |
+| `(git.show repo "HEAD:nums/query.ck")` | A blob with `.oid`, raw `.content` and the decoded `.node` for stored Form. |
+
+`git.file-changes` answers one change at a time. For nodes already in hand use
+`(git.changes before after)`. Equal node IDs skip whole subtrees. Package
+declarations, members and methods match by entry, so inserting a method
+leaves its unchanged siblings out of the answer. Other children match by
+position. Each change carries `.kind`, `.action`, the enclosing `.owner` and
+`.method`, a reflected `.field` and `.path`, both `.before-id` and `.after-id`
+and the actual `.before` and `.after` nodes. Missing sides use `git.absent`.
+`git.unreadable` marks an undecodable side. Reading a revision never runs it.
+
+The last argument of `git.open` selects repository-relative paths for status
+and working files. An empty list checks tracked paths. Include untracked
+paths explicitly. There is no directory scan, ignore matching or working
+file mode detection. Renames appear as deletion and addition. Text edits
+use bounded line matching. Each `git.line` gives the origin, one-based old
+and new line numbers (−1 when absent) and content.
+
+For a repository supplied as bytes, use `(git.memory inputs packs paths)`.
+`inputs` is a list of `git.input` records keyed by paths such as `.git/HEAD`,
+`.git/index`, loose object paths and working filenames. See `ground/git.ck`
+for a complete in-memory comparison. Both constructors take pack stems
+such as `"pack-…"` without extensions. An empty pack list uses the
+multi-pack-index or `objects/info/packs` when present.
+
+For registered source files, `git.diff` keeps the original leaves and
+line edits. Ask `git.file-changes` on a delta to parse both sides on demand.
+It returns the same `git.change` record as stored Form. See
+[Source nodes](#source-nodes) for the path and identity rules.
+
+The reader supports SHA-1 repositories, index v2, loose objects and v2
+pack indexes with offset and reference deltas. It checks zlib checksums
+and bounds inflated objects at 64 MiB. It assumes trusted repository data
+and does not recompute Git object hashes. Use full lowercase object IDs,
+branch names, refs, `HEAD` or first-parent suffixes such as `~2`.
+
+### Standalone Git and source queries
+
+`nums/git-image.ck` links a stored recipe with Git, the BMF source grammars,
+document selectors, links, field reflection and query steps. Build once
+in the checkout. The resulting CKNODES image includes its input data.
+Use a binary-safe shell such as the repository's Cygwin shell on Windows.
+
+```sh
+./ck text nums/git-image.ck < ground/git-image.ck > .ck-source-image.ck
+./ck run .ck-source-image.ck
+```
+
+Pass the same image bytes to `ck_eval_cknodes` in `docs/ck.wasm`.
+The example answers `yes` after comparing an indexed TypeScript blob with
+its working copy, selecting the changed number, checking its owner, method
+and ID, following a link and rejecting that link against a different
+document. It also reads a Unicode identifier in Python.
+
+For your own image, replace `ground/git-image.ck` with a stored recipe.
+Supply repository leaves through `git.memory`, or pass source leaves
+directly to `doclens.parse` and `doclens.diff`. The builder supplies the
+bindings. Omit the usual library-loading step. The linked recipe needs
+no source checkout, Git executable or standard streams. WASM takes the
+image bytes directly. For a minimal native distribution keep `ice/seed.ck`
+and `form/print.ck` beside the executable in those subdirectories and set
+`CK_NO_BOOT=1` when running the image with `ck run`.
+
+The image supports `doclens.path` with `q.go`, including projections,
+composition, filtering and ID queries. The `queryTypes` list in the builder
+selects the included steps. The browser evaluator has a 250,000-step
+budget for the entire call. Select paths and limit the source supplied
+to one call. Parsing a source again with the same format and input reuses
+its tree within the run.
+
+## Paths into files
+
+Load `nums/doclens-libs.ck` and pass a document to `doclens.select`. Each
+answer is a `doclens.part` with `.kind`, `.name`, `.value`, `.children`,
+`.start` and `.end`. A recipe can use `q.part` on these answers, pass the
+nodes on or collect them with `all`. No file access is needed when the
+caller already holds the input.
+
+```
+(seq
+  (step (read (file "nums/doclens-libs.ck")))
+  (let
+    doc (doclens.parse "markdown" "# Plan\n\nFirst.\n\nSecond.")
+    addr (first (doclens.links doc "//paragraph[2]"))
+    para (doclens.follow doc addr)
+    (q.go (quote (q.part "value")) para)))
+```
+
+This returns `"Second."`. For a local path use `(doclens.open "README.md")`.
+For a revision pass the `.content` of a Git blob to `doclens.parse`.
+`(doclens.formats)` gives the registered names and extensions.
+The `doclens.path` query step composes with other steps. Given the same
+document, this projects the paragraph value directly.
+
+```
+(q.go (quote (q.then (doclens.path "//paragraph[2]") (q.part "value"))) doc)
+```
+
+| Selector | What it returns |
+| --- | --- |
+| `//paragraph[2]` | Second paragraph in document order, including across PDF streams. |
+| `//function[@name='run']` | Functions named run. Stored NUMS declarations retain the original node. |
+| `/svg/g[@name='logo']/path/attribute[@name='d']` | Path data in the SVG group with ID logo. |
+| `/object/array[@name='items']/*[2]` | The second child of a JSON array named items. |
+| `/row[2]/cell[3]` | Third cell of the second CSV or TSV record. |
+| `/chunk[@name='IHDR']/width` | Width in the PNG header. |
+
+This is a path subset. `/` steps to children and `//` searches descendants.
+Each step takes a kind or `*`, an optional exact `[@name='…']` and an
+optional one-based position among matches under the current parent.
+An absent part gives no answer. A malformed selector faults.
+
+`doclens.links` gives a source ID, selector, result ordinal and part ID.
+Keep the repository path or other locator alongside the link.
+`doclens.follow` checks both IDs and gives no answer for a stale link.
+Spans are zero-based half-open byte ranges in the input. PDF children
+use offsets in the decoded stream. Stored NUMS uses the whole file span
+and the actual declaration node for finer navigation.
+
+The readers use BMF grammars with scalar cursors for text and octets for
+byte-addressed structures. Their scope varies by format.
+
+* Markdown groups consecutive paragraph lines and recognizes ATX headings,
+  list items, quotes and fenced blocks. The text lens groups paragraphs
+  separated by blank lines.
+* Source readers group declarations and their bodies as described below.
+* XML and SVG read balanced elements, quoted attributes and text, retaining
+  entity spellings. JSON uses named children for object fields. Delimited
+  records support quoted fields, doubled quotes and embedded newlines.
+* PDF reads plain and Flate streams in file order. Each text object with
+  literal text-show strings counts as a paragraph. This approximation
+  does not recover page layout, custom font mappings, scans or reading
+  order. Unsupported filters remain visible as streams.
+* Raster readers expose header dimensions, with PNG chunks and their
+  payloads. They do not decode pixels or validate the entire image.
+
+### Source nodes
+
+The BMF cursor reads Unicode scalars and retains UTF-8 byte spans.
+The source grammar recognizes comments, quoted literals and operators,
+then matches declarations and balanced groups on the resulting tokens.
+Class parts contain methods and members. A method or function has a
+signature and a body when the source provides one. The declaration
+value spans the whole definition. A body contains statements and nested
+blocks. Expressions expose identifiers, operators, literals, groups,
+calls and arguments. A selector can go directly to one of these parts.
+
+```
+(seq
+  (step (read (file "nums/doclens-libs.ck")))
+  (let
+    doc (doclens.parse "typescript" "class A { f(x: number) { return scale(x, 2); } }")
+    selector "/class[@name='A']/method[@name='f']/body/return/call[@name='scale']/argument[2]/number"
+    part (first (doclens.select doc selector))
+    address (first (doclens.address doc part))
+    (doclens.follow doc address)))
+```
+
+This returns the number part with value `"2"`. For the parameter use
+`//method[@name='f']/signature/parameters/parameter[@name='x']`.
+The same paths work with `doclens.path` in a query.
+
+`(doclens.diff "typescript" before after)` compares two supplied sources.
+Either side may be `git.absent`. Each changed ancestor precedes its
+changed descendants. Each path segment holds kind, name and one-based
+occurrence among siblings of that kind and name. Inserting a differently
+named method leaves the other methods aligned. Anonymous siblings and
+overloads use occurrence order. Renames appear as removal and addition.
+Comparison ignores byte offsets, whitespace between tokens and comments.
+The IDs on each emitted row identify its actual before and after parts,
+including spans. Use `doclens.address` with the corresponding document
+and operand to make a checked link.
+
+This example selects the after side of each changed number in one
+working file. A deleted number gives `git.absent`.
+
+```
+(seq
+  (step (read (file "nums/git-libs.ck")))
+  (let
+    repo (git.open "." (list) (quote (list "Counter.ts")))
+    files (git.diff repo "INDEX" "WORKTREE")
+    (all
+      (let
+        delta (q.go (quote (q.each)) files)
+        edit (git.file-changes delta)
+        (when ((q.go (quote (q.part "kind")) edit) = "number")
+          (q.go (quote (q.part "after")) edit))))))
+```
+
+The grammars cover common brace-delimited declarations in the C family,
+JavaScript, TypeScript, Go, Rust, Swift and Kotlin, Python suites and
+Ruby blocks. They provide a structural view. They do not resolve types,
+expand macros or implement every language production. Unusual generics,
+decorators, regular expression literals and embedded languages may group
+incorrectly. Strings, including template strings, remain single tokens.
+
 ## The text form
 
 Tokens stand apart: a space between steps and around `=`, `<` and the other signs.
