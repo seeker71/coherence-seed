@@ -329,10 +329,14 @@ node, its index entry and publication marks on both CPUs.
 
 The generated x86-64 word backend preserves the callee-saved registers and restores RSP on
 each return. [AMD64 calling convention](https://gitlab.com/x86-psABIs/x86-64-ABI/-/blob/master/x86-64-ABI/low-level-sys-info.tex)
-It writes the first of a choice's alternatives as a frame that puts the stack back for the next
-alternative, an `all` of up to six alternatives as the list of those that answered, and `held`,
-`join` and `tuple` as asks of the walker's serve. It writes no generator: a choice that answers
-more than once, or a range outside such an `all`, stays with the walker. `x64.takes?`
+A fail frame is laid out as the entry's own (handler, RBP, R14, R15, with R14 at it), so every exit of the
+leaf lands in the nearest handler, which takes a fail as its own and passes any other exit on. It writes
+the first of a choice's alternatives in such a frame, an `all` of up to six alternatives as the list of
+those that answered, and a larger `all` as a generator: each answer of its choices, ranges, lets and calls
+goes to the rest of the expression once (the continuation AArch64's `emit.gen` takes) and is added through
+the serve's gathered, which then makes the list. `held`, `join`, `tuple`, `pack`, `fault` and a quoted node
+are asks of the walker's serve. A recipe whose own answers are more than one stays with the walker:
+x86-64 code keeps its range counters and frames on the machine stack, so it is not suspended. `x64.takes?`
 (`form/floor-x86.ck`) asks whether a recipe and everything it calls are of those kinds before it
 is compiled, and `x64.told` gives the handle mask its arguments need.
 
