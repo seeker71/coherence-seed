@@ -167,6 +167,17 @@ define verify_owned_model
   test "$$(./ck text ground/intent-study.ck)" = "$$(word yes)"; \
   $(verify_evidential_source); \
   $(verify_blind_intent); \
+  ./ck text ground/gap-routes.ck >"$$work/decisions"; \
+  gap_input() { printf %s "$$1" | ./ck text lens/to-nodes.ck lens/all.ck; }; \
+  gap_input '(list (gap.fact "Pine" "Kita boleh berbagi") (gap.fact "Ash" "Kami mungkin berbagi"))' >"$$work/answers"; \
+  ./ck text learning/train.ck <mesh/student.ck >"$$work/student"; \
+  gap_input '(list)' | ./ck text learning/scan.ck 3<"$$work/student" 4<mesh/questions.ck >"$$work/first"; \
+  grep -Fq '"next":{"speaker":"Pine"' "$$work/first"; \
+  ./ck text learning/absorb.ck 3<"$$work/student" 4<mesh/student.ck <"$$work/answers" >"$$work/learned"; \
+  gap_input '(list "Pine" "Ash")' | ./ck text learning/recall.ck 3<"$$work/learned" >"$$work/recalled"; \
+  test "$$(cat "$$work/recalled")" = '[{"speaker":"Pine","wording":"Kita boleh berbagi"},{"speaker":"Ash","wording":"Kami mungkin berbagi"}]'; \
+  ./ck text learning/scan.ck 3<"$$work/learned" 4<mesh/questions.ck <"$$work/answers" >"$$work/next"; \
+  grep -Fq '"next":{"speaker":"Willow"' "$$work/next"; \
   $(mesh_grammar_round); \
   begin rank "owned rank round"; \
   rank_study() { printf %s "$$1" >"$$work/mode"; ./ck text ground/rank-study.ck 3<"$$work/mode" 4<"$$work/$${3:-none}" 5<"$$work/$${4:-none}" 6<"$$work/base" <"$$work/$$2"; }; \
