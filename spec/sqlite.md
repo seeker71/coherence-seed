@@ -42,7 +42,7 @@ missing value. What can be refused says so in its kind: `insert` answers `sqlite
 members when they are used. The seven steps a compiled scan is made of declare no result, since the compiler takes a tested result only where
 it can prove it. A column a statement leaves out is `sqlite.unsaid`, and its default takes the place.
 
-A constraint that would be broken is an answer: a `sqlite.refusal` with a code (`unique`, `key`, `null`, `kind`), words and what it is about,
+A constraint that would be broken is an answer: a `sqlite.refusal` with a code (`unique`, `key`, `null`, `kind`, `link`), words and what it is about,
 and the row is not touched. A damaged file, a lock held elsewhere, a step out of order or a request that is not covered throws a refusal.
 
 A change goes into the pages kept in memory. `commit` writes the old pages to the rollback journal and waits until they are kept, takes the whole
@@ -66,7 +66,12 @@ Beyond it, these were compared by hand with sqlite3 3.51 in a session on macOS, 
 - A file with a write-ahead log or with auto vacuum is read; a change to it is refused.
 - A table with a check, a trigger, a generated column, a conflict clause, or an index over an expression or some of its rows is read;
   a change to its rows is refused, since what would be left undone is not worked out here. A default that is an expression is refused where it is needed.
-- Foreign keys are read and not held, as in sqlite3 until `foreign_keys` is on. Whoever changes rows looks after them.
+- A foreign key is held at every insert, update and delete, as sqlite3 does when `foreign_keys` is on: a row points to one that is there,
+  and a row that others point to stays. One that is DEFERRED is held at once as well. Where the other rows would have to be deleted or changed
+  (CASCADE, SET NULL, SET DEFAULT), the change is refused.
+- `create-table` takes what it understands and refuses the rest: a check, a generated column, a conflict clause, a key over an expression,
+  a default that is an expression, an option after the columns that it does not know. Words sqlite3 cannot read would close the file to it.
+- A text that is not sound in the encoding of the database is refused, where sqlite3 hands it on as it is.
 - Views and triggers are known by name. There is no `DROP`, `ALTER` or `VACUUM`, and no virtual table.
 - A new row number after the greatest there can be is refused as `full`; sqlite3 tries others at random.
 - A fraction put into a text column is written with 15 digits, as sqlite3 3.51 does; 3.54 writes up to 17.
