@@ -1081,7 +1081,8 @@ check-image: seed-run
 # A plain run fills the folders first, so the run to ask starts from its files with the kept leaves there while the asker enters its
 # image: the order in which an ask reached the run inside its start. The asker's start is saved before the run to ask begins, so each
 # ask enters it. The run ends only when the last ask notes ground.live-done, so it is going whatever the load, and it sleeps between its additions
-# while it waits. fb show sees the region the moment it is born; the asker writes nothing into it until its start is over
+# while it waits. It may end before that last ask has read its answer, so there a run that ended counts as one, and its outcome, read next, says
+# whether it was whole. fb show sees the region the moment it is born; the asker writes nothing into it until its start is over
 # (region/asking.ck waits for member.started), so the start stays at rest and is saved. Sixteen asks are sent at once the moment the
 # region is born; each takes a ticket in the run's asks area and waits its turn, and each notes its number, so the run's cell "asks"
 # holds the order it took them in, which must be the order of their tickets, each once. Each ask is sent once: an ask waits for the
@@ -1170,7 +1171,7 @@ check-live: ck
 	  printf '%s\n' "$$abrows" | awk -F'\t' '$$1 == "ground.live-sum" && $$2 == "kept" && $$3 == 8 && $$4 == 0 && $$5 == "(list)" && $$7 < $$6 { a++ } $$1 == "ground.live-sum-b" && $$2 == "dropped" && $$3 == 8 && $$4 == 0 && $$5 == "(list)" && $$6 < $$7 { b++ } $$1 == "ground.live-sum-c" && $$2 == "dropped" && $$3 == $$4 && $$4 >= 1 && $$4 <= 3 && $$5 ~ /^\(list [0-9]+\)$$/ { split($$5, g, /[ )]/); if (g[2] % 3 == 0) c++ } END { exit !(NR == 3 && a == 1 && b == 1 && c == 1) }' \
 	    && [ "$$abafter" = '(list "node" (list 820 820 300))' ] || { echo "ab: the rows read from the region while it ran were"; printf '%s\n' "$$abrows"; echo "ab: and the entries answered '$$abafter'"; exit 1; }; \
 	  abask '(note ground.live-stop yes)' > /dev/null; wait $$abrun || abgoes "with $$? once asked to stop"; \
-	  told '(note ground.live-done yes)'; wait $$held || :; \
+	  case "$$(ask '(note ground.live-done yes)')" in 'list "node"'*) ;; *) k=0; while kill -0 $$held 2> /dev/null; do k=$$((k+1)); [ $$k -lt 200 ] || { echo "live: the run to ask was told to end and goes on"; exit 1; }; sleep 0.05; done;; esac; wait $$held || :; \
 	  kept=$$(shapes "region(\"$$name\")"); keptagreed=$$(agrees "region(\"$$name\")"); \
 	  last=$$($(call fb,show $$name) | grep '^outcome'); $(call fb,drop $$name); n1=$${one##* }; n2=$${two##* }; \
 	  case "$$last" in "outcome  node 2178309 "*) ok=1;; *) ok=0;; esac; \
@@ -1428,8 +1429,8 @@ run=/ck.run.$$$$; prev=$$(cat $(2) 2> /dev/null); [ -z "$$prev" ] || $(call fb,l
   n=0; until $(call fb,show $$run) > /dev/null 2>&1 || [ $$n -gt 200 ]; do \
     if ! kill -0 "$$(cat "$$t/run.pid")" 2>/dev/null; then cat "$$t/run.out" >&2; exit 1; fi; \
     n=$$((n+1)); sleep 0.05; done; \
-  begun=$$(ask yes | tr -d '\n'); case "$$begun" in '(list "node"'*) ;; *) kill -KILL $$(cat "$$t/run.pid") 2> /dev/null; $(call fb,drop $$run) 2> /dev/null; \
-    echo "$(1): the run $$run ($$(cat "$$t/run.pid")) did not start or ended, so it takes no row (region/asking.ck, ask.started): $$begun"; exit 1;; esac; \
+  begun=$$(ask yes | tr -d '\n'); case "$$begun" in '(list "node"'*) ;; *) ended=ended; ! kill -KILL $$(cat "$$t/run.pid") 2> /dev/null || ended="did not start"; $(call fb,drop $$run) 2> /dev/null; \
+    echo "$(1): the run $$run ($$(cat "$$t/run.pid")) $$ended, so it takes no row (region/asking.ck, ask.started): $$begun; it said: $$(head -c 600 "$$t/run.out" | tr '\n' ' ')"; exit 1;; esac; \
   tell() { ! kill -0 $$$$ 2> /dev/null && exit 1; [ ! -s "$$t/untold" ] || return 0; ask "(note \"run\" (all (choice (let rows (held \"run\") (child rows (range 0 (count rows)))) (quote (list \"$$1\" \"$$2\" $$3 $$4 \"$$short\")))))" > "$$t/told.$$1" || :; \
     grep -q '^(list "node"' "$$t/told.$$1" || echo "$$1 $$2: $$(tr -d '\n' < "$$t/told.$$1")" >> "$$t/untold"; rm -f "$$t/told.$$1"; };
 endef
