@@ -9,6 +9,7 @@ checks ECDSA on P-384, and checks RSA signatures. It takes octets and answers oc
 | `crypto.x25519 (secret point)` | the shared secret of 32 octets, or `no` when it is all zero or a value is not 32 octets |
 | `crypto.x25519-base ()` | the base point, 9; with it `crypto.x25519` gives the public key of a secret |
 | `crypto.p256-public (secret)` | the public key: the octet 4, then x and y of 32 octets each; `no` for a secret out of range |
+| `crypto.p256-shared (secret public)` | the shared secret of 32 octets, or `no` for a secret out of range or a key that is not on the curve |
 | `crypto.p256-signed (secret digest)` | r and s, 32 octets each; `no` for a secret out of range or a digest under 32 octets |
 | `crypto.p256-verified? (public digest signature)` | whether the signature holds |
 | `crypto.p384-verified? (public digest signature)` | the same on P-384, with r and s of 48 octets each |

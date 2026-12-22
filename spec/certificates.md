@@ -8,6 +8,7 @@ writes a certificate that signs itself. It is one component package. Digests, ra
 | --- | --- |
 | `(x509.read der)` | an `x509.certificate`, or `no` |
 | `(x509.trusted? chain roots host now)` | `yes`, or a text that says why not |
+| `(x509.trusted-issuer? chain roots now)` | the same without looking at a name: who signed, and when |
 | `(x509.verified? key words data signature)` | whether an `x509.key` signed the octets, by a way named in `x509.schemes`, such as `ecdsa-sha256` or `pss-sha256` |
 | `(x509.pair-in der size)`, `(x509.pair-written pair)` | an ECDSA signature from DER to `r\|s` of that size each, or `no`; and back to DER |
 | `(x509.in-pem text label)`, `(x509.pem label der)` | the DER of each block with that label, or `no` when one is damaged; and a block as text |
