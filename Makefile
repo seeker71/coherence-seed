@@ -373,6 +373,8 @@ identity-audit: ck
 	  observe runtime.csv $(MAKE) -s bench-revision-runtime; \
 	  observe fixtures awk -F, 'FNR==1 {next} NR==FNR {b[$$1]=$$2; next} {if (!($$1 in b) || b[$$1]!=$$2 || NF!=11 || ($$2>0)!=($$10>0)) exit 1; delete b[$$1]; total+=$$10; n++} END {print n, total; if (n!=145 || length(b) || total!=284) exit 1}' "$$d/incremental.csv" "$$d/runtime.csv"; \
 	  observe packages awk -F, 'NR>1 {if (seen[$$1]++ || NF!=8 || $$8!=($$2>0)) exit 1; bodies+=$$2; edits+=$$8} END {print NR-1, bodies, edits; if (NR!=146) exit 1}' "$$d/incremental.csv"; \
+	  observe edits.csv $(MAKE) -s bench-revision-edits; \
+	  observe rollback awk -F, 'FNR==1 {next} NR==FNR {b[$$1]=$$2; next} {if (NF!=3 || !($$1 in b) || $$2!=b[$$1] || $$3!=$$2) exit 1; delete b[$$1]; n++; total+=$$3} END {print n,total; if (length(b) || !total) exit 1}' "$$d/incremental.csv" "$$d/edits.csv"; \
 	  observe installation env CK_NO_BOOT=1 CK_IMAGES= ./ck run ground/nums-compiled-agrees.ck; \
 	  observe installation-check grep -Fx 'node (#16 (#16) #33 #33 #33)' "$$d/installation"; \
 	  observe numeric-image env CK_NO_BOOT=1 CK_IMAGES= ./ck run ground/nums-resolved.ck; \
@@ -774,7 +776,9 @@ bench-nums: ck
 .PHONY: bench-packages
 bench-packages: ck
 	@git ls-files '*.ck' | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-package-measure.ck
-.PHONY: bench-incremental
+.PHONY: bench-incremental bench-revision-edits
+bench-revision-edits: ck
+	@{ printf '*'; git ls-files '*.ck'; } | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-incremental-measure.ck
 .PHONY: bench-installations
 bench-installations: ck
 	@{ printf '+'; git ls-files '*.ck'; } | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-incremental-measure.ck
