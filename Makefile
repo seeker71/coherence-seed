@@ -762,7 +762,7 @@ metal-expressions: ck
 	  ./ck text nums/metal-read.ck 3<"$$work/expressions.metallib"
 
 define metal_word_library
-./ck text nums/metal-source.ck < "$(1)" > "$(2).metal" || { cat "$(2).metal" >&2; exit 1; }; \
+./ck text nums/metal-source.ck < "$(1)" > "$(2).metal" || { sed 's/^[a-z]* //' "$(2).metal" | ./ck text lens/show-canonical.ck lens/all.ck >&2; exit 1; }; \
   xcrun -sdk macosx metal -std=macos-metal2.4 -c "$(2).metal" -o "$(2).air"; \
   xcrun -sdk macosx metallib "$(2).air" -o "$(2).metallib"
 endef
@@ -999,8 +999,10 @@ check-image: seed-run
 	    $(METAL_EXPRESSIONS); \
 	    export CK_METAL_CACHE="$$work/placements"; \
 	    programs='lens lens.hexval emit.jump-kind emit.disp emit.fits loops arguments tail checked recursive control guard constant predicate mixed identity recurrence chain'; \
+	    ! printf unclosed | ./ck text ground/metal-programs.ck 3</dev/null > "$$work/unclosed" || { echo "Metal: a program that holds a name no row closes was not refused"; exit 1; }; \
+	    why=$$(sed 's/^[a-z]* //' "$$work/unclosed" | ./ck text lens/show-canonical.ck lens/all.ck); case "$$why" in *"no row given to it closes"*"(held lens.separator)"*) ;; *) echo "Metal: the refusal of a program that holds a name no row closes does not name it: $$why"; exit 1;; esac; \
 	    for program in $$programs; do \
-	      printf %s "$$program" | ./ck text ground/metal-programs.ck 3</dev/null > "$$work/$$program.ck" || { cat "$$work/$$program.ck"; exit 1; }; \
+	      printf %s "$$program" | ./ck text ground/metal-programs.ck 3</dev/null > "$$work/$$program.ck" || { echo "Metal: the program $$program was not made: $$(sed 's/^[a-z]* //' "$$work/$$program.ck" | ./ck text lens/show-canonical.ck lens/all.ck)"; exit 1; }; \
 	      $(call metal_word_library,$$work/$$program.ck,$$work/$$program); \
 	    done; \
 	    xcrun -sdk macosx metal -std=macos-metal2.4 -c "$$work/operators.metal" -o "$$work/operators.air"; xcrun -sdk macosx metallib "$$work/operators.air" -o "$$work/operators.metallib"; \
