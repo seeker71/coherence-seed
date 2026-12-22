@@ -107,7 +107,7 @@ declined = { [ -z "$${CK_DECLINES:-}" ] || { ck_declined=$$(printf "region(\"%s\
 # The numeric projection needs no compiler image. Keep the observer outside the measured substrate.
 tallies = echo tallies $(1) | CK_NO_BOOT=1 $(FB)
 fb: ck
-	@echo "$${DO:?what the observer does: list, show NAME|PID [H], account [NAME], tallies NAME|PID FIELD..., cost NAME|PID, record NAME|PID FILE [MS], play FILE [N [H]] or drop NAME}" | $(FB)
+	@echo "$${DO:?what the observer does: list, show NAME|PID [H|reason|refusals|waited], account [NAME], tallies NAME|PID FIELD..., cost NAME|PID, record NAME|PID FILE [MS], play FILE [N [H]] or drop NAME}" | $(FB)
 
 # The claim graph's checker is a program in Form, tools/kg.ck, over the graph's text: make kg checks graph/ against the rules
 # of hub 8 and exits 1 when one is broken; DO names what else it does (index, brief, disputed, 'link N', release) and GRAPH
@@ -115,10 +115,10 @@ fb: ck
 kg: ck
 	@{ printf '%s\n%s\n' "$${DO:-check}" "$${GRAPH:-graph}"; ls -f "$${GRAPH:-graph}" 2> /dev/null; } | ./ck text tools/kg.ck
 
-# The Form playground over HTTP on this machine, at NETWORK_PORT (spec/network.md).
+# Coherence Network's graph routes and the Form playground, at NETWORK_PORT (spec/network.md names the settings).
 .PHONY: network
 network: ck
-	@printf '%s\n' "$${NETWORK_PORT:-8010}" | ./ck run network/serve.ck
+	@./ck run network/serve.ck
 
 # Node files are stored as records (spec/node-encoding.md, section 8); git shows them through the lens, and meets two changes
 # of the lexicon by its words (merge-nodes), so a rebase keeps the rows each side added and moved. Run once per clone.
@@ -230,10 +230,17 @@ kinds: $(KINDS)
 $(KINDS): ck $(filter-out ./nums/kinds.ck,$(shell $(FIND_NODES) -print))
 	@set -eu; $(SAID) ulimit -s 65520; export CK_MEMORY_BYTES=1073741824; \
 	  work=$$(mktemp -d .ck-kinds.XXXXXXXX); trap 'rm -rf "$$work"' EXIT; \
-	  mkdir -p "$(KINDS_KEPT)"; kept="$(KINDS_KEPT)/$$($(KINDS_KEY))"; \
-	  if cp "$$kept" "$$work/answer" 2>/dev/null && [ -s "$$work/answer" ]; then touch -c "$$kept"; else \
-	  $(KIND_FILES) >"$$work/files"; \
-	  printf 'write\n%s/files\n' "$$work" | ./ck text nums/kind-check.ck >"$$work/answer"; \
+	  mkdir -p "$(KINDS_KEPT)"; \
+	  while :; do \
+	    kept="$(KINDS_KEPT)/$$($(KINDS_KEY))"; solved=no; \
+	    if cp "$$kept" "$$work/answer" 2>/dev/null && [ -s "$$work/answer" ]; then touch -c "$$kept"; else \
+	      $(KIND_FILES) >"$$work/files"; \
+	      printf 'write\n%s/files\n' "$$work" | ./ck text nums/kind-check.ck >"$$work/answer"; solved=yes; \
+	    fi; \
+	    if [ "$$kept" = "$(KINDS_KEPT)/$$($(KINDS_KEY))" ]; then break; fi; \
+	    echo "kinds: inputs changed while resolving, discarding the unpublished answer" >&2; \
+	  done; \
+	  if [ "$$solved" = yes ]; then \
 	  cp "$$work/answer" "$$kept.$$$$" && mv "$$kept.$$$$" "$$kept"; \
 	  LC_ALL=C ls -lnt "$(KINDS_KEPT)" | awk -v cap=$(KINDS_KEPT_BYTES) 'length($$NF)==64 && $$NF ~ /^[0-9a-f]+$$/ { bytes+=$$5; if (bytes>cap) print $$NF }' | \
 	    while IFS= read -r f; do rm -f "$(KINDS_KEPT)/$$f"; done; fi; \
@@ -369,10 +376,12 @@ identity-audit: ck
 	  observe environments hosts; \
 	  observe incremental.csv $(MAKE) -s bench-incremental; \
 	  observe installs.csv $(MAKE) -s bench-installations; \
-	  observe reuse awk -F, 'FNR==1 {next} NR==FNR {b[$$1]=$$2; next} {if (!($$1 in b) || b[$$1]!=$$2 || NF!=6 || $$4!=0) exit 1; delete b[$$1]; n++; total+=$$2; made+=$$3} END {print n,total,made; if (n!=135 || length(b)) exit 1}' "$$d/incremental.csv" "$$d/installs.csv"; \
+	  observe reuse awk -F, 'FNR==1 {next} NR==FNR {b[$$1]=$$2; next} {if (!($$1 in b) || b[$$1]!=$$2 || NF!=6 || $$4!=0) exit 1; delete b[$$1]; n++; total+=$$2; made+=$$3} END {print n,total,made; if (n!=149 || length(b)) exit 1}' "$$d/incremental.csv" "$$d/installs.csv"; \
 	  observe runtime.csv $(MAKE) -s bench-revision-runtime; \
-	  observe fixtures awk -F, 'FNR==1 {next} NR==FNR {b[$$1]=$$2; next} {if (!($$1 in b) || b[$$1]!=$$2 || NF!=11 || ($$2>0)!=($$10>0)) exit 1; delete b[$$1]; total+=$$10; n++} END {print n, total; if (n!=135 || length(b) || total!=268) exit 1}' "$$d/incremental.csv" "$$d/runtime.csv"; \
-	  observe packages awk -F, 'NR>1 {if (seen[$$1]++ || NF!=8 || $$8!=($$2>0)) exit 1; bodies+=$$2; edits+=$$8} END {print NR-1, bodies, edits; if (NR!=136) exit 1}' "$$d/incremental.csv"; \
+	  observe fixtures awk -F, 'FNR==1 {next} NR==FNR {b[$$1]=$$2; next} {if (!($$1 in b) || b[$$1]!=$$2 || NF!=11 || ($$2>0)!=($$10>0)) exit 1; delete b[$$1]; total+=$$10; n++} END {print n, total; if (n!=149 || length(b) || total!=292) exit 1}' "$$d/incremental.csv" "$$d/runtime.csv"; \
+	  observe packages awk -F, 'NR>1 {if (seen[$$1]++ || NF!=8 || $$8!=($$2>0)) exit 1; bodies+=$$2; edits+=$$8} END {print NR-1, bodies, edits; if (NR!=150) exit 1}' "$$d/incremental.csv"; \
+	  observe edits.csv $(MAKE) -s bench-revision-edits; \
+	  observe rollback awk -F, 'FNR==1 {next} NR==FNR {b[$$1]=$$2; next} {if (NF!=3 || !($$1 in b) || $$2!=b[$$1] || $$3!=$$2) exit 1; delete b[$$1]; n++; total+=$$3} END {print n,total; if (length(b) || !total) exit 1}' "$$d/incremental.csv" "$$d/edits.csv"; \
 	  observe installation env CK_NO_BOOT=1 CK_IMAGES= ./ck run ground/nums-compiled-agrees.ck; \
 	  observe installation-check grep -Fx 'node (#16 (#16) #33 #33 #33)' "$$d/installation"; \
 	  observe numeric-image env CK_NO_BOOT=1 CK_IMAGES= ./ck run ground/nums-resolved.ck; \
@@ -546,7 +555,7 @@ planted-run:
 
 # A check's shell that leaves WAY while a run of its own waits for a signal; its pid is written to PID.
 planted-ends: ck
-	@$(ends_started); trap 'ends $$$$' EXIT; CK_MEMORY_BYTES=134217728 ./ck run $(HELD) > /dev/null 2>&1 & echo $$! > "$(PID)"; sleep 0.5; \
+	@$(ends_started); name=/ck.planted.$$$$; echo $$$$ > "$(PID).shell"; trap 'ends $$$$; $(leaves)' EXIT; CK_FB=$$name CK_MEMORY_BYTES=134217728 ./ck run $(HELD) > /dev/null 2>&1 & echo $$! > "$(PID)"; $(up); \
 	  case "$(WAY)" in fails) exit 1;; stopped) kill -TERM $$$$; sleep 5;; killed) kill -9 $$$$;; esac
 
 # Wait until the region named $name stands, for at most ten seconds.
@@ -555,7 +564,7 @@ up = n=0; until $(call fb,show $$name) > /dev/null 2>&1; do n=$$((n+1)); [ $$n -
 # One real run, watched live: the long recursion runs while a second process records its
 # memory every 5 ms; then the recording is replayed and the answer is asked who wrote it.
 watch: ck
-	@$(ends_started); name=/ck.watch.$$$$; trap 'ends $$$$' EXIT; CK_FB=$$name ./ck run $(LONG) & $(up); $(call fb,record $$name .ck-watch.rec 5); \
+	@$(ends_started); name=/ck.watch.$$$$; trap 'ends $$$$; $(leaves)' EXIT; CK_FB=$$name ./ck run $(LONG) & $(up); $(call fb,record $$name .ck-watch.rec 5); \
 	  $(call fb,play .ck-watch.rec) | head -3; $(call fb,play .ck-watch.rec) | tail -1; $(call fb,play .ck-watch.rec -1) | grep '^outcome'; \
 	  $(call fb,drop $$name); rm -f .ck-watch.rec
 
@@ -762,7 +771,7 @@ metal-expressions: ck
 	  ./ck text nums/metal-read.ck 3<"$$work/expressions.metallib"
 
 define metal_word_library
-./ck text nums/metal-source.ck < "$(1)" > "$(2).metal" || { cat "$(2).metal" >&2; exit 1; }; \
+./ck text nums/metal-source.ck < "$(1)" > "$(2).metal" || { sed 's/^[a-z]* //' "$(2).metal" | ./ck text lens/show-canonical.ck lens/all.ck >&2; exit 1; }; \
   xcrun -sdk macosx metal -std=macos-metal2.4 -c "$(2).metal" -o "$(2).air"; \
   xcrun -sdk macosx metallib "$(2).air" -o "$(2).metallib"
 endef
@@ -774,7 +783,9 @@ bench-nums: ck
 .PHONY: bench-packages
 bench-packages: ck
 	@git ls-files '*.ck' | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-package-measure.ck
-.PHONY: bench-incremental
+.PHONY: bench-incremental bench-revision-edits
+bench-revision-edits: ck
+	@{ printf '*'; git ls-files '*.ck'; } | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-incremental-measure.ck
 .PHONY: bench-installations
 bench-installations: ck
 	@{ printf '+'; git ls-files '*.ck'; } | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-incremental-measure.ck
@@ -872,7 +883,7 @@ runner=./ck; if [ "$$cpu" != "$$(uname -m)" ]; then \
 endef
 
 check-image: seed-run
-	@set -e; $(SAID) $(ends_started); root=$$PWD; work=$(scratch_dir); images=$(IMAGES); trap 'ends $$$$; rm -rf "$$work" "$$images"' EXIT; mkdir "$$work/run"; \
+	@set -e; $(SAID) $(ends_started); root=$$PWD; work=$(scratch_dir); images=$(IMAGES); trap 'ends $$$$; $(leaves); rm -rf "$$work" "$$images"' EXIT; mkdir "$$work/run"; \
 	  ./ck text nums/pack.ck < ground/nums-image.ck > "$$work/run/image"; \
 	  ./ck text ground/nums-requests.ck > "$$work/requests"; test -s "$$work/requests"; \
 	  ./ck text ground/nums-native-requests.ck >> "$$work/requests"; export CK_IMAGES="$$images"; mkdir -p "$$images"; \
@@ -927,7 +938,7 @@ check-image: seed-run
 	  got=$$(./ck run ground/account-claims.ck); \
 	  case "$$got" in 'node (#16 #33 [#4] '*) ;; *) echo "account: the claims of every kind of owner on every slot (empty, live, standing, expired, dead, recycled), answered by the real account, differ from a plain reference, or a planted wrong reference went unseen: $$got"; exit 1;; esac; \
 	  echo "account: every combination of claims, as held by the account and as counted by a plain reference, agree; each of two planted wrong references differs; every order of two claimants' steps, a slot freed between them, gave the free places exactly once, and two planted wrong rules did not; beside a claimant of the earlier build no order granted more than there is; askers of unlike sizes are given places as first fit in slot order gives them; an asker that died or outlived its lease is passed over; empty, lifecycle, renewal, failure, expiry and capacity are pinned: $$got"; \
-	  account=/ck.account.$$$$; holder=0; trap 'if [ "$$holder" != 0 ]; then kill -9 $$holder 2>/dev/null || true; fi; $(call fb,drop $$account) > /dev/null 2>&1 || true; ends $$$$; rm -rf "$$work" "$$images"' EXIT; \
+	  account=/ck.account.$$$$; holder=0; trap 'if [ "$$holder" != 0 ]; then kill -9 $$holder 2>/dev/null || true; fi; $(call fb,drop $$account) > /dev/null 2>&1 || true; ends $$$$; $(leaves); rm -rf "$$work" "$$images"' EXIT; \
 	  arow() { printf '(seq (note "account" "%s") (note "marker" "%s/held") %s)' "$$account" "$$work" "$$2" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/where-$$1"; }; \
 	  marked() { ticks=0; while [ ! -s "$$work/held" ] && [ "$$ticks" -lt 100 ]; do sleep 0.1; ticks=$$((ticks + 1)); done; test -s "$$work/held"; }; \
 	  little() { h=$$1; case "$$h" in ''|*[!0-9a-f]*) return 1;; esac; [ $$(($${#h} % 2)) -eq 0 ] || return 1; \
@@ -999,8 +1010,10 @@ check-image: seed-run
 	    $(METAL_EXPRESSIONS); \
 	    export CK_METAL_CACHE="$$work/placements"; \
 	    programs='lens lens.hexval emit.jump-kind emit.disp emit.fits loops arguments tail checked recursive control guard constant predicate mixed identity recurrence chain'; \
+	    ! printf unclosed | ./ck text ground/metal-programs.ck 3</dev/null > "$$work/unclosed" || { echo "Metal: a program that holds a name no row closes was not refused"; exit 1; }; \
+	    why=$$(sed 's/^[a-z]* //' "$$work/unclosed" | ./ck text lens/show-canonical.ck lens/all.ck); case "$$why" in *"no row given to it closes"*"(held lens.separator)"*) ;; *) echo "Metal: the refusal of a program that holds a name no row closes does not name it: $$why"; exit 1;; esac; \
 	    for program in $$programs; do \
-	      printf %s "$$program" | ./ck text ground/metal-programs.ck 3</dev/null > "$$work/$$program.ck" || { cat "$$work/$$program.ck"; exit 1; }; \
+	      printf %s "$$program" | ./ck text ground/metal-programs.ck 3</dev/null > "$$work/$$program.ck" || { echo "Metal: the program $$program was not made: $$(sed 's/^[a-z]* //' "$$work/$$program.ck" | ./ck text lens/show-canonical.ck lens/all.ck)"; exit 1; }; \
 	      $(call metal_word_library,$$work/$$program.ck,$$work/$$program); \
 	    done; \
 	    xcrun -sdk macosx metal -std=macos-metal2.4 -c "$$work/operators.metal" -o "$$work/operators.air"; xcrun -sdk macosx metallib "$$work/operators.air" -o "$$work/operators.metallib"; \
@@ -1031,7 +1044,7 @@ check-image: seed-run
 	      case "$$got" in 'node (#16 #33 '*) ;; *) echo "matvec: $$cpu CPU, Metal, admission or planted error differed: $$got"; exit 1;; esac; \
 	      echo "matvec: $$cpu CPU and Metal match the reference, detect planted errors and respect admission; a resident turn past its deadline is not committed and its CPU form answers, a turn held behind an uncommitted command is said late and keeps its GPU claim until it returns, and the turn and its CPU form answer the same over the edges of its inputs while a planted form differs; the mask, Float16 and Q8_0 kernels and their CPU forms answer the same over the edges of their inputs, subnormals flushed, while planted forms differ, and a decoder turn made late answers through them with the device's token: $$got"; \
 	    done; \
-	    account=/ck.matvec.$$$$; holder=0; trap 'if [ "$$holder" != 0 ]; then kill -9 $$holder 2>/dev/null || true; fi; ends $$$$; rm -rf "$$work" "$$images"' EXIT; \
+	    account=/ck.matvec.$$$$; holder=0; trap 'if [ "$$holder" != 0 ]; then kill -9 $$holder 2>/dev/null || true; fi; ends $$$$; $(leaves); rm -rf "$$work" "$$images"' EXIT; \
 	    row() { printf '(seq (note "shared fixture" yes) (note "dir" "%s/") (note "fused" "%s") (note "account" "%s") (note "marker" "%s/held") %s)' "$$work" "$$work/fused.metallib" "$$account" "$$work" "$$2" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/where-$$1"; }; \
 	    row hold '(note "role" "holder")'; row cpu '(note "expect" "cpu")'; row gpu '(note "expect" "gpu")'; row any '(note "expect" "any")'; row refuse '(seq (note "expect" "any") (note "refuse" yes))'; row last '(seq (note "expect" "late") (note "patience" 1) (note "learn" yes))'; \
 	    row before '(seq (note "measure" 2) (note "expect" "none"))'; row after '(seq (note "measure" 2) (note "expect" "slower") (note "drop" yes))'; \
@@ -1068,7 +1081,8 @@ check-image: seed-run
 # A plain run fills the folders first, so the run to ask starts from its files with the kept leaves there while the asker enters its
 # image: the order in which an ask reached the run inside its start. The asker's start is saved before the run to ask begins, so each
 # ask enters it. The run ends only when the last ask notes ground.live-done, so it is going whatever the load, and it sleeps between its additions
-# while it waits. fb show sees the region the moment it is born; the asker writes nothing into it until its start is over
+# while it waits. It may end before that last ask has read its answer, so there a run that ended counts as one, and its outcome, read next, says
+# whether it was whole. fb show sees the region the moment it is born; the asker writes nothing into it until its start is over
 # (region/asking.ck waits for member.started), so the start stays at rest and is saved. Sixteen asks are sent at once the moment the
 # region is born; each takes a ticket in the run's asks area and waits its turn, and each notes its number, so the run's cell "asks"
 # holds the order it took them in, which must be the order of their tickets, each once. Each ask is sent once: an ask waits for the
@@ -1096,7 +1110,7 @@ check-image: seed-run
 # The retry counter and the faulting argument in ground/events.ck share a home slot
 # in the content index through 2^20 slots. Read both and an absent key with the event rows.
 check-live: ck
-	@$(ends_started); name=/ck.ask.$$$$; work=$(scratch_dir); trap 'kill $$(cat "$$work/watch/busy" 2> /dev/null) 2> /dev/null; [ -z "$${watcher:-}" ] || kill $$watcher 2> /dev/null; ends $$$$; $(call fb,drop $$name) > /dev/null 2>&1; $(call fb,drop $$name.ab) > /dev/null 2>&1; $(call fb,drop $$name.warm) > /dev/null 2>&1; [ -z "$${warmrun:-}" ] || kill $$warmrun 2> /dev/null; $(call fb,drop $$name.ab.share) > /dev/null 2>&1; $(call fb,drop $$name.lane) > /dev/null 2>&1; $(call fb,drop $$name.share) > /dev/null 2>&1; rm -rf "$$work"' EXIT; budget=134217728; \
+	@$(ends_started); name=/ck.ask.$$$$; work=$(scratch_dir); trap 'kill $$(cat "$$work/watch/busy" 2> /dev/null) 2> /dev/null; [ -z "$${watcher:-}" ] || kill $$watcher 2> /dev/null; ends $$$$; $(call fb,drop $$name) > /dev/null 2>&1; $(call fb,drop $$name.ab) > /dev/null 2>&1; $(call fb,drop $$name.warm) > /dev/null 2>&1; [ -z "$${warmrun:-}" ] || kill $$warmrun 2> /dev/null; $(call fb,drop $$name.ab.share) > /dev/null 2>&1; $(call fb,drop $$name.lane) > /dev/null 2>&1; $(call fb,drop $$name.share) > /dev/null 2>&1; $(leaves); rm -rf "$$work"' EXIT; budget=134217728; \
 	  ./ck run ground/add.ck > /dev/null 2>&1 || true; printf '%s\n0' "$$name" | ./ck text region/ask.ck region/all.ck > /dev/null 2>&1 || true; \
 	  late=$${CK_DEEP:+11}; (sleep $${late:-0}; CK_MEMORY_BYTES=$$budget CK_FB=$$name exec ./ck run $(HELD) > /dev/null) & held=$$!; $(up); \
 	  (CK_MEMORY_BYTES=$$budget CK_SHARE=$$name.share CK_SHARE_BYTES=268435456 CK_FB=$$name.lane exec ./ck run $(HELD) $(MEMBER) > /dev/null) & lane=$$!; \
@@ -1157,7 +1171,7 @@ check-live: ck
 	  printf '%s\n' "$$abrows" | awk -F'\t' '$$1 == "ground.live-sum" && $$2 == "kept" && $$3 == 8 && $$4 == 0 && $$5 == "(list)" && $$7 < $$6 { a++ } $$1 == "ground.live-sum-b" && $$2 == "dropped" && $$3 == 8 && $$4 == 0 && $$5 == "(list)" && $$6 < $$7 { b++ } $$1 == "ground.live-sum-c" && $$2 == "dropped" && $$3 == $$4 && $$4 >= 1 && $$4 <= 3 && $$5 ~ /^\(list [0-9]+\)$$/ { split($$5, g, /[ )]/); if (g[2] % 3 == 0) c++ } END { exit !(NR == 3 && a == 1 && b == 1 && c == 1) }' \
 	    && [ "$$abafter" = '(list "node" (list 820 820 300))' ] || { echo "ab: the rows read from the region while it ran were"; printf '%s\n' "$$abrows"; echo "ab: and the entries answered '$$abafter'"; exit 1; }; \
 	  abask '(note ground.live-stop yes)' > /dev/null; wait $$abrun || abgoes "with $$? once asked to stop"; \
-	  told '(note ground.live-done yes)'; wait $$held || :; \
+	  case "$$(ask '(note ground.live-done yes)')" in 'list "node"'*) ;; *) k=0; while kill -0 $$held 2> /dev/null; do k=$$((k+1)); [ $$k -lt 200 ] || { echo "live: the run to ask was told to end and goes on"; exit 1; }; sleep 0.05; done;; esac; wait $$held || :; \
 	  kept=$$(shapes "region(\"$$name\")"); keptagreed=$$(agrees "region(\"$$name\")"); \
 	  last=$$($(call fb,show $$name) | grep '^outcome'); $(call fb,drop $$name); n1=$${one##* }; n2=$${two##* }; \
 	  case "$$last" in "outcome  node 2178309 "*) ok=1;; *) ok=0;; esac; \
@@ -1225,7 +1239,15 @@ check-live: ck
 	  mkdir -m 700 "$$work/many"; head -c 8192 /dev/zero >"$$work/eight"; for k in $$(seq 1 200); do cp "$$work/eight" "$$work/many/f$$k"; done; pids=; \
 	  for i in $$(seq 1 8); do printf 'trimmer %s' $$i >"$$work/own$$i"; printf '(id "%s" file)' "$$work/own$$i" | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/own$$i.ck"; done; \
 	  for i in $$(seq 1 8); do CK_DIGESTS="$$work/many" ./ck run "$$work/own$$i.ck" >/dev/null & pids="$$pids $$!"; done; for p in $$pids; do wait $$p; done; \
-	  left=$$(ls "$$work/many" | grep -c '^f'); [ $$left -ge 100 ] && [ $$left -le 127 ] || { echo "trim: eight processes holding one folder of 200 files of 8 KiB to its bound at once left $$left of them"; exit 1; }; \
+	  left=$$(ls "$$work/many" | grep -c '^f'); [ $$left -ge 95 ] && [ $$left -le 127 ] || { echo "trim: eight processes holding one folder of 200 files of 8 KiB to its bound at once left $$left of them"; exit 1; }; \
+	  for i in 1 2; do CK_DIGESTS="$$work/many" ./ck run "$$work/own1.ck" >/dev/null; printf 'more %s' $$i >"$$work/own1"; done; \
+	  [ ! -e "$$work/many/.ck-trim-due" ] && [ "$$(ls "$$work/many" | grep -c '^f')" = $$left ] && [ -s "$$work/many/.ck-written" ] || { echo "trim: a digest written after a trim asked for another look at the folder"; exit 1; }; \
+	  shaped() { t="$$work/ref-$$1"; mkdir -m 700 "$$t"; [ $$2 = 0 ] || head -c $$(($$2 * 4096)) /dev/zero | split -a 3 -b 4096 - "$$t/x"; head -c $$(($$3 * 8192)) /dev/zero | split -a 3 -b 8192 - "$$t/y"; \
+	    ls "$$t" | awk -v g=$$4 '{ print NR % g, (/^x/ ? 4096 : 8192), $$0 }' >"$$t.plan"; k=0; while [ $$k -lt $$4 ]; do (cd "$$t"; touch -t "$$(printf '2026010112%02d' $$k)" $$(awk -v k=$$k '$$1 == k { print $$3 }' "$$t.plan")); k=$$((k + 1)); done; \
+	    mkdir "$$t/.ck-trim-due"; CK_DIGESTS="$$t" ./ck run "$$work/own1.ck" >/dev/null; \
+	    ls "$$t" | awk -v least=$$5 -v shape="$$1" 'NR == FNR { left[$$1] = 1; next } { n++ } $$3 in left { sum += $$2; if (!kept++ || $$1 < min) min = $$1; next } { if (!gone++ || $$1 > max) max = $$1 } END { bad = !gone || !kept || max > min || sum > 1048576 || sum < least; printf "%s %d of %d taken, %d octets left%s\n", shape, gone, n, sum, bad ? ", differs from the oldest first" : ""; exit bad }' - "$$t.plan" >>"$$work/shapes" || { echo "trim: $$(tail -1 "$$work/shapes")"; exit 1; }; }; \
+	  shaped mixed 120 120 40 778240; shaped bursts 100 110 4 778240; shaped same-age 60 120 1 778240; shaped above-the-cut 0 150 50 778240; shaped below-the-cut 0 140 50 1036288; \
+	  echo "trim: folders past the budget kept what the oldest first by age keeps: $$(paste -sd ';' "$$work/shapes")"; \
 	  echo 'add(1,2)' >"$$work/little"; seq -f %.0f 4000000 200000 20000000 | xargs -P 8 -I{} sh -c 'CK_MEMORY_BYTES=$$1 perl -e "alarm 60; exec @ARGV" ./ck text nums/ask.ck <"$$0" >"$$0.$$1" 2>&1; echo "status $$?" >>"$$0.$$1"' "$$work/little" {}; \
 	  stopped=$$(grep -l '^status 142$$' "$$work"/little.* | sed 's/.*little[.]//' | tr '\n' ' '); [ -z "$$stopped" ] || { echo "memory: at the budgets $$stopped(bytes) a run of add(1,2) still walked after 60 s, where each alone ends within seconds"; exit 1; }; \
 	  crashed=$$(grep -l -e 'processor faulted' -e '^status [4-9]' -e '^status [0-9][0-9]' "$$work"/little.* | wc -l); unnamed=$$(cat "$$work"/little.* | grep '^region/rest.ck faulted' | grep -c -v '\[#2 '); \
@@ -1265,7 +1287,7 @@ check-live: ck
 	    ./ck run "$$work/neighbour.ck" 3<>"$$work/give" >"$$work/neighbour" 2>&1 & neighbour=$$!; \
 	    for t in $$(seq 1 200); do [ -s "$$work/claimed" ] && break; sleep 0.05; done; \
 	    CK_ACCOUNT=$$acct CK_FB=$$waits ./ck run "$$work/grows.ck" >"$$work/grown" 2>&1 & run=$$!; \
-	    waited() { echo show $$waits waited | CK_NO_BOOT=1 $(FB) 2>/dev/null | grep -E "^[0-9]+$$" || :; }; \
+	    waited() { echo show $$waits waited | $(FB) 2>/dev/null | grep -E "^[0-9]+$$" || :; }; \
 	    for t in $$(seq 1 100); do seen=$$(waited); [ -n "$$seen" ] && [ "$$seen" -gt 0 ] && break; sleep 0.1; done; \
 	    kill -0 $$run 2>/dev/null && live=yes || live=no; printf g >"$$work/give"; wait $$neighbour; wait $$run; ended=$$?; all=$$(waited); $(call fb,drop $$waits) >/dev/null; \
 	    [ -n "$$seen" ] && [ "$$seen" -gt 0 ] && [ $$live = yes ] && [ $$ended = 0 ] && [ "$$(cat "$$work/grown")" = 'node [#4 00004004]' ] && [ "$$(cat "$$work/neighbour")" = 'node [#4 01]' ] && [ "$$all" -ge "$$seen" ] || { echo "account: a run beside a neighbour holding all of the machine's account but 32 MiB was seen waiting '$$seen' ns, running $$live, ended $$ended with '$$(cat "$$work/grown")', the neighbour '$$(cat "$$work/neighbour")', waited in all '$$all' ns"; exit 1; }; \
@@ -1295,7 +1317,10 @@ check-live: ck
 	  [ -n "$$byname" ] && [ "$$bypid" = "$$byname" ] && [ "$$listed" = 1 ] || { echo "asked: a run with no name, asked by its pid, was listed $$listed times as /ck.pid.$$nameless, and its reading differs from the same run named from its start:"; printf '%s\n' "$$byname" > "$$work/byname"; printf '%s\n' "$$bypid" | diff "$$work/byname" - | head -20; exit 1; }; \
 	  ways=; for way in fails stopped killed; do $(MAKE) --no-print-directory planted-ends WAY=$$way PID="$$work/planted.$$way" > /dev/null 2>&1 & ways="$$ways $$!"; done; wait $$ways 2> /dev/null; \
 	  for way in fails stopped killed; do p=$$(cat "$$work/planted.$$way"); n=0; while kill -0 $$p 2> /dev/null && [ $$n -lt 600 ]; do n=$$((n+1)); sleep 0.05; done; \
-	    ! kill -0 $$p 2> /dev/null || { kill -9 $$p; echo "live: the run of a check that $$way midway was still going 30 s after"; exit 1; }; done; \
+	    ! kill -0 $$p 2> /dev/null || { kill -9 $$p; echo "live: the run of a check that $$way midway was still going 30 s after"; exit 1; }; \
+	    shell=$$(cat "$$work/planted.$$way.shell"); stays=no; ! $(call fb,drop /ck.planted.$$shell) > /dev/null 2>&1 || stays=yes; \
+	    case $$way:$$stays in fails:no|stopped:no|killed:yes) ;; *) echo "live: the region of a check that $$way midway: stayed $$stays, where only a shell killed outright leaves one"; exit 1;; esac; done; \
+	  gone=$$(./ck run ground/ended-regions.ck); [ "$$gone" = 'node (#16 [#2 797979797979797979797979797979797979] [#2 6e6e6e797979797979797979797979797979] #33 #33 [#2 6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e] #32 #32)' ] || { echo "live: the regions of ended runs, y for each of 18 made, oldest first (all y), and once a table of them is swept (three n, fifteen y); whether one run again stays and a run of targets stays (yes); each of the 18 once their shell lets go (all n), and those two (no): $$gone"; exit 1; }; \
 	  p="$$work/run.ends"; perl -e 'alarm 20; exec @ARGV' $(MAKE) --no-print-directory planted-run HOLD=0 DIR="$$work" PID="$$p" > /dev/null 2>&1 || { echo "live: a run whose target ended did not itself end"; exit 1; }; \
 	  read shell dir < "$$p.run"; n=0; while [ -e "$$dir" ] && [ $$n -lt 200 ]; do n=$$((n+1)); sleep 0.05; done; [ ! -e "$$dir" ] || { echo "live: a run that ended left its folder 10 s after"; exit 1; }; \
 	  for way in group shell; do p="$$work/run.$$way";perl -e 'setpgrp; exec @ARGV' $(MAKE) --no-print-directory planted-run DIR="$$work" PID="$$p" > /dev/null 2>&1 & outer=$$!; \
@@ -1404,8 +1429,8 @@ run=/ck.run.$$$$; prev=$$(cat $(2) 2> /dev/null); [ -z "$$prev" ] || $(call fb,l
   n=0; until $(call fb,show $$run) > /dev/null 2>&1 || [ $$n -gt 200 ]; do \
     if ! kill -0 "$$(cat "$$t/run.pid")" 2>/dev/null; then cat "$$t/run.out" >&2; exit 1; fi; \
     n=$$((n+1)); sleep 0.05; done; \
-  begun=$$(ask yes | tr -d '\n'); case "$$begun" in '(list "node"'*) ;; *) kill -KILL $$(cat "$$t/run.pid") 2> /dev/null; $(call fb,drop $$run) 2> /dev/null; \
-    echo "$(1): the run $$run ($$(cat "$$t/run.pid")) did not start or ended, so it takes no row (region/asking.ck, ask.started): $$begun"; exit 1;; esac; \
+  begun=$$(ask yes | tr -d '\n'); case "$$begun" in '(list "node"'*) ;; *) ended=ended; ! kill -KILL $$(cat "$$t/run.pid") 2> /dev/null || ended="did not start"; $(call fb,drop $$run) 2> /dev/null; \
+    echo "$(1): the run $$run ($$(cat "$$t/run.pid")) $$ended, so it takes no row (region/asking.ck, ask.started): $$begun; it said: $$(head -c 600 "$$t/run.out" | tr '\n' ' ')"; exit 1;; esac; \
   tell() { ! kill -0 $$$$ 2> /dev/null && exit 1; [ ! -s "$$t/untold" ] || return 0; ask "(note \"run\" (all (choice (let rows (held \"run\") (child rows (range 0 (count rows)))) (quote (list \"$$1\" \"$$2\" $$3 $$4 \"$$short\")))))" > "$$t/told.$$1" || :; \
     grep -q '^(list "node"' "$$t/told.$$1" || echo "$$1 $$2: $$(tr -d '\n' < "$$t/told.$$1")" >> "$$t/untold"; rm -f "$$t/told.$$1"; };
 endef
@@ -1618,7 +1643,7 @@ check-header: ck
 	  diff -u "$$work/reference" "$$work/actual"; \
 	  echo "graph: Form found every indexed claim and resolved every reference with its original locator and position"
 	@./ck text form/template-bindings.ck | cmp - nums/templates.ck
-	@set -eu; $(SAID) work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; \
+	@set -eu; $(SAID) work=$(scratch_dir); trap '$(leaves); rm -rf "$$work"' EXIT; \
 	  for words in yes no '0' '(list yes no 0)' '(let seed-value 4 seed-value)'; do \
 	    printf %s "$$words" | ./ck text lens/to-canonical.ck lens/all.ck >"$$work/protocol"; \
 	    printf '%s\n' "$$words" >"$$work/want"; ./ck text lens/show-canonical.ck lens/all.ck <"$$work/protocol" | cmp - "$$work/want"; \
@@ -1629,7 +1654,7 @@ check-header: ck
 	  for input in invalid trailing; do rc=0; ./ck text lens/show-canonical.ck lens/all.ck <"$$work/$$input" >"$$work/refusal" || rc=$$?; \
 	    test "$$rc" = 1; case "$$input" in invalid) expected='fault [#2 73796e746178]';; trailing) expected='fault [#2 747261696c696e67]';; esac; \
 	    test "$$(cat "$$work/refusal")" = "$$expected"; done
-	@set -eu; $(SAID) work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; \
+	@set -eu; $(SAID) work=$(scratch_dir); trap '$(leaves); rm -rf "$$work"' EXIT; \
 	  cp -R form region lens ice nums bmf "$$work"/; cp ck "$$work/ck"; \
 	  ./ck text lens/to-words.ck lens/all.ck <form/baseline.aarch64.ck >"$$work/baseline.txt"; \
 	  ./ck text lens/to-words.ck lens/all.ck <form/compile.aarch64.ck >"$$work/emitter.txt"; \
@@ -1967,7 +1992,7 @@ LIVE_APART := $(STORE) ground/store-bounded.ck
 # Give each collection pair the same seed. A previous program can install different compiler passes in its image.
 # ground/proof-lenses.ck, through nums/write-load.ck, reads nums/kinds.ck, so each target that runs the grounds asks for it.
 ground-together: ck $(KINDS)
-	@set -eu; $(SAID) $(ends_started); d=$(IMAGES); export LIVE_D="$$d"; trap 'ends $$$$; rm -rf "$$d"' EXIT; \
+	@set -eu; $(SAID) $(ends_started); d=$(IMAGES); export LIVE_D="$$d"; trap 'ends $$$$; $(leaves); rm -rf "$$d"' EXIT; \
 	  ./ck text ground/paths.ck ground/for-host.ck > "$$d/paths"; \
 	  awk -v apart="$(LIVE_APART)" -v slow="$(SLOW)" 'BEGIN {split(apart,a); for(i in a) skip[a[i]]=1; split(slow,s); for(i in s) early[s[i]]=1} !skip[$$0] {if(early[$$0]) print; else rest[++n]=$$0} END {for(i=1;i<=n;i++) print rest[i]}' "$$d/paths" > "$$d/live"; \
 	  test -s "$$d/live"; mkdir "$$d/seed"; CK_IMAGES="$$d/seed" ./ck run ground/add.ck >/dev/null; \
@@ -2124,7 +2149,7 @@ ice-replay: ck
 ice-starts: ice-owned ice-replay ice-image
 
 ice-image: ck
-	@set -eu; $(SAID) work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; \
+	@set -eu; $(SAID) work=$(scratch_dir); trap '$(leaves); rm -rf "$$work"' EXIT; \
 	  word() { printf %s "$$1" | $(CANONICAL_WORDS); }; \
 	  word '(trial.template "Read: " ".")' >"$$work/template"; word '"B"' >"$$work/other"; \
 	  word '(trial.scene "room" "A" (list (trial.statement "A" "Both statements") (trial.statement "B" "Both statements")))' >"$$work/scene"; \
@@ -2601,11 +2626,12 @@ define native_cpus
   for cpu in $$cpus; do runner=./ck; if [ "$$host" = Darwin ]; then \
     if ! arch -$$cpu /usr/bin/true 2>/dev/null; then echo "native: $$cpu unavailable"; continue; fi; $(darwin_test_runner); fi; \
     expect() { wanted=$$1; shift; got=$$("$$runner" run "$$@" </dev/null); [ "$$got" = "$$wanted" ] || { echo "native: $$cpu $$1 returned $$got"; exit 1; }; }; \
-    if [ "$$host" = Darwin ] || [ "$$host" = Linux ]; then (unset CK_NO_BOOT; \
+    (unset CK_NO_BOOT; \
       d="$$work/ledger-$$cpu"; mkdir -p "$$d/one" "$$d/four"; \
       note() { printf '(seq (note "walked.folder" "%s/%s") %s)' "$$d" "$$1" "$$2" | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/$$3"; }; \
       note one 0 cases; note four '(note "walked.rounds" 2000)' rounds; note four '(note "walked.total" 128000)' total; \
-      expect 'node (#16 (#16) #33 #33 #33 #33 #33 #33)' ground/walked-ledger.ck "$$d/cases"; \
+      if [ "$$host" = Darwin ] || [ "$$host" = Linux ]; then \
+      expect 'node (#16 (#16) #33 #33 #33 #33 #33 #33)' ground/walked-ledger.ck "$$d/cases"; fi; \
       case "$$cpu" in arm64|aarch64) expect 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ground/walked-choice.ck; \
         s="$$d/shared"; r=/ck.cache.$$$$; mkdir "$$s"; printf '(seq)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/lib.ck"; \
         v="$$d/variant"; mkdir "$$v"; for part in form ice region; do ln -s "$$PWD/$$part" "$$v/$$part"; done; \
@@ -2622,30 +2648,30 @@ define native_cpus
         set -- $$asked $$(printf 'region("%s") saved("walked-share") .2\n' $$r | CK_NO_BOOT=1 CK_IMAGES= ./ck text nums/ask.ck); asked="$$*"; \
         [ "$$1" = 0 ] && [ "$$5" -gt 0 ] || fail "the second start over one shared cache chose again or walked what the first compiled, uses by code last"; echo "drop $$r" | $(FB) > /dev/null; \
         echo "shared cache on $$cpu, by an executable no compiler is kept for: a start chose in$${steps% *} steps, a second start over the same cache chose in $${steps##* } steps what the first had compiled, read back, and kept it, and its next call answered $$5 uses by code, choosing nothing, as the walker answers; no binding was given code no writer vouched for";; \
-      x86_64|amd64) s="$$d/shared"; r=/ck.cache.$$$$; mkdir "$$s"; CK_NO_BOOT=1 CK_IMAGES= ./ck text lens/to-words.ck lens/all.ck < floor/records.ck > "$$d/records.w"; \
+      x86_64|amd64) s="$$d/shared"; r=/ck.cache.$$$$; mkdir -m 700 "$$s"; CK_NO_BOOT=1 CK_IMAGES= ./ck text lens/to-words.ck lens/all.ck < floor/records.ck > "$$d/records.w"; \
         want=$$(CK_NO_BOOT=1 CK_IMAGES= ./ck text lens/to-nodes.ck lens/all.ck < "$$d/records.w" | shasum -a 256); asked=; \
         fail() { echo "drop $$r" | $(FB) > /dev/null; echo "native: $$cpu $$1 (choosing, chosen, unchosen: $$asked)"; exit 1; }; \
         words() { got=$$(CK_FB=$$r CK_IMAGES="$$s" "$$runner" text lens/to-nodes.ck lens/all.ck < "$$d/records.w" | shasum -a 256); \
           asked=$$(printf 'region("%s") member {.choosing,.chosen,.unchosen,.unvouched}\n' $$r | CK_NO_BOOT=1 CK_IMAGES= ./ck text nums/ask.ck); \
-          [ "$$got" = "$$want" ] || fail "a words read over one shared cache answered otherwise than the arm64 walker"; \
+          [ "$$got" = "$$want" ] || fail "a words read over one shared cache answered otherwise than the walker"; \
           [ "$$(echo $$asked | cut -d ' ' -f 4)" = 0 ] || fail "a binding was given code no writer vouched for"; }; \
         n=0; while [ $$n -lt 8 ]; do n=$$((n + 1)); words; set -- $$asked; [ "$$2" = 1 ] && break; done; [ "$$2" = 1 ] || fail "a start over one shared cache was given no x64.floor code in 8 calls"; words; \
         coded=$$(printf 'region("%s") saved("walked")\n' $$r | CK_NO_BOOT=1 CK_IMAGES= ./ck text nums/ask.ck | awk -F '\t' '$$1 ~ /^lens\./ && $$4 > 0' | wc -l | tr -d ' '); \
         set -- $$(printf 'region("%s") saved("walked-share") {.1,.2}\n' $$r | CK_NO_BOOT=1 CK_IMAGES= ./ck text nums/ask.ck); echo "drop $$r" | $(FB) > /dev/null; \
         [ "$$2" -gt 0 ] && [ "$$coded" -gt 0 ] || fail "the call after the choice answered $$2 of $$1 uses by code, from $$coded lens recipes"; \
-        echo "x64.floor on $$cpu: a start over one shared cache was chosen in call $$n, and the next call answered $$2 of $$1 uses by code from $$coded lens recipes x64.floor compiled, code its writer vouched for, as the arm64 walker answers"; \
+        echo "x64.floor on $$cpu: a start over one shared cache was chosen in call $$n, and the next call answered $$2 of $$1 uses by code from $$coded lens recipes x64.floor compiled, code its writer vouched for, as the walker answers"; \
         g=/ck.gather.$$$$; got=$$(CK_FB=$$g CK_IMAGES= "$$runner" run ground/x64-gather.ck </dev/null); \
         set -- $$(printf 'region("%s") saved("walked")\n' $$g | CK_NO_BOOT=1 CK_IMAGES= ./ck text nums/ask.ck | awk -F '\t' '$$1 == "ground.x64-late" { late = $$5; next } $$1 ~ /^ground[.]x64-(gather|digits|pick|up|escaped|held|down)$$/ { if ($$4) n++; used += $$4; fell += $$5 } END { print (n == 7 ? used : 0), (late ? fell + 0 : "x64-late-never") }'); echo "drop $$g" | $(FB) > /dev/null; \
         [ "$$got" = 'node (#16 [#4] [#4 0201])' ] && [ "$${1:-0}" -gt 0 ] && [ "$${2:-1}" = 0 ] || { echo "native: $$cpu ground/x64-gather.ck answered $$got, with $${1:-0} uses by code and $${2:-no count} given back to the walker"; exit 1; }; \
         echo "x64.floor on $$cpu: generators inside code and called by the walker, ground/x64-gather.ck: its 258 cases answer as the walker does, $$1 uses by code of a gathering recipe and six suspended after each answer, none given back to the walker, and one that declines after answers it gave goes on in the walker";; esac; \
-      pids=; for n in 1 2 3 4; do expect 'node [#4 d007]' ground/walked-ledger.ck "$$d/rounds" & pids="$$pids $$!"; done; \
+      if [ "$$host" = Darwin ] || [ "$$host" = Linux ]; then pids=; for n in 1 2 3 4; do expect 'node [#4 d007]' ground/walked-ledger.ck "$$d/rounds" & pids="$$pids $$!"; done; \
       failed=0; for p in $$pids; do wait "$$p" || failed=1; done; test "$$failed" = 0; \
       expect 'node #33' ground/walked-ledger.ck "$$d/total"; \
       readback=$$(printf '%s\n%s\n' 'lines raw ledger .2' "$$d/four/walked" | ./ck text nums/ask.ck); \
       [ "$$readback" = 128000 ] || { echo "walked ledger query read $$readback steps after four writers"; exit 1; }; \
       head -c 100 "$$d/four/walked" > "$$d/cut"; \
       if printf '%s\n%s\n' 'lines raw ledger' "$$d/cut" | ./ck text nums/ask.ck >/dev/null 2>&1; then echo "query accepted a truncated ledger"; exit 1; fi; \
-      echo "walked ledger on $$cpu agrees with the reference and retains all steps from four concurrent writers"); fi; \
+      echo "walked ledger on $$cpu agrees with the reference and retains all steps from four concurrent writers"; fi); \
     case "$$cpu" in arm64|aarch64) printf '(seq (step (read (file "form/compile.aarch64.ck"))) (step (read (file "form/digest.aarch64.ck"))) ((held id) = (digest.vector)))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/seed-digest.ck"; \
       expect 'node #33' "$$work/seed-digest.ck";; esac; \
     expect 'node #33' ground/async.ck; expect 'node #33' ground/wait-protocol.ck; if [ "$$host" = Darwin ]; then expect 'node #33' ground/wait-events.ck; expect 'node #33' ground/host-metrics.ck; fi; \
@@ -2742,7 +2768,7 @@ check-native: ck
 # Independent host and engine fixtures share the target verdict and read trace.
 .PHONY: native-engine native-host
 native-engine: ck
-	@set -eu; $(SAID) work=$(scratch_dir); top=$$work; steps=/ck.steps.$$$$; lean=; trap 'if [ -n "$$lean" ]; then wait "$$lean" || :; fi; for n in '$$steps'; do $(call fb,drop $$n) >/dev/null 2>&1 || :; done; rm -rf "$$top"' EXIT; host=$$(uname -s); \
+	@set -eu; $(SAID) work=$(scratch_dir); top=$$work; steps=/ck.steps.$$$$; lean=; trap 'if [ -n "$$lean" ]; then wait "$$lean" || :; fi; for n in '$$steps'; do $(call fb,drop $$n) >/dev/null 2>&1 || :; done; $(leaves); rm -rf "$$top"' EXIT; host=$$(uname -s); \
 	  case "$$host/$$(uname -m)" in Darwin/*|Linux/aarch64|Linux/x86_64|MSYS*/x86_64|MINGW*/x86_64|CYGWIN*/x86_64) cpus=$$(uname -m);; *) exit 0;; esac; \
 	  case "$$host/$$cpus" in Darwin/arm64) other=x86_64;; Darwin/x86_64) other=arm64;; *) other=;; esac; \
 	  CK_FB=$$steps ./ck run ground/add.ck >/dev/null; \
@@ -2916,10 +2942,11 @@ native-host: ck
 	  || { echo "deep recursion, started from a shell whose stack is 8 MiB: $$deep"; exit 1; }; \
 	  echo "deep recursion: started from a shell whose stack is 8 MiB, forty recursions 25,000 deep have their binding looked at under the continuation within a quarter of the steps it counted, one 500,000 deep answers its depth, and one 150,000 deep answers its depth, asked again after it was given to the compiler, as the walker answered";; \
 	  *) echo "deep recursion: its machine code is AArch64's, and this host is another: not run";; esac; \
-	  case "$$(uname -m)" in arm64|aarch64) rpath=$$(./ck run ground/running-path.ck 2>&1); \
-	    [ "$$rpath" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  case "$$(uname -m)" in arm64|aarch64) every=no; [ -z "$${CK_DEEP:-}" ] || every=yes; \
+	  rpath=$$(printf '(note "path-every" %s)' $$every | ./ck text lens/to-nodes.ck lens/all.ck | ./ck run ground/running-path.ck /dev/stdin 2>&1); \
+	    [ "$$rpath" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	    || { echo "running path: $$rpath"; exit 1; }; \
-	    echo "running path: a mark beneath a function that hands its answers on is put back between the answers as the walker does: six sets of cases (values that hold before, between and after their answers, generators that call themselves and computed values, static generators, roots that answer more than once and mark, called by the walker, and searches that call themselves, by number, by (self) or in turn with another, past a take, a bind, a note or a hold, and searches that answer at every level of a deep recursion, walked against flat ranges and compiled) under gathering, first, failing and holding consumers answered as walked with what they held, also under a choice of the walker; the consumers ran as code, the marking roots and the searches that mark ran as code and kept their marks across each answer without falling, over 3000 rounds keeping no more nodes than the walker (within 8), and a search 200,000 calls deep declined to the walker instead of running off the stack, and a root whose answer stands on a note fell to the walker while a 3000-level marked chain stayed compiled; recursions 3,000 deep with an all or a note at every level answered as flat loops do, walked and compiled, holds put back and notes standing; and compiled leaves the same choices open as walked at every answer, over no answer, one, the last of several, a tail call, a cut, a recover, ranges, recursions and passed-on calls, with a host call after each; and the lens printed a stored file through code that read back to its nodes and did not fall; and a cut in a seq that is a body, in a let body, after a need that answers more than once, between the parts of a choice arm and in a first alternative beside others that answer more than once ran as code with the walker's answers, order and holds, under all, first and a counting consumer; and a recipe without code, walked hot inside an all over 400,000 values from -200,000, was given its code by the chooser the run asks while it runs (form/walked.ck, walked.during), its code answered in that run, and the run answered every value as the walker does";; esac; \
+	    echo "running path: a mark beneath a function that hands its answers on is put back between the answers as the walker does: six sets of cases (values that hold before, between and after their answers, generators that call themselves and computed values, static generators, roots that answer more than once and mark, called by the walker, and searches that call themselves, by number, by (self) or in turn with another, past a take, a bind, a note or a hold, and searches that answer at every level of a deep recursion, walked against flat ranges and compiled) under gathering, first, failing and holding consumers answered as walked with what they held, also under a choice of the walker; the consumers ran as code, the recipes that mark ran as code inside them and kept their marks across each answer without falling, while one that hands several answers to the walker itself and reads or writes a cell, by name, through a value it calls or by native, is refused and answers as walked, over 3000 rounds keeping no more nodes than the walker (within 8), and a search 200,000 calls deep declined to the walker instead of running off the stack, and a root whose answer stands on a note fell to the walker while a 3000-level marked chain stayed compiled; recursions 3,000 deep with an all or a note at every level answered as flat loops do, walked and compiled, holds put back and notes standing; and compiled leaves the same choices open as walked at every answer, over no answer, one, the last of several, a tail call, a cut, a recover, ranges, recursions and passed-on calls, with a host call after each; and a stored file was raised, printed and read back to its nodes with six recipes of the lens as code, none of which fell, while the four that write the print give several answers and note, and are refused; and a cut in a seq that is a body, in a let body, after a need that answers more than once, between the parts of a choice arm and in a first alternative beside others that answer more than once ran as code with the walker's answers, order and holds, under all, first and a counting consumer; and a recipe without code, walked hot inside an all over 400,000 values from -200,000, was given its code by the chooser the run asks while it runs (form/walked.ck, walked.during), its code answered in that run, and the run answered every value as the walker does; and 12 recipes drawn from six writes on two cells in three places (all 216 in the deep run) answered as walked, called from outside by readers that look or write a value of their own at each answer, and inside one code by readers that write a new value, the value already there and both cells, under all, first and count; and a byte past the end that an answer does not need changed no answer, and answers given before a decline were counted once; and a recipe that calls itself and holds on one choice, and a loop of 400 rows with a path inside a path begun at 18 places, left each cell as the walker does";; esac; \
 	  case "$$(uname -m)" in arm64|aarch64) ndoor=$$(./ck run ground/node-door.ck 2>&1); \
 	    [ "$$ndoor" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	    || { echo "node door: the tables put by the leaf of word-table, a planted leaf seen, the cell put back, then the flows: $$ndoor"; exit 1; }; \
@@ -3114,7 +3141,7 @@ native-host: ck
 # goes on to the end of the process, not to the first walk that is done. The observer (tools/fb.ck) refuses by name a
 # frame past the end, a recording cut inside its first page, a planted layout version and a region that was dropped.
 check-replay: ck
-	@set -eu; d=$(scratch_dir); key=/ck.refusal.$$$$; trap '$(call fb,drop $$key) >/dev/null 2>&1 || :; rm -rf "$$d"' EXIT; \
+	@set -eu; d=$(scratch_dir); key=/ck.refusal.$$$$; trap '$(call fb,drop $$key) >/dev/null 2>&1 || :; $(leaves); rm -rf "$$d"' EXIT; \
 	  printf '%s' '(seq (step (read (file "nums/ask-libs.ck"))) (nums.surprise (tuple "arg" each.offered 0 int "first")) (nums.surprise (tuple "arg" each.offered 0 int "next")) (nums.surprise (tuple "return" each.offered 0 int "other")) yes)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/seen"; \
 	  CK_FB="$$key" ./ck run "$$d/seen" >/dev/null; $(call fb,show $$key refusals) > "$$d/report"; \
 	  grep -E '^refusal .*"arg".*\(list 2 "first"\)' "$$d/report" >/dev/null && grep -E '^refusal .*"return".*\(list 1 "other"\)' "$$d/report" >/dev/null || { cat "$$d/report"; exit 1; }; \
@@ -3130,14 +3157,14 @@ check-replay: ck
 	    grep -Eq '^  (frame .*|x +)[(]call [(]self[)] [(]sub [(]arg 0n[)] 1[)]' "$$d/full" || { echo "fault region: the full region does not hold the calls it was in"; sed -n '/^activation/,/^cost/p' "$$d/full" | cut -c1-200; exit 1; }; \
 	  done; \
 	  printf '%s' '(let r {x | x} e (tuple "wide") (count (all (let k (range 0 100000000) (outside (bind e r))))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/wide"; \
-	  got=$$(CK_MEMORY_BYTES=16777216 CK_FB="$$key" ./ck run "$$d/wide" 2>&1) && { echo "fault region: bindings from outside past the allowance answered"; exit 1; }; $(call fb,show $$key) > "$$d/wide-at"; $(call fb,drop $$key) >/dev/null 2>&1 || :; \
+	  got=$$(CK_MEMORY_BYTES=16777216 CK_FB="$$key" ./ck run "$$d/wide" 2>&1) && { echo "fault region: bindings from outside past the allowance answered"; exit 1; }; $(call fb,show $$key reason) > "$$d/wide-at"; $(call fb,drop $$key) >/dev/null 2>&1 || :; \
 	  case "$$got" in 'fault (#16 [#2 66756c6c] [#2 6f757473696465] [#4 '*) ;; *) echo "fault region: bindings from outside that filled the region did not print full, outside and how many it held: '$$got'"; exit 1;; esac; \
 	  grep -q '^  reason .*"full" "outside"' "$$d/wide-at" || { echo "fault region: the region they filled does not say that outside is full"; grep '^  reason' "$$d/wide-at"; exit 1; }; \
 	  small=$$(reserved "$$d/at"); test "$$((small + 67108864))" -lt "$$(reserved "$$d/full")" || { echo "fault region: halving the allowance did not reduce the mapping"; exit 1; }; \
 	  echo "fault region: smaller allowances reserve less address space and both faults retain their calls and arguments; bindings from outside that fill the region print full, outside and how many it held, and the region says so"
 	$(verify_instrument)
 	$(verify_forecast)
-	@$(ends_started); name=/ck.check.$$$$; $(call fb,list) > /dev/null || exit 1; images=$(IMAGES); gate=$(scratch_dir); trap 'ends $$$$; rm -rf "$$images" "$$gate"' EXIT; mkfifo "$$gate/go"; printf '(seq (note "gate" (file "%s")) (step (read (file "%s"))))' "$$gate/go" "$(LONG)" | ./ck text lens/to-nodes.ck lens/all.ck > "$$gate/run.ck"; \
+	@$(ends_started); name=/ck.check.$$$$; $(call fb,list) > /dev/null || exit 1; images=$(IMAGES); gate=$(scratch_dir); trap 'ends $$$$; $(leaves); rm -rf "$$images" "$$gate"' EXIT; mkfifo "$$gate/go"; printf '(seq (note "gate" (file "%s")) (step (read (file "%s"))))' "$$gate/go" "$(LONG)" | ./ck text lens/to-nodes.ck lens/all.ck > "$$gate/run.ck"; \
 	  CK_IMAGES=$$images CK_FB=$$name ./ck run "$$gate/run.ck" > /dev/null & run=$$!; $(up); $(call fb,record $$name .ck-check.rec 5) > /dev/null & rec=$$!; until [ -s .ck-check.rec ]; do kill -0 $$rec 2>/dev/null || exit 1; sleep 0.05; done; printf x > "$$gate/go"; wait $$rec; \
 	  replayed=$$($(call fb,play .ck-check.rec)); recorded=$$(printf "%s\n" "$$replayed" | grep -c '^frame '); \
 	  frames_read=$$(printf '%s\n' 'lines raw frames | count' .ck-check.rec | ./ck text nums/ask.ck); \
@@ -3191,7 +3218,7 @@ held-back-packages: ck $(KINDS)
 # planted restore is compiled from walk.restore with walk.uncell doing nothing and stands on both compiled sides: they agree,
 # and the walked recipe names it.
 flow-walker: ck seed-run
-	@set -eu; $(SAID) d=$(scratch_dir); trap 'rm -rf "$$d"' EXIT; export CK_IMAGES="$$d/images"; mkdir -p "$$CK_IMAGES"; $(call begun,"$$CK_IMAGES"); \
+	@set -eu; $(SAID) d=$(scratch_dir); trap '$(leaves); rm -rf "$$d"' EXIT; export CK_IMAGES="$$d/images"; mkdir -p "$$CK_IMAGES"; $(call begun,"$$CK_IMAGES"); \
 	  if [ "$$(uname -s)" = Darwin ]; then work="$$d"; \
 	  for cpu in arm64 x86_64; do if ! arch -$$cpu /usr/bin/true 2>/dev/null; then continue; fi; $(darwin_test_runner); \
 	  printf '%s\n' '(let r (take u8 8) set (store r 0 1 5) kept (seq (hold "probe.h" 0) (note "probe.n" 0) yes) (first (choice (seq (hold "probe.h" 1) (note "probe.n" 1) (note "probe.n" 2) (store r 0 1 9) (after {x | (note "probe.a" x)} 3) (bind #134960 {x | (x + 1)}) (fail)) (tuple (held "probe.h") (held "probe.n") (load r 0 1)))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/restores.ck"; \
@@ -3388,7 +3415,7 @@ DECODER_KERNELS = names="(list$$(xcrun -sdk macosx metal-nm "$$work/decoder.air"
 DECODER_OUTSIDE ?= $(HOME)/Library/Caches/coherence-seed/55b5b95-resident-metal/single-bos/manifest.ck
 .PHONY: resident-manifest
 resident-manifest: ck
-	@set -eu; $(SAID) : "$${RESIDENT_MANIFEST:?Set RESIDENT_MANIFEST to a manifest whose frames give the mask}"; work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; \
+	@set -eu; $(SAID) : "$${RESIDENT_MANIFEST:?Set RESIDENT_MANIFEST to a manifest whose frames give the mask}"; work=$(scratch_dir); trap '$(leaves); rm -rf "$$work"' EXIT; \
 	  ./ck text nums/matvec-source.ck > "$$work/matvec.metal"; ./ck text nums/decoder-source.ck > "$$work/decoder.metal"; \
 	  xcrun -sdk macosx metal -std=macos-metal2.4 -fno-fast-math -ffp-contract=off -c "$$work/matvec.metal" -o "$$work/matvec.air"; \
 	  xcrun -sdk macosx metal -std=macos-metal2.4 -fno-fast-math -ffp-contract=off -c "$$work/decoder.metal" -o "$$work/decoder.air"; \
@@ -3430,7 +3457,7 @@ RESIDENT_TEXT_STATES = : "$${RESIDENT_MANIFEST:?Set RESIDENT_MANIFEST to its sin
 # position 0 and a batch filled out by repeating its last text are held too.
 .PHONY: resident-states
 resident-states: ck seed-run
-	@set -eu; $(SAID) work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; \
+	@set -eu; $(SAID) work=$(scratch_dir); $(ends_started); trap 'ends $$$$; $(leaves); rm -rf "$$work"' EXIT; \
 	  printf '%s' '(seq (step (read (file "lens/all.ck"))) (step (read (file "nums/access.ck"))) (lens.to-store (let rows (read (file "/dev/stdin")) n (count rows) text-at {r | (nums.member-access list 0 (child rows r))} (all (choice (call text-at (range 0 n)) (call text-at ((n - 1) - (range 0 n))) (call text-at 0))))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/texts-of"; \
 	  ./ck text "$$work/texts-of" < ground/resident-states-rows.ck > "$$work/texts"; \
 	  $(RESIDENT_TEXT_STATES); \
@@ -3441,8 +3468,8 @@ resident-states: ck seed-run
 	  case "$$between" in 'node (#16 #33 #33 #33 #33 #33 #33 '*) ;; *) echo "resident states: asked through its region between turns, the worker's held copied and bound inputs differ from its cells read in place, or a turn took more than one command buffer or copied a byte (metal.turn-costs): $$between"; exit 1;; esac; \
 	  echo "resident states: the worker, asked through its region, answered its bound inputs while its turns ran, the mask not among them, and between turns its held copied and bound inputs as its own cells hold them, and its turns, each one command buffer with nothing copied inside it: $$between"; \
 	  trial=$$(for f in armed trial; do if [ "$$(head -c 4 "$$work/$$f")" = node ]; then sed 's/^node //' "$$work/$$f" | ./ck text lens/show-canonical.ck lens/all.ck; else cat "$$work/$$f"; fi; echo; done | tr -s ' \n' ' ' | sed 's/ $$//'); \
-	  case "$$trial" in '(list "node" yes) (list (list "node" (list 1 1 '*) ;; *) echo "resident states: one 3B turn on the CPU through compiled code did not answer the GPU turn's bytes (armed, trials: turns same bytes device-ns cpu-ns, costs: ns by the clock, processor us, load, agreed): $$trial"; exit 1;; esac; \
-	  echo "resident states: one 3B turn answered on the CPU through compiled code as the GPU answered it, byte for byte (armed, trials: turns same bytes device-ns cpu-ns, costs: ns by the clock, processor us, load, agreed): $$trial"
+	  case "$$trial" in '(list "node" yes) (list (list "node" (list 1 1 '*' (list "nothing" e.empty))') ;; *) echo "resident states: one 3B turn on the CPU through compiled code did not answer the GPU turn's bytes (armed, trials: turns same bytes device-ns cpu-ns, costs: ns by the clock, processor us, load, agreed; the fault, the stage it was at, each kernel's stages, ns by the clock and processor us, the most lanes a projection ran on and why a lane could not start): $$trial"; exit 1;; esac; \
+	  echo "resident states: one 3B turn answered on the CPU through compiled code as the GPU answered it, byte for byte (armed, trials: turns same bytes device-ns cpu-ns, costs: ns by the clock, processor us, load, agreed; the fault, the stage it was at, each kernel's stages, ns by the clock and processor us, the most lanes a projection ran on and why a lane could not start): $$trial"
 
 	@set -eu; work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; \
 	  unset LOCAL_MODEL_SOCKET; export RELAY_GGUF="$$RESIDENT_GGUF"; \

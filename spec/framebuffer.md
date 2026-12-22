@@ -8,6 +8,7 @@ each object, and a record can name who last wrote it.
 This page fixes how the bootstrap does that. `bootstrap/fb.h` is the layout in C, `bootstrap/ck.c`
 is the only writer, and `tools/fb.ck`, a program in Form, is the observer: `make -s fb DO='show NAME'`
 runs it by hand and `$(call fb,show NAME)` in a recipe, and `fb show NAME` on this page stands for either.
+Use `fb show NAME reason` to read the machine’s reason without formatting bindings or ranking costs.
 
 The observer reads the layout version and area count before following any region offsets.
 Live regions and recordings from another layout close with an incompatibility message.
@@ -28,7 +29,8 @@ starts and checks actual image entry.
   moment), since Darwin takes 6.6 M instructions for each TiB mapped of no object and none for an
   object's. Where the host gives no object the region is a mapping of none there too: a process
   that does nothing then takes 27.9 M instructions where it takes 16.6 M. Set `CK_FB` to
-  publish a run by name. A published run remains available after exit until `fb drop NAME`.
+  publish a run by name. A published run remains available after exit until `fb drop NAME`, or until
+  it is let go (below, "The regions of ended runs").
 - **The processes seen.** Every process of the bootstrap stands in one small shared object,
   `/ck.seen`: 1,024 rows of a process id and the name its region is published under, or none.
   A start takes away the rows of processes that are gone and writes its own, and its row goes
@@ -37,6 +39,15 @@ starts and checks actual image entry.
   fifth of a second, the nodes, the binding the running activation is charged to, the outcome
   when it is done, and the five bindings of most steps (below, "Where a run spends its time").
   It takes away the rows of the gone as a start does.
+- **The regions of ended runs.** An ended run's row keeps its region's name, and a start takes only a row
+  that names none, from the last one down. `fb list`, `fb drop` and `fb leave` go over the rows
+  (`region/ended.ck`): each ended region is marked with the time it was first seen ended; the 16 that ended last
+  stay, and so does any that ended within half an hour. The others go, and a row whose region is no
+  longer there is free again. A name a living run or a later one has is judged by that run. `/ck.run.PID`,
+  the rows of a run of targets, stays until the next run drops it. `fb leave PID` lets go every
+  region whose name has PID as a part between dots, which is how a recipe names its own by its shell;
+  `$(leaves)` in its EXIT trap does it on every way out, and what a shell killed outright leaves goes with the
+  others. `ground/ended-regions.ck` runs this on real ended runs; `make check-live` runs it and the three ways out.
 - **Asking a run with no name for one.** `fb show PID` (and `cost`, `record`), and a query's `region("PID")`
   (`region/far.ck`, `far.published`), name a process by its id. When its row has no name, the observer writes `?` there and waits up to two seconds; at
   its next step the walker copies every page its areas and heads have written, the text's too,
@@ -735,9 +746,13 @@ saves nothing, leans as the rows say. So a start whose recipes another tree comp
 their code, and the next process over the same cache enters it and answers by code.
 Every tree on the machine shares its compilers in `CK_CODE`, otherwise `code` beside `images`, each under its whole
 key as `compiler-<key>-code` and `-lens`, so no tree writes over another's. `region/rest.ck` states each kept folder's
-budget (`rest.digests-bytes`, `rest.code-bytes`, `rest.once-bytes`). At the end of a run that wrote there,
-`region/trim.ck` takes the oldest out past it and notes each folder in the cell `"kept.trimmed"` with its budget, what
-it held and what it took out: `make ask Q='region("/ck.name") cell("kept.trimmed")'`.
+budget (`rest.digests-bytes`, `rest.code-bytes`, `rest.once-bytes`). What is written there leaves the
+mark `.ck-trim-due`; for digests only the first write and one in 4096 after it do, counted in `.ck-written`. At its end
+a run takes the mark away, and the one that got it trims, so many runs at once look through a folder once. A trim that
+is killed waits for the next mark; one that ran out of room puts it back. Past the budget by more than sixteen of its
+oldest entry, `region/trim.ck` sums what the folder holds by age and takes the oldest out in a few passes, to between
+three quarters of the budget and the budget. A small excess goes entry by entry, and so do code and its lens, which
+leave together. It notes each folder in the cell `"kept.trimmed"` with its budget, what it held and what it took out: `make ask Q='region("/ck.name") cell("kept.trimmed")'`.
 
 Which way the start's own leaves came is in three cells, `"start.walk.go"`, `"start.walk.restore"` and `"start.digest.main"`:
 `"kept"` when the leaf was read from the kept code, `"made"` when this start compiled it (`form/walk.ck`, `form/digest.ck`).

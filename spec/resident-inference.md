@@ -110,7 +110,19 @@ reads for the CPU forms `metal.q4k-mma` and `metal.q6k-mma`, with bound 0. They 
 reads one weight from its block with nothing looked up while it runs, and the weights' halves and
 fused steps are the hardware's (`f32.fma` is an op.vector word, flushed as the GPU flushes). When
 `metal.cpu-ready` compiles `metal.fast-sum`, it notes `metal.fast-rows`, and `metal.mma-rows` reads each
-row's blocks through that compiled code, in the kernel's order, about 20 ns a weight a token. They follow the kernel's
+row's blocks through that compiled code, in the kernel's order, about 20 ns a weight a token. When
+`metal.lanes` says more than one lane may run, the rows are shared over threads (`metal.lane-rows`): each
+runs `metal.lane-code`, the compiled `metal.lane-store`, over its span of rows and writes its sums where
+the device writes them, and the answer is byte for byte the one lane's. The lanes are chosen as the full
+run chooses them: one more than the processors that stood idle, from the machine's ticks since the last
+projection (`metric.ticks`), or the count held in `metal.lanes-given`; `metal.lanes-used` holds the most a
+projection ran on. A lane that cannot start is noted as `metal.lane-fault`, and from then on the rows run
+on one lane; `make resident-states` refuses a turn that holds one. The CPU turn writes each input of its
+frame into the allocation it names before the first stage, so a stage that writes there, as the next token
+is written over the last, writes the allocation and never the frame's payload. The attention, norm, rope,
+SwiGLU and reduce forms call compiled steps as well
+(`metal.key-dot`, `metal.weigh`, `metal.norm-lane`, `metal.rope-pair` and the others `metal.cpu-ready`
+compiles), each held against its walked form by `ground/matvec-pair.ck`. They follow the kernel's
 order, measured on this GPU: each simdgroup takes every eighth chunk of 64, a chunk is eight 8×8
 multiplies, a multiply is one fused chain over its eight products, and the simdgroups' sums are added
 from zero in order. `metal.fused` is that fused step in exact integers, with flushed inputs. Weights
@@ -148,7 +160,11 @@ compile its CPU forms and hold `metal.trial` for one turn. The worker's image st
 before `metal.startup`, because a definition sees only the bindings made before its layer. Stepping the
 compiler through an ask would bind `compile` from outside, and every faster form would step aside while
 something watches. After the turns, it asks for `metal.trials` and `metal.trial-costs`, and refuses a CPU turn that
-did not answer the GPU's bytes. Its last line gives both rows, so the time the CPU turn took is read there.
+did not answer the GPU's bytes. The trial first fills the turn's readbacks with the byte 165 and reads it
+back, so bytes the device left cannot pass for the CPU's; the texts of the later batches, held against
+llama.cpp's states, say that the turn left nothing else changed. Its last line gives both rows, so the time the CPU turn took is read there,
+with a `metal.stage-cost` row for each kernel (its stages, nanoseconds by the clock and microseconds of the
+processor) and the most lanes a projection ran on.
 
 `ground/matvec-pair.ck` checks these paths on a mounted copy model. A turn past its deadline is answered
 by the CPU form, a `late commit` row and a `fallback` row are written, and the device answers the next
