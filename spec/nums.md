@@ -3217,6 +3217,9 @@ printf 'nums/write.ck\nnums/lang-python.ck\n' | ./ck text nums/write-text.ck
   Its declaration, imported name and calls use that spelling. This keeps the playground
   and HTTP helpers distinct when a TypeScript module uses both. The independent driver
   calls the linked helpers with Unicode text and present and missing query fields.
+  The generated Java and TypeScript network calls pass host and memory requests
+  through the registered evaluator by entry. A missing evaluator faults. Rendering
+  a package gives it no access to host resources.
 - **How often a recipe answers.** The writer finds for each function and method whether it answers
   exactly once, at most once, at least once or any number of times, two bits joined over the
   package until they stand. A function that answers exactly once is written as statements that
