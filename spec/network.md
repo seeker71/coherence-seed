@@ -86,36 +86,50 @@ refused.
 
 ## Tables, queries and rows
 
-`network/table.ck` knows no table of its own. A class describes a row, its members are the columns, and one
-description gives both the SQL and the reading of the rows. In the C# view of `network/queries.ck` it reads:
+A class describes a row and its members are the columns. One description gives both the question and the reading of
+its answer. In the C# view of `network/queries.ck` it reads:
 
 ```csharp
-TableOf(GRAPH_NODE, "graph_nodes", [Column("id", new Field(GRAPH_NODE, ID), TEXT_KIND), ..,
-    Nullable(Column("updated_at", new Field(GRAPH_NODE, UPDATED), TIME_KIND))]);
+TableOf(GRAPH_NODE, "graph_nodes", [Column("id", GraphNode.Id, TEXT_KIND), ..,
+    Column("updated_at", GraphNode.Updated, TIME_KIND), ..]);
 
-RowsOf(NodesAs(GRAPH_NODE)).Where(Equals(new Field(GRAPH_NODE, NETWORK_TYPE), Asks("type")))
-    .OrderBy(Descending(new Field(GRAPH_NODE, UPDATED))).Limit(50)
+RowsOf(GraphNodes()).Where(Equals(GraphNode.Type, Asks("type")))
+    .OrderBy(Descending(GraphNode.Updated)).Limit(50)
 ```
 
-- **Kinds**: text, whole number of 64 bits, fraction, truth, time and JSON, each with or without null. A fraction, a
+- **Fields**: `GraphNode.Type` is a value of its own in the nodes, a `b.member-ref`. A member the class lacks is
+  refused, both by the query and by the view.
+- **Null**: a member that may be null is declared so, `string?` in C# and BML, `str | None` in Python, and its column
+  is `Nullable`. A class and a column that say different things about it are refused.
+- **Kinds**: text, whole number of 64 bits, fraction, truth, time and JSON. A fraction, a
   time and a JSON value keep the text the database wrote, so no digit is lost.
 - **Queries**: `where`, `order-by`, `limit` and `offset` on a select; `extended` adds columns worked out from a
   query's rows, `gathered` groups or counts them, `drawn` makes rows of another class, `paired` joins two queries and
-  `unfolded` makes rows of a JSON object. The operators are the rows of `table.operators`: a new one is a row and a
-  function of one line.
-- **Values**: SQL is made from described names and those rows only. Every value given travels beside it as a
-  parameter, a plain value in a query as well as one that comes with a request.
+  `unfolded` makes rows of a JSON object. The operators are the rows of `table.operators`: a new one is a row, a
+  function of one line and a row for each database that has it.
+- **Values**: every value given travels beside the SQL as a parameter, a plain value in a query as well as one that
+  comes with a request. The latter comes as text and is read by its kind before it is sent.
 - **Refused while the query is made**: a member that is no column of the table, a value or a column of the
-  wrong kind, a name that is not plain small letters, digits and underscores, a member left without a column.
-- **Rows**: the columns an answer declares are compared by number, name, type and form, and each value is read
-  strictly. A null where none may be, a length that does not fit, text that is not UTF-8 or a number that does not read
-  makes the whole answer lost, and the route answers 503.
+  wrong kind, a member left without a column, a count or a sum where one row is at hand, a field beside a count that
+  nothing gathers by, a limit that differs from row to row, and a class whose rows are already in reach. The last
+  would leave open which of the two is meant; `drawn` gives one of them a class of its own.
 
-`table.written` writes objects as JSON when the answer leaves. The database has judged a stored JSON value
+`data/table.ck` holds a query as a tree of these expressions and says nothing of SQL. `data/postgres.ck` goes through
+the tree and writes PostgreSQL's form of it. The type numbers, casts, JSON functions and the SQL of each operator are
+rows there and nowhere else, and an operator without a row is refused. Another database is another such package.
+Names are written in quotes, whatever they hold; one past PostgreSQL's 63 octets is refused.
+
+`postgres.objects-in` compares the columns an answer declares by number, name, type and form, and reads each value
+strictly. A null where none may be, a length that does not fit, text that is not UTF-8 or a number that does not read
+makes the whole answer lost, and the route answers 503.
+
+`data/json.ck` writes objects as JSON when the answer leaves. The database has judged a stored JSON value
 sound, so only its two ends are looked at here. A page of 500 rows takes a worker about a quarter of a
 second, many times what the database takes to find them.
 
-There is no insert, update or delete, and no other way to join than the inner one.
+There is no insert, update or delete, and no other way to join than the inner one. Whether what an expression works
+out may be null is what its column says, and is seen when an answer is read, not before. A time comes in the zone
+the database is set to.
 
 ## HTTPS and what is not NUMS
 
@@ -161,7 +175,9 @@ client sends late does not cut its answer short.
 | `network/page.ck` | writes the page as elements |
 | `network/routing.ck` | hands a request to its route |
 | `network/wire.ck` | speaks to PostgreSQL, opens TLS sessions, moves octets over sockets |
-| `network/table.ck` | describes tables by classes, writes queries as SQL, reads rows into objects and writes them as JSON |
+| `data/table.ck` | describes tables by classes and holds typed queries as trees |
+| `data/postgres.ck` | writes those queries as PostgreSQL's SQL and reads its rows into objects |
+| `data/json.ck` | writes objects as JSON |
 | `network/queries.ck` | describes the graph's tables, asks them, and says what each route answers |
 | `network/workers.ck` | starts the workers and answers requests in each |
 
@@ -195,7 +211,7 @@ servers that skip or falsify their proof.
 It runs expressions on both engines and compares them, and sends requests that are whole, cut
 short, malformed and without a route.
 
-The second part of `ground/network-form.ck` holds the SQL and the values of three queries, the queries that
+The second part of `ground/network-form.ck` holds the SQL and the values of five queries, the queries and values that
 are refused, rows read from the octets of an answer, the answers that are refused, and JSON with every octet
 below 128, read back by `translation/json.ck`. It asks all of it as loaded, and again once the package's
 functions are machine code. Inside the check the host is not called, so JSON is escaped octet by octet
