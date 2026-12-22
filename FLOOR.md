@@ -283,9 +283,27 @@ The notes stand at each answer. If a later answer declines, the journal restores
 so the walker can replay the original search. `ground/code-hands-answers.ck` compares both paths.
 The compiler handles cuts in a sequence, a let body and a choice arm, including after a
 need with multiple answers, as an operand of arithmetic or comparison after operands that answer once, and with no part. A cut after an operand that answers more than once still declines.
-A suspended search can still pass an answer back through all its callers. A chain
-with an answer at every level can therefore take quadratic time. Code declines
-to the walker when the stack runs low.
+A straight integer chain is one counted loop. The body is an if whose condition is
+the stepped argument against zero, the stepped parameter is an integer, the then-arm
+does not call the recipe or mark, and the else is a choice with one self-call that
+subtracts a fixed positive integer of at most 4095. Every other argument is
+passed through, or adds or subtracts a fixed positive integer of at most 4095, and
+the loop keeps that change on the way down and on the way back. That call may be
+any one arm of the choice, and every other arm is plain.
+The loop yields the arms before the call while counting down, the then-arm at zero,
+and the arms after the call while counting back up, moving by that same integer.
+Each answer suspends once from that frame. A negative argument declines to the walker.
+A when of (0 < n) whose body is that choice counts in the same loop and yields nothing when n is not positive.
+A when of (0 < n) whose body takes sixteen bytes, stores a leaf, an argument or a sum or difference of those, and yields that word on both sides of one self-call, counts in the same loop. The word is yielded on the way down and again on the way up. The loop does not call take. When n is not positive it yields nothing. Another size, the buffer as the stored word, a word that calls or loads, and a call by name stay on the caller chain.
+A chain that notes and does not mark uses that loop when the then-arm is a leaf.
+The suspend copies the journal out with that frame and copies it back when the
+answer left the journal empty. The cell holds the last note. The copy is the whole
+journal, so the work an answer adds still rises as the chain lengthens.
+A then-arm that is not a leaf stays on the caller chain.
+When the integer does not land on zero, the chain keeps a frame for each caller.
+A chain that marks, or calls itself more than once, can still pass an answer back
+through all its callers and take quadratic time. Code declines to the walker when
+the stack runs low.
 
 ## What a process writes beside its region
 
