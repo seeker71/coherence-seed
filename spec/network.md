@@ -195,8 +195,8 @@ servers that skip or falsify their proof.
 It runs expressions on both engines and compares them, and sends requests that are whole, cut
 short, malformed and without a route.
 
-`ground/table.ck` holds the SQL and the values of three queries, the queries that are refused, rows read
-from the octets of an answer, the answers that are refused, and JSON with every octet below 128, read back by
-`translation/json.ck`. It asks all of it as loaded, and again once the package's functions are machine code. Inside
-the check the host is not called, so JSON is escaped octet by octet there; `make check-native` runs the same
-program by itself, where the host finds the octets to escape.
+The second part of `ground/network-form.ck` holds the SQL and the values of three queries, the queries that
+are refused, rows read from the octets of an answer, the answers that are refused, and JSON with every octet
+below 128, read back by `translation/json.ck`. It asks all of it as loaded, and again once the package's
+functions are machine code. Inside the check the host is not called, so JSON is escaped octet by octet
+there; `make check-native` runs the same program by itself, where the host finds the octets to escape.
