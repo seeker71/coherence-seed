@@ -60,4 +60,5 @@ A serial number is drawn from the operating system, so `x509.self-signed` runs o
 `ground/certificate.ck` holds certificates made with OpenSSL: a root with an RSA key, one with a P-384 key, authorities and leaves
 with P-256 keys. The chain is trusted at a fixed time, in order and mixed with others, and refused for each single
 cause with its text. Every truncation of a certificate is refused. A certificate written there reads back and is trusted by itself. Its
-random octets are fixed ones, since the program runs inside an outcome.
+random octets are fixed ones, so every run judges the same certificate. The program answers the names of the parts that do
+not hold, with what they answered. `make check-native` runs it on each processor the host has.
