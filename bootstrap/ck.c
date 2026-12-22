@@ -905,8 +905,7 @@ static H CK_LEAF_ABI mki(int64_t v) {
  * and what follows the records lies beside it. The canonical print is read and written in form/read.ck and form/print.ck. */
 static const uint8_t NODES_MAGIC[8] = { 'C', 'K', 'N', 'O', 'D', 'E', 'S', '\n' };
 #define LE4(p) ((uint32_t)(p)[0] | (uint32_t)(p)[1] << 8 | (uint32_t)(p)[2] << 16 | (uint32_t)(p)[3] << 24)
-static int vouching;                      /* the bytes read are those of a file our writers' rows are read from */
-static H read_nodes(const uint8_t *b, uint64_t len, Status *why) {
+static H read_nodes(const uint8_t *b, uint64_t len, Status *why, int vouching) {   /* vouching: the bytes are those of a file our writers' rows are read from */
   uint64_t count = len >= 20 ? LE4(b + 12) : 0, size = len >= 20 ? LE4(b + 16) : 0, at = 20; H x = 0; nopen = 0;
   if (len < 8 || memcmp(b, NODES_MAGIC, 8)) { *why = S_SYNTAX; return 0; }
   if (len < 20 || LE4(b + 8) != 1 || size > len - 20 || !count || count > size / 9) { *why = S_SHORT; return 0; }
@@ -1132,6 +1131,7 @@ static uint64_t pend_asked(uint64_t *a, uint64_t *b, uint64_t n, uint64_t what) 
  * and the slots the self tail calls of its loops write. A loop links those in its frame while it runs, the newest at the machine's roots: the link before, then the slots' address with their number in its top sixteen bits. */
 static uint32_t code_gathered = UINT32_MAX;
 static void path_left(uint32_t, int);
+static void journal_holds(int marking);
 static void code_holds(int marking) {
   for (uint32_t i = code_gathered; i < ntk; i++) if (marking) root(tk[i]); else tk[i] = fwd(tk[i]);
   uint32_t s = nnoted; while (s && (noted[s - J_WORDS] == J_MARK || noted[s - J_WORDS + 4] > fb->me.low)) s -= J_WORDS;   /* an entry written with fb->me.low nodes or fewer names none that moves */
@@ -1140,6 +1140,7 @@ static void code_holds(int marking) {
     while (start > floor && noted[start - J_WORDS] == J_NOTE) start -= J_WORDS;
     if (start + J_WORDS < nnoted) path_left(start, 0); }
   for (uint32_t *e = noted + s; e < noted + nnoted; e += J_WORDS) if (e[0] != J_MARK) { if (marking) { root(e[1]); root(e[2]); root(e[3]); } else { held[fwd(e[1])] = fwd(e[3]); e[1] = fwd(e[1]); e[2] = fwd(e[2]); e[3] = fwd(e[3]); if (e[4] > nn) e[4] = (uint32_t)nn; } }
+  journal_holds(marking);
   for (uint32_t c = fb->me.active; c && pend[c + PC_STAMP] > fb->me.low; c = pend[c + PC_OLDER]) {
     for (uint32_t j = 0; j < pend[c + PC_N]; j++) { uint32_t *v = &pend[c + PC_VALUES + j]; if (marking) root(*v); else *v = fwd(*v); }
     if (!marking && pend[c + PC_STAMP] > nn) pend[c + PC_STAMP] = (uint32_t)nn;
@@ -1402,10 +1403,8 @@ static int owned = 1;                     /* the code running was called as its 
 static uint8_t vouched[16][32]; static uint64_t vsize[16]; static int nvouched;   /* the ids and sizes of the files their rows are read from: a node read from one is trusted */
 static char vname[16][64]; static uint8_t strange[16][32]; static uint16_t odd, said;   /* the path the seed names each by, bytes read by that name it does not vouch for, and which were said */
 static void stranger(const char *path, H leaf) {   /* a file read by the name of one the seed vouches for, whose bytes are not those it vouches for */
-  size_t pn = strlen(path);
-  for (int i = 0; i < nvouched; i++) { size_t vn = strlen(vname[i]);
-    if (pn < vn || strcmp(path + pn - vn, vname[i]) || (pn > vn && path[pn - vn - 1] != '/')) continue;
-    if (nd[leaf].n != vsize[i] || memcmp(idof(leaf), vouched[i], 32)) { memcpy(strange[i], idof(leaf), 32); odd |= (uint16_t)(1u << i); } }
+  for (int i = 0; i < nvouched; i++)     /* the path as the seed names it: a file of another tree is that tree's, and is not said */
+    if (!strcmp(path, vname[i]) && (nd[leaf].n != vsize[i] || memcmp(idof(leaf), vouched[i], 32))) { memcpy(strange[i], idof(leaf), 32); odd |= (uint16_t)(1u << i); }
 }
 static void untrusted(H x) {             /* nodes read from those bytes run as no writer's, and slower: said once a file */
   for (int i = 0; i < nvouched; i++) if ((odd & ~said & 1u << i) && !memcmp(idof(x), strange[i], 32)) { said |= (uint16_t)(1u << i);
@@ -1437,8 +1436,8 @@ static void read_cell(H key, uint32_t env) {
   if (USED(A_FOREIGN_CELLS, key) && fcell[key] && clean(env)) { if (coding) foreign++; else stray(env); }
 }
 static int vouches(H w, uint32_t env) {   /* a writer's (pack code ..) node, in a row read from its files, with nothing else run since that row began */
-  int ok = w && nd[w].comp && nd[w].bp == E(PACK) && foreign != UINT32_MAX && act[env].since == foreign && nd[recipe_of(act[env].recipe)].trusted;
-  for (int i = 0; w && nd[w].comp && nd[w].n && KID(w, 0) == E(CODE) && i < nwriters; i++) if (!memcmp(idof(w), writers[i], 32)) { if (!ok && nd[w].bp == E(PACK)) { if (act[env].since == UINT32_MAX) fb->me.unclean++; else fb->me.moved++; } return ok; }   /* a writer's pack not vouched: called from a step no writer took, or foreign moved since (rows of the region) */
+  int ok = w && nd[w].bp == E(PACK) && foreign != UINT32_MAX && act[env].since == foreign && nd[recipe_of(act[env].recipe)].trusted;
+  for (int i = 0; w && i < nwriters; i++) if (!memcmp(idof(w), writers[i], 32)) { if (!ok && nd[w].bp == E(PACK)) ++*(act[env].since == UINT32_MAX ? &fb->me.unclean : &fb->me.moved); return ok; }   /* a writer's pack not vouched: called from a step no writer took, or foreign moved since (rows of the region) */
   return 0;
 }
 /* Kind 5 carries the reason for nothing. A loose failure lacks that reason and declines. */
@@ -1449,18 +1448,35 @@ static int vouches(H w, uint32_t env) {   /* a writer's (pack code ..) node, in 
 enum { ASK_MKI = 247, ASK_MARKS = 248, ASK_MADE = 249, ASK_SUSPEND = 250, ASK_RESUME = 251, ASK_GIVE = 252, ASK_PEND = 253, LEAF_ARGS = 31, ASIDE_UP = 8, ASIDE_COMPARE = 7, ASIDE_PASS = 4, ASIDE_DURING = 5, ASIDE_HAND = 6, CHOICE_RESUME = 4, CHOICE_PASS = 5, CHOICE_COUNT = 6 };
 /* Where marks stand: the bindings, those made from outside, the room trail, the cells' trail and the rooms. */
 typedef struct { uint32_t bind, out, rtrail, trail, rooms; } Stood;
-typedef struct { H bp; H by; H impl; H leaf; H v; uint32_t cp, given, argn, b, up, cut, since, own, words, pend, kept; uint64_t sees; H a[LEAF_ARGS]; int64_t told, pc; Stood began; uint32_t gathered; } Suspended;
+typedef struct { H bp; H by; H impl; H leaf; H v; uint32_t cp, given, argn, b, up, cut, since, own, words, pend, kept; uint64_t sees; H a[LEAF_ARGS]; int64_t told, pc; Stood began; uint32_t gathered; uint32_t preserve, gap, jcow, jpark_cap; uint32_t *jpark; } Suspended;
 static Suspended *who;   /* Each nested call has its own suspended recipe, values and continuation. */
 static int trying, tried_more; static uint32_t hand_at, hand_floor; static H tried;   /* a call handed to a recipe: its code is tried first, and what it answered kept as an outcome; */
 static int hand_frame(uint32_t j) { return fr[j].t == F_ASIDE && (fr[j].aux == ASIDE_HAND || fr[j].aux == ASIDE_COMPARE); }
 static int quiet(void) { return hand_at && nfr > hand_at && hand_frame(hand_at); }
 static uint64_t suspended, resuming;      /* the record code just made, its place plus one; the place of the one being entered again */
-static void suspend(H v, const uint8_t *frame, int64_t size, int64_t pc) {
+static int journal_keep(int64_t mark, int64_t token) { return mark == 1 && token == 19089; }   /* suspend-kept asks this; a chain that does not keep its journal leaves both zero */
+static Suspended *suspended_top(void) {
+  uint64_t at; if (!N(A_SUSPENDED)) return 0; memcpy(&at, susp + N(A_SUSPENDED) - 8, 8); return (Suspended *)(susp + at); }
+static void journal_scan(uint32_t *b, uint32_t n, int marking) {
+  if (!b || !n) return;
+  for (uint32_t *e = b; e + J_WORDS <= b + n; e += J_WORDS) if (e[0] != J_MARK) {
+    if (marking) { root(e[1]); root(e[2]); root(e[3]); }
+    else { held[fwd(e[1])] = fwd(e[3]); e[1] = fwd(e[1]); e[2] = fwd(e[2]); e[3] = fwd(e[3]); if (e[4] > nn) e[4] = (uint32_t)nn; } }
+}
+static void journal_holds(int marking) {
+  for (uint64_t at = 0; at < N(A_SUSPENDED); ) { Suspended *s = (Suspended *)(susp + at); uint64_t head = (sizeof *s + 7) & ~7ull, n = head + 8ull * s->words + 8;
+    if (s->jcow) journal_scan(s->jpark, s->kept, marking); at += n; } }
+/* The bytes of a kept journal stay in the noted area across a suspend. The first note of the caller, or of a call it makes, copies them aside once and may reuse the area. Resuming puts that copy back, as the stack copy did on every answer. */
+static void journal_cow(void) {
+  Suspended *s = suspended_top(); if (!s || !s->gap || s->jcow || !s->kept) return;
+  uint32_t cap = s->jpark_cap < s->kept ? s->kept : s->jpark_cap; uint32_t *p = realloc(s->jpark, (size_t)cap * sizeof(uint32_t)); if (!p) die("journal");
+  memcpy(p, noted, (size_t)s->kept * sizeof(uint32_t)); s->jpark = p; s->jpark_cap = cap; s->jcow = 1; }
+static void suspend(H v, const uint8_t *frame, int64_t size, int64_t pc, int keep) {
   while (N(A_SUSPENDED)) {                /* the records of choices that are gone */
     uint64_t at; Suspended s; memcpy(&at, susp + N(A_SUSPENDED) - 8, 8); memcpy(&s, susp + at, sizeof s);
     if (s.cp < ncp && cp[s.cp].all == CHOICE_RESUME && cp[s.cp].i == at / 8) break;
     pend_list_dropped(s.pend); N(A_SUSPENDED) = at; }
-  Suspended s = *who; s.pend = fb->me.active; s.bp = E(CHOICE_POINT); s.by = W->at; s.v = v; s.cp = ncp; s.words = (uint32_t)(size - 96) / 8; s.pc = pc; s.kept = nnoted;   /* the slots lie from byte 96 */
+  Suspended s = *who; s.pend = fb->me.active; s.bp = E(CHOICE_POINT); s.by = W->at; s.v = v; s.cp = ncp; s.words = (uint32_t)(size - 96) / 8; s.pc = pc; s.kept = nnoted; s.preserve = who->preserve = keep ? 1 : 0; s.gap = 0; s.jcow = 0;   /* the slots lie from byte 96 */
   uint64_t at = N(A_SUSPENDED), head = (sizeof s + 7) & ~7ull, n = head + 8 * (uint64_t)s.words + 8; room(A_SUSPENDED, at + n);
   for (; fb->me.active; fb->me.active = pend[fb->me.active + PC_OLDER]) pend[fb->me.active + PC_NOTED] = 0, pend[fb->me.active + PC_BOUND] = pend[fb->me.active + PC_OUT] = UINT32_MAX;   /* a later call's journal is all theirs to put back, and none of what it binds is known */
   memcpy(susp + at, &s, sizeof s); memcpy(susp + at + head, frame + 96, 8 * (size_t)s.words); memcpy(susp + at + n - 8, &at, 8);
@@ -1481,7 +1497,7 @@ static void restood(const Stood *s) {     /* bindings, rooms and their bytes put
   N(A_ROOMS) = s->rooms;
 }
 static uint32_t *journal(uint32_t kind) {
-  room(A_NOTED, (uint64_t)nnoted + J_WORDS); uint32_t *e = noted + nnoted; nnoted += J_WORDS; e[0] = kind; e[5] = fb->keep; return e; }
+  journal_cow(); room(A_NOTED, (uint64_t)nnoted + J_WORDS); uint32_t *e = noted + nnoted; nnoted += J_WORDS; e[0] = kind; e[5] = fb->keep; return e; }
 static void unsuspended(uint64_t from) {  /* the records of suspended functions from byte from on given up, with the calls they had not made */
   uint64_t top; Suspended over; while (N(A_SUSPENDED) && (memcpy(&top, susp + N(A_SUSPENDED) - 8, 8), top >= from)) { memcpy(&over, susp + top, sizeof over); pend_list_dropped(over.pend); N(A_SUSPENDED) = top; } }
 static void unjournal(uint32_t from) {    /* latest first: the cells as they were, and what stood at each mark */
@@ -1499,8 +1515,9 @@ static void path_left(uint32_t m, int marked) {       /* to the mark at m, which
   nnoted = w;
 }
 static void stay(int made, int suspends) {   /* what a call that stays did, written in its order */
-  for (uint32_t j = nnoted; j > 0; ) { uint32_t *e = noted + (j -= J_WORDS); if (e[0] != J_MARK && !(e[0] == J_NOTE && j < who->kept)) held[e[1]] = e[2]; }
-  for (uint32_t j = 0; j < nnoted; j += J_WORDS) { uint32_t *e = noted + j;   /* a note an earlier answer wrote stands as it was: the entry is kept for a decline to put back */
+  uint32_t from = who && who->preserve && who->kept <= nnoted ? who->kept : 0;   /* notes already committed stay; this answer walks only what it added */
+  for (uint32_t j = nnoted; j > from; ) { uint32_t *e = noted + (j -= J_WORDS); if (e[0] != J_MARK && !(e[0] == J_NOTE && j < who->kept)) held[e[1]] = e[2]; }
+  for (uint32_t j = from; j < nnoted; j += J_WORDS) { uint32_t *e = noted + j;   /* a note an earlier answer wrote stands as it was: the entry is kept for a decline to put back */
     if (e[0] == J_MARK || (e[0] == J_NOTE && j < who->kept)) continue;
     wrote(e[1], W->env, made);
     /* A fenced replay sees its own notes through the last answer. Backtracking past the replay restores them before the reference walk. */
@@ -1536,7 +1553,7 @@ static Status landed(void *fn, int64_t *arg, H leaf, int own, uint64_t base) {
   arg[6] = (int64_t)(intptr_t)fb;         /* every call of code carries the region's address as its seventh argument */
   suspended = 0;
   int made = nd[leaf].trusted, was = making;       /* code given as bytes */
-  if (!made) { stray(W->env); fb->me.unvouched++; }   /* landings of code no writer vouched for: a row of the region */
+  if (!made) stray(W->env);                /* code a program runs that no writer vouched for */
   fb->me.taken += reading && !made;       /* can read anything: a start that runs it is not saved. Code a writer wrote from nodes, here, in an image or read back by base.leaf, may */
   Stood stands = stood(); uint64_t rooms_n = stands.rooms;         /* code that declines is run again by the walker: what */
   if (!(arg[7] & (1ULL << (8 + LEAF_ARGS)))) { who->began = stands; who->gathered = ncoll; } /* it marked is put back first */
@@ -1559,7 +1576,9 @@ static Status landed(void *fn, int64_t *arg, H leaf, int own, uint64_t base) {
     return S_DECLINED; }                                                                           /* so the nodes made here are given back */
   if (!ncp && r.k != 9) nrtrail = 0;                               /* a function suspended keeps what puts back all it marked */
   if (!coding && passing >= passend) N(A_EFFECTS) = passing = passend = 0;     /* no call of code is open that a walk could run again */
-  coding++; int was_making = making; making = made; owned = own; stay(made, r.k == 9);
+  coding++; int was_making = making; making = made; owned = own;
+  stay(made, r.k == 9);
+  if (r.k == 9 && who && who->preserve) { Suspended *sp = suspended_top(); if (sp) { sp->gap = 1; sp->preserve = 1; sp->jcow = 0; } W->fresh = UINT32_MAX; }   /* the noted bytes stay; a later note copies them aside */
   coding--; making = was_making; owned = was_owned; codex = had;
   if (r.k == 9) {                         /* an answer, and the function suspended: the choice that enters it again */
     if (!suspended) die("code answered that it suspended and kept nothing");
@@ -1606,6 +1625,7 @@ static uint64_t sees_of(uint32_t b, uint64_t lim, uint32_t from) {
 /* On a resumed decline an immediate all can gather afresh: a late recover may replace earlier answers. Other callers already used them. */
 static void again_in(uint64_t at) {
   unsuspended(at + 1); Suspended s; memcpy(&s, susp + at, sizeof s); N(A_SUSPENDED) = at; resuming = at; fb->me.pending = s.pend;   /* those above it are of choices the fail passed */
+  if (s.preserve) { if (s.jcow && s.jpark) memcpy(noted, s.jpark, (size_t)s.kept * sizeof(uint32_t)); nnoted = s.kept; s.jcow = 0; s.gap = 0; W->fresh = UINT32_MAX; memcpy(susp + at, &s, sizeof s); }   /* the snapshot returns once, not on every answer */
   Suspended as = s, *outer = who; as.given++;
   uint64_t off; H leaf = entered(s.leaf, &off); void *fn = leaf ? birth(leaf) : NULL;
   if (!fn) die("a suspended function is no longer code");
@@ -1746,8 +1766,8 @@ static void parts(long long op, const H *a, uint32_t c, int own) {
   if (op == READ || op == FILE_OP) {       /* a leaf's bytes as stored nodes to read, or as the path of a file; (file path request) is a local peer's answer, read as a file is: a fail does not unsend it */
     if (nd[x].comp || (c >= 2 && (op == READ || nd[l].comp))) { fault(S_KIND); return; }
     uint64_t m = ntext; int kept; char *s = cstr(talloc((size_t)nd[x].n + 1), x), kp_[PATH_MAX];
-    if (op == READ) { for (int i = 0; i < nvouched && !vouching; i++) vouching = nd[x].n == vsize[i] && !memcmp(idof(x), vouched[i], 32);
-      if (!(W->v = read_nodes((uint8_t *)s, nd[x].n, &why))) { W->reason = notice(why); } if (!vouching) untrusted(x); vouching = 0; }
+    if (op == READ) { int vouching = 0; for (int i = 0; i < nvouched && !vouching; i++) vouching = nd[x].n == vsize[i] && !memcmp(idof(x), vouched[i], 32);
+      if (!(W->v = read_nodes((uint8_t *)s, nd[x].n, &why, vouching))) { W->reason = notice(why); } if (!vouching) untrusted(x); }
     else if (c == 1 && (kept = kept_file(s, kp_))) {   /* kept code is no read of the start */
       struct stat st; int64_t got = -1;
       if (kept > 0 && !stat(kp_, &st) && S_ISREG(st.st_mode) && st.st_size > 0 && (uint64_t)st.st_size + 16 <= byte_limit(A_TEXT) - ntext) {
@@ -1880,7 +1900,7 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
     word_store(p, w, 0, (uint64_t)v);
     h->by = W->at; h->writes++; W->v = op == CAS ? mki((int64_t)found) : a[3]; return;
   }
-  if (op >= BLUEPRINT && op < DIV) { parts(op, a, c, !!(act[env].lim & OWN)); if (op == PACK && W->v) nd[W->v].trusted |= W->at == E(PACK) || vouches(node, env); return; }
+  if (op >= BLUEPRINT && op < DIV) { parts(op, a, c, !!(act[env].lim & OWN)); if (op == PACK && W->v) nd[W->v].trusted |= W->at == E(PACK) || (code_target(W->v) && vouches(node, env)); return; }
   if (op == ENCODE || op == DECODE) {             /* the encoding's section 2, forwards and backwards */
     if (!a[0]) { nothing_as(S_NOTHING_IN); return; }
     if (op == ENCODE) { uint64_t mark = ntext; size_t len; uint8_t *cb = cbytes(a[0], &len); W->v = mk(0, E(BYTES), cb, len, &why); ntext = mark; return; }
@@ -1942,6 +1962,7 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
     if (r && c == 1) { W->v = truth(B(r)->fast != 0); return; }
     if (!r || !a[1]) { nothing_as(r ? S_NOTHING_IN : S_UNBOUND); return; }
     if (!is_recipe(B(r)->impl) || (a[1] != E(NO) && !code_target(entered(a[1], &at)))) { fault(S_KIND); return; }   /* (fast e no) takes it away */
+    if (choosing && a[1] != E(NO) && !nd[entered(a[1], &at)].trusted) { fb->me.unvouched++; W->v = E(NO); return; }   /* a start is given only code a writer vouched for: what none did it walks, and the region counts each */
     W->v = a[1] != E(NO) ? E(YES) : B(r)->fast ? B(r)->fast : E(NO); B(r)->fast = a[1] == E(NO) ? 0 : a[1]; kept(E(FAST), r, B(r)->fast); return;   /* and answers the code it took, or no */
   }
   if (op == BOUND) { uint32_t of = c == 2 ? bound(a[1], 0, ~0ull) : 0;
@@ -2013,7 +2034,7 @@ static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64
   int64_t v[6] = { a0, a1, a2, a3, a4, a5 }, m; H a[8] = {0}, x; uint32_t c = cm & 255, n = 0; int num = op >> 8 & 1; Status why;
   if (op == (NOTHING | 512)) {   /* A yielded nothing keeps the last ask's reason or the arithmetic reason encoded by the caller. */
     why = NOTHING_WHY(a0); if (why == S_DECLINED) { fault(S_KIND); faulted(); } if (why != S_OK) W->reason = notice(why); return (Ret){ 0, 4 }; }
-  if ((op & 255) == ASK_SUSPEND) { if (coding != 1 || (a0 && !known(a0))) { fault(S_KIND); faulted(); } suspend((H)a0, (const uint8_t *)(intptr_t)a1, a2, a3); return (Ret){ 1, 4 }; }
+  if ((op & 255) == ASK_SUSPEND) { if (coding != 1 || (a0 && !known(a0))) { fault(S_KIND); faulted(); } suspend((H)a0, (const uint8_t *)(intptr_t)a1, a2, a3, c >= 6 && journal_keep(a4, a5)); return (Ret){ 1, 4 }; }   /* four values do not keep the journal; a later compiler passes the mark in the fifth and sixth */
   if ((op & 255) == ASK_MARKS) {          /* 0: a mark where a path code may leave begins, and its place in the journal is answered, one more than it is. A place: the path left, to that mark */
     if (c != 1) { fault(S_KIND); faulted(); }
     if (!coding) return (Ret){ a0 ? a0 : 1, 0 };          /* a leaf the walker calls for itself marks the walker's own state, which no path of its is to put back */
@@ -2169,7 +2190,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
       if (n > fb->a[A_ASKED].cap) n = 0;
       room(A_ASKED, n);
       N(A_ANSWERED) = 1;
-      why = S_ID; q = read_nodes((uint8_t *)fb + fb->a[A_ASKED].off, n, &why);   /* records, on the numeric port too, read where the asker wrote them once taken: an id names only what the run already holds */
+      why = S_ID; q = read_nodes((uint8_t *)fb + fb->a[A_ASKED].off, n, &why, 0);   /* records, on the numeric port too, read where the asker wrote them once taken: an id names only what the run already holds */
       if (q && nd[q].comp && nd[q].bp == E(LIST) && nd[q].n == 2 && is_recipe(KID(q, 0))) { w = KID(q, 0); q = KID(q, 1); } else if (q) { why = S_KIND; q = 0; }   /* a writer and a node */
       if (!q) { p = notice(why); q = mk(1, E(FAULT), &p, 1, &why); }
       ntext = mark; q = mk(1, E(OUTSIDE), &q, 1, &why); q = mk(1, E(OUTCOME), &q, 1, &why);
@@ -2466,7 +2487,7 @@ static H notice(Status status) { if (!numeric_io) return txt(SAYS(status));
 }
 static H file_node(const char *path) {      /* a node file: its records */
   size_t len; Status why; uint8_t *b = load(path, &len);
-  H x = read_nodes(b, len, &why);
+  H x = read_nodes(b, len, &why, 0);
   if (!x) { say("refused ", SAYS(why)); exit(1); }
   read_seen(path, 0, 0, 0, x); return x;                  /* a start file is checked by the node it reads to */
 }
@@ -2600,7 +2621,7 @@ static void show(int fd, const char *word, H v) {
   answering = 1; Status why; if (v && v == full_at[full]) { H p[3] = { KID(v, 0), KID(v, 1), mki((int64_t)AR(full)->n) }; v = mk(1, E(LIST), p, 3, &why); }   /* full: the area and how much it held */
   char path[PATH_MAX]; size_t len; Machine m = *W; uint64_t later = nafter, was = top; H q[2] = { 0, v ? mk(1, E(QUOTE), &v, 1, &why) : 0 }, t;
   beside(path, "form/print.ck"); uint8_t *b = load(path, &len);
-  nafter = 0; top = 0; if ((q[0] = read_nodes(b, len, &why))) run(q[0]);
+  nafter = 0; top = 0; if ((q[0] = read_nodes(b, len, &why, 0))) run(q[0]);
   if (q[0] && q[1] && W->outcome == 'n') { q[0] = W->v; run(mk(1, E(CALL), q, 2, &why)); }
   t = q[0] && q[1] && W->outcome == 'n' && !nd[W->v].comp ? W->v : 0; m.ncode = W->ncode; m.ids = W->ids; *W = m; nafter = later; top = was; answering = 0;
   if (!t) die("form/print.ck beside the executable did not print the answer");
@@ -2609,7 +2630,7 @@ static void show(int fd, const char *word, H v) {
 /* region/rest.ck, run: its recipes. The file and the bytes it gave are kept, for the saver's check. */
 static H rest_read;
 static H rest_load(void) {
-  size_t len; Status why; uint8_t *b = load(rest_path, &len); H r = read_nodes(b, len, &why), p[2] = { txt(rest_path), mk(0, E(BYTES), b, len, &why) };
+  size_t len; Status why; uint8_t *b = load(rest_path, &len); H r = read_nodes(b, len, &why, 0), p[2] = { txt(rest_path), mk(0, E(BYTES), b, len, &why) };
   for (uint32_t i = 0; i < nbind; i++) { long long n = catn(bd[i].entry); if (n >= 0 && n < SEEDED) bykey[bd[i].entry] &= ~PM; }   /* the saver runs on the bootstrap's operations, whatever the start bound over them; the region is put back after */
   rest_read = mk(1, E(LIST), p, 2, &why); if (r) run(r);
   return r && W->outcome == 'n' && nd[W->v].comp && nd[W->v].n == 3 ? W->v : 0;
@@ -2632,7 +2653,7 @@ static void kept_trimmed(void) {
   for (int i = 0; i < 3; i++) if (trim_path(path, dirs[i]) && !lstat(path, &mark) && S_ISDIR(mark.st_mode)) kept_due |= 1u << i;
   if (!kept_due || spent() || !rest_path || snprintf(path, sizeof path, "%sregion/trim.ck", home) >= (int)sizeof path || access(path, R_OK)) return;
   Machine m = *W; hidden = nbind; top = OWN | PM; H seed = facts(), v = rest_load(), h = v ? rest_call(v, 2, &seed, 1) : 0;
-  uint8_t *data = h ? load(path, &len) : NULL; H t = h ? read_nodes(data, len, &why) : 0;
+  uint8_t *data = h ? load(path, &len) : NULL; H t = h ? read_nodes(data, len, &why, 0) : 0;
   if (t) run(t);
   t = t && W->outcome == 'n' && nd[W->v].comp && nd[W->v].n == 1 ? W->v : 0;
   for (int i = 0; t && i < 3; i++) if ((kept_due & (1u << i)) && *dirs[i]) {
@@ -2795,7 +2816,7 @@ static int64_t ck_freeze(int64_t value, int64_t status, uint8_t *out, int64_t ca
  * or answers the number the process leaves with. A request is run here, alone, since a choice open under it refuses the host. */
 static int port(int status, H why) {
   char path[PATH_MAX]; size_t len; Status w; int64_t rc = 2; beside(path, "ice/port.ck");
-  uint8_t *data = load(path, &len); H code = read_nodes(data, len, &w), r = code ? turn((H[]){ code, why ? mki(status) : E(NO), why ? why : E(NO), E(NO) }, 4) : 0;
+  uint8_t *data = load(path, &len); H code = read_nodes(data, len, &w, 0), r = code ? turn((H[]){ code, why ? mki(status) : E(NO), why ? why : E(NO), E(NO) }, 4) : 0;
   if (!code) die("the port beside the executable, ice/port.ck, is not records");
   while (r && nd[r].comp && nd[r].bp == E(LIST) && !why) {
     run(KID(r, 0)); H v = W->outcome == 'n' ? W->v : W->reason;
@@ -2822,16 +2843,13 @@ static char seed_path[PATH_MAX];
 static void sow(int seen) {
   size_t len; Status why; beside(seed_path, "ice/seed.ck");   /* read_seen keeps it */
   if (!*home || access(seed_path, R_OK)) die("no seed beside the executable, ice/seed.ck");
-  uint8_t *b = load(seed_path, &len); H x = read_nodes(b, len, &why), k = catalogue(REST_TOLD); int64_t v = 0;
+  uint8_t *b = load(seed_path, &len); H x = read_nodes(b, len, &why, 1), k = catalogue(REST_TOLD); int64_t v = 0;   /* the seed is what make header wrote from the writers: each node it holds is theirs */
   if (!x || !nd[x].comp || nd[x].bp != E(LIST) || nd[x].n < 2 || !geti(KID(x, 0), &v) || v != FB_VERSION || !nd[KID(x, 1)].comp) die("the seed beside the executable, ice/seed.ck, is not records of its rows, or was made for another layout");
   int was = reading; reading = seen; read_seen(seed_path, 0, 0, 0, x); reading = was; touch(A_CELLS, k); held[k] = KID(x, 1);
   for (uint32_t i = 2; i < nd[x].n; i++) { H r = KID(x, i);      /* each row: a cell and the leaf it holds */
     if (!nd[r].comp || nd[r].n != 2 || !KID(r, 0)) die("a row of the seed, ice/seed.ck, is not a cell and its leaf");
     H c = KID(r, 0), d = KID(r, 1);
-    if (c == E(RECIPE)) {   /* An exact derived recipe, interned alongside its source rows. */
-      if (!is_recipe(d)) die("a derived recipe of the seed is not a recipe");
-      nd[d].trusted = 1;
-    } else if (c == E(PACK) || c == E(CALL)) {   /* a row of a writer: the id of its (pack code ..) node; of an entry point (call): the id of a */
+    if (c == E(PACK) || c == E(CALL)) {   /* a row of a writer: the id of its (pack code ..) node; of an entry point (call): the id of a */
       int w = c == E(PACK), *had = w ? &nwriters : &nentries;   /* writer's recipe that stays its own whoever calls it */
       if (nd[d].comp || nd[d].n != 32 || *had == 8) die(w ? "a writer row of the seed, ice/seed.ck, is not the id of a node" : "an entry row of the seed, ice/seed.ck, is not the id of a node");
       if (!seen) memcpy((w ? writers : entries)[(*had)++], bytes + nd[d].off, 32);

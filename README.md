@@ -7,6 +7,7 @@ fixed: [`axioms/core-axioms.form`](axioms/core-axioms.form).
 - [`NORTH_STAR.md`](NORTH_STAR.md): where this is going.
 - [`FLOOR.md`](FLOOR.md): what stands today, with the date it was observed.
 - `make network` serves [Coherence Network's graph routes and the Form playground](spec/network.md): from PostgreSQL, over HTTP or HTTPS, by several workers.
+- [`showcases/README.md`](showcases/README.md): seven end-to-end showcases of executable tokens, polyglot AnTT/Rattle lenses, the live framebuffer, axiom-native control, sovereign consent and local learning, Ice/Water/Gas host mastery, and the multi-cell offer mesh — plus an interactive [WebAssembly `ck.wasm` browser studio and dynamic runtime WASM compiler](https://seeker71.github.io/coherence-seed/) (`docs/`).
 - The [feature progress worksheet](spec/feature-progress.xlsx) tracks what has run; what is open is asked of the tracker, `make ask Q='saved("open-gaps")'`.
 - [`AGENTS.md`](AGENTS.md): where a new session starts.
 
