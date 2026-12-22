@@ -3210,6 +3210,10 @@ printf 'nums/write.ck\nnums/lang-python.ck\n' | ./ck text nums/write-text.ck
  A member's name is its `b.member` entry, or the
   part names the lexicon gives an entry (`r.type` has a name and a shape). A local that would take
   the name of a function of the package gets a suffix, as does a reserved word.
+  A language can give a function a spelling by its numeric entry in a `write.import` row.
+  Its declaration, imported name and calls use that spelling. This keeps the playground
+  and HTTP helpers distinct when a TypeScript module uses both. The independent driver
+  calls the linked helpers with Unicode text and present and missing query fields.
 - **How often a recipe answers.** The writer finds for each function and method whether it answers
   exactly once, at most once, at least once or any number of times, two bits joined over the
   package until they stand. A function that answers exactly once is written as statements that
