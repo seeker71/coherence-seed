@@ -170,15 +170,24 @@ static void *h_region(const char *name, uint64_t n) {   /* the tables reserve ad
   }
 #endif
   char own[32]; int fd = -1;
-#ifdef __APPLE__   /* Darwin takes 6.6 M instructions for each TiB mapped of no object and none for an object's, so a region */
-  if (!name) { snprintf(own, sizeof own, "/ck.own.%d", (int)getpid()); name = own; }   /* with no name is an object too, unlinked once mapped */
+#if defined(__APPLE__) || defined(__linux__)   /* Darwin takes 6.6 M instructions for each TiB mapped of no object and none for an object's, so a region */
+  if (!name) { snprintf(own, sizeof own, "/ck.own.%d", (int)getpid()); name = own; }   /* with no name is an object too, unlinked once mapped; Linux does the same so a nameless run and a named one touch the same pages */
 #endif
   if (name) { shm_unlink(name); if ((fd = shm_open(name, O_CREAT | O_EXCL | O_RDWR, 0600)) < 0 && name != own) return NULL; }
 #ifdef __CYGWIN__
   void *p = win_view(fd, n, 1, 1, NULL);
 #else
+#ifdef __linux__
+  /* A 48-bit process cannot place the substrate at region+2^43 when the region sits near 0x7f……; 2 TiB leaves that place inside the lower half. */
+  void *want = (void *)(uintptr_t)0x20000000000ULL;
+  int flags = MAP_SHARED | MAP_FIXED_NOREPLACE | MAP_NORESERVE | (fd < 0 ? MAP_ANON : 0);
+  void *p = fd >= 0 && ftruncate(fd, (off_t)n) ? MAP_FAILED
+    : mmap(want, n, PROT_READ | PROT_WRITE, flags, fd, 0);
+  if (p != MAP_FAILED && p != want) { munmap(p, (size_t)n); p = MAP_FAILED; errno = ENOMEM; }
+#else
   void *p = fd < 0 ? mmap(NULL, n, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANON | MAP_NORESERVE, -1, 0)
     : ftruncate(fd, (off_t)n) ? MAP_FAILED : mmap(NULL, n, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+#endif
 #endif
   if (fd >= 0) { close(fd); if (p == MAP_FAILED || name == own) shm_unlink(name); }
   if (p == MAP_FAILED) { fprintf(stderr, "region %llu: %s\n", (unsigned long long)n, strerror(errno)); }
@@ -272,8 +281,8 @@ static uint64_t h_memory(void) {   /* the process's share of the machine's memor
   uint64_t available = size > 0 && pages > 0 ? (uint64_t)pages * (uint64_t)size / (1 + (uint64_t)(cpus > 0 ? cpus : 1)) : 0;
 #ifdef __linux__
   struct statvfs fs;
-  if (seen_name && !statvfs("/dev/shm", &fs)) {
-    uint64_t backing = (uint64_t)fs.f_bavail * fs.f_frsize / 2;
+  if (!statvfs("/dev/shm", &fs)) {
+    uint64_t backing = (uint64_t)fs.f_blocks * fs.f_frsize / 2;
     if (backing < available) available = backing;
   }
 #endif
