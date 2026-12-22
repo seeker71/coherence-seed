@@ -59,7 +59,11 @@ Beyond it, these were compared by hand with sqlite3 3.51 in a session on macOS, 
 - every stop between the writes and syncs of a transaction, also with writes no sync covered lost or torn: sqlite3 and this engine
   found the old rows or the new ones, each from journals of the other as well;
 - readers and writers of both at one file, each refused while the other holds the lock;
-- files with octets changed at random: each was read, or refused with a reason.
+- 9,000 files with octets changed at random, read or written: each was read, or refused with a reason. Those that sqlite3 still finds sound
+  were read row for row and were sound after the writes;
+- 890 CREATE TABLE and 93 CREATE INDEX statements, sound and not: none is taken here that sqlite3 cannot read;
+- random changes to tables linked in five ways, step by step beside sqlite3 with `foreign_keys` on;
+- two writers of sqlite3, one of this engine and readers of both moving amounts in one file, whose total stayed.
 
 ## What is not covered
 
@@ -74,6 +78,7 @@ Beyond it, these were compared by hand with sqlite3 3.51 in a session on macOS, 
 - A text that is not sound in the encoding of the database is refused, where sqlite3 hands it on as it is.
 - Views and triggers are known by name. There is no `DROP`, `ALTER` or `VACUUM`, and no virtual table.
 - A new row number after the greatest there can be is refused as `full`; sqlite3 tries others at random.
+- A text that writes a fraction becomes the nearest one; sqlite3 3.51 is at times one step beside it.
 - A fraction put into a text column is written with 15 digits, as sqlite3 3.51 does; 3.54 writes up to 17.
 - One process opens a file once at a time: the system's locks belong to the process and would be lost when either is closed.
 - The locks and file flags of Linux are rows that have not run on a Linux host. Windows has none.
