@@ -356,6 +356,10 @@ name), code that declines, faults or fills an area ends as a decline: what it di
 the recipe runs, which meets the fault or the full area itself where the walker would. The
 runtime copies each local leaf into executable memory on its first use.
 
+Before emitting AArch64 code, `emit.words-stand?` checks that each operation still
+refers to the recipe its caller saw. A library that used `lt` or `f32.mul` keeps its
+original binding when a later program redefines that name.
+
 ### Code asks the bootstrap
 
 The machine's `serve`, at the place of the region's head the layout's rows give it, is the address of one function of the
