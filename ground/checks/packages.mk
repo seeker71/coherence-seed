@@ -287,7 +287,7 @@ define verify_packages
   echo "kinds: nums/kinds.ck is what the solver answers for the nodes and what the cache keeps under the digest of ck and the node files, whose key moves with either; and in a copy with a scope of four asking again changes nothing; a wrong row, a row with no proof, a dropped row, a changed reason, a changed count, four changes of the nodes (a result that changes kind, a declared result that conflicts, a caller that no longer pays, a make of the wrong count), a reason for a field that has its proof, a reason of an unknown word and a new file that names a function are each refused";) > "$$work/kinds.out" 2>&1 & kinds=$$!; \
   gopackages=$$(compiled go | cut -f1 | tr '\n' ' '); \
   views=; if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then views=nums/query.ck; fi; \
-  { for p in nums/write.ck nums/compile.ck $$views $$packages; do for l in java python csharp typescript bml rust; do echo "$$p $$l"; done; done; for p in $$views $$gopackages; do echo "$$p go"; done; } | awk '!seen[$$0]++' > "$$work/renders"; \
+  { for p in nums/write.ck nums/compile.ck $$views $$packages; do for l in java python csharp typescript bml rust; do echo "$$p $$l"; done; done; for p in $$views $$gopackages; do echo "$$p go"; done; if [ -n "$$views" ]; then for l in java python csharp typescript bml; do echo "data/linq.ck $$l"; done; fi; } | awk '!seen[$$0]++' > "$$work/renders"; \
   export work; xargs -P $(RENDERS) -L 1 sh -c 'name="$$work/$$(printf %s "$${0%.ck}" | tr / -).$$1"; if printf "%s\nnums/lang-%s.ck\n" "$$0" "$$1" | ./ck text nums/write-text.ck > "$$name" 2> "$$name.err"; then echo 0 > "$$name.rc"; else echo 1 > "$$name.rc"; fi' < "$$work/renders"; \
   rendered=$$(ls "$$work"/*.rc | wc -l | tr -d ' '); asked=$$(wc -l < "$$work/renders" | tr -d ' '); \
   test "$$rendered" = "$$asked" || { echo "a render did not run, or two wrote one file: $$rendered results of $$asked renders"; exit 1; }; \
@@ -915,13 +915,34 @@ define verify_packages
     if dotnet build "$$hw/cs/Fixture.csproj" -nodeReuse:false -p:UseSharedCompilation=false -o "$$hw/cs/net2" --nologo --verbosity quiet > /dev/null 2>&1; then echo "holes: a record that does not implement the interface it instances with its own kinds was taken in C#"; exit 1; fi; ran="$$ran C#"; \
   fi; \
   if python3 -I -c 'import sys; assert sys.version_info >= (3, 12)' > /dev/null 2>&1; then \
-    mkdir "$$hw/py"; cp "$$work/holes-package.python" "$$hw/py/holes.py"; printf 'operators.py' | ./ck text nums/runtime-text.ck > "$$hw/py/form.py"; printf 'class Entry:\n    def __init__(self, name): self.name = name\nclass Node: pass\nclass Record:\n    def __init_subclass__(cls, entry=None): pass\n' >> "$$hw/py/form.py"; \
+    mkdir "$$hw/py"; cp "$$work/holes-package.python" "$$hw/py/holes.py"; printf 'operators.py' | ./ck text nums/runtime-text.ck > "$$hw/py/form.py"; printf 'class Entry:\n    def __init__(self, name): self.name = name\nclass Node: pass\nclass Record:\n    def __init_subclass__(cls, entry=None): super().__init_subclass__()\n' >> "$$hw/py/form.py"; \
     printf 'import holes\nboth = holes.Both(holes.Add(1), holes.Add(2))\nprint(holes.go(both, 10), holes.label(holes.Word("x"), None), holes.go(holes.Add(5), 1))\n' > "$$hw/py/main.py"; \
     test "$$(cd "$$hw/py" && python3 main.py)" = "$$want" || { echo "holes: the Python of an interface with holes answers other than $$want"; exit 1; }; \
     sed 's/return self.second.run(answer)/return self.second.run(answer) + 1/' "$$hw/py/holes.py" > "$$hw/py/planted.py"; ! cmp -s "$$hw/py/holes.py" "$$hw/py/planted.py" || { echo "holes: the Python plant changed nothing"; exit 1; }; mv "$$hw/py/planted.py" "$$hw/py/holes.py"; \
     test "$$(cd "$$hw/py" && python3 main.py)" != "$$want" || { echo "holes: a changed answer of a class that instances an interface with holes was not found in Python"; exit 1; }; ran="$$ran Python"; \
   fi; \
   echo "packages: an interface with holes (ground/holes-package.ck, one interface of a subject and an answer that three classes instance with their own kinds, one of them running another step through the interface on the first answer of a choice) written as$$ran, built and run: it answers $$want, and a class that gives the wrong kind of answer, a trait that asks a place more, and a changed answer are each found"; \
+  kept='small many'; ran=; \
+  for l in typescript java csharp python bml; do printf 'ground/kept-package.ck\nnums/lang-%s.ck\n' "$$l" | ./ck text nums/write-text.ck > "$$work/kept-package.$$l" 2> "$$work/kept-package.$$l.err" || { head -c 300 "$$work/kept-package.$$l" "$$work/kept-package.$$l.err"; echo "kept: the $$l of a method with a kind of its own was not written"; exit 1; }; done; \
+  grep -q 'def change<Other>(' "$$work/kept-package.bml" && grep -q 'public <Other> Kept<Other> change(' "$$work/kept-package.java" && ran=" BML Java" || { echo "kept: the BML or the Java of a method with a kind of its own does not say it"; exit 1; }; \
+  if [ -d "$$hw/ts" ]; then \
+    cp "$$work/kept-package.typescript" "$$hw/ts/kept.ts"; printf 'import { Kept, named } from "./kept.ts";\nconsole.log(named(new Kept(3), "many").value, named(new Kept(12), "many").value);\n' > "$$hw/ts/kept-main.ts"; \
+    (cd "$$hw/ts" && deno check kept-main.ts > check.out 2>&1) || { cat "$$hw/ts/check.out"; echo "kept: the TypeScript of a method with a kind of its own does not type-check"; exit 1; }; \
+    test "$$(cd "$$hw/ts" && deno run kept-main.ts)" = "$$kept" || { echo "kept: the TypeScript of a method with a kind of its own answers other than $$kept"; exit 1; }; \
+    sed 's/new Kept(3)/new Kept("x")/' "$$hw/ts/kept-main.ts" > "$$hw/ts/kept-plant.ts"; if (cd "$$hw/ts" && deno check kept-plant.ts > /dev/null 2>&1); then echo "kept: a kept text was taken for a kept amount in TypeScript"; exit 1; fi; ran="$$ran TypeScript"; \
+  fi; \
+  if [ -d "$$hw/cs" ]; then \
+    mkdir "$$hw/ck"; cp "$$hw/cs/Runtime.cs" "$$hw/cs/Fixture.csproj" "$$hw/ck/"; cp "$$work/kept-package.csharp" "$$hw/ck/Kept.cs"; \
+    printf 'using System;\nusing static Form.Kept.Keeping;\nclass Program {\n  static void Main() => Console.WriteLine(Named(new Kept<long>(3), "many").Value + " " + Named(new Kept<long>(12), "many").Value);\n}\n' > "$$hw/ck/Program.cs"; \
+    dotnet build "$$hw/ck/Fixture.csproj" -nodeReuse:false -p:UseSharedCompilation=false -o "$$hw/ck/net" --nologo --verbosity quiet > "$$hw/ck/build.out" 2>&1 || { head -20 "$$hw/ck/build.out"; echo "kept: the C# of a method with a kind of its own does not build"; exit 1; }; \
+    test "$$(dotnet "$$hw/ck/net/Fixture.dll")" = "$$kept" || { echo "kept: the C# of a method with a kind of its own answers other than $$kept"; exit 1; }; \
+    sed 's/Kept<long>(3)/Kept<string>("x")/' "$$hw/ck/Program.cs" > "$$hw/ck/planted"; mv "$$hw/ck/planted" "$$hw/ck/Program.cs"; if dotnet build "$$hw/ck/Fixture.csproj" -nodeReuse:false -p:UseSharedCompilation=false -o "$$hw/ck/net2" --nologo --verbosity quiet > /dev/null 2>&1; then echo "kept: a kept text was taken for a kept amount in C#"; exit 1; fi; ran="$$ran C#"; \
+  fi; \
+  if [ -d "$$hw/py" ]; then \
+    cp "$$work/kept-package.python" "$$hw/py/kept.py"; printf 'from kept import Kept, named\nprint(named(Kept(3), "many").value, named(Kept(12), "many").value)\n' > "$$hw/py/kept-main.py"; \
+    test "$$(cd "$$hw/py" && python3 kept-main.py)" = "$$kept" || { echo "kept: the Python of a method with a kind of its own answers other than $$kept"; exit 1; }; ran="$$ran Python"; \
+  fi; \
+  echo "packages: a method with a kind of its own (ground/kept-package.ck, a kept value changed to one of another kind) written as$$ran: where one that runs it stands beside, TypeScript, C# and Python answer $$kept, and TypeScript and C# refuse a kept text given for a kept amount"; \
   fi; \
   if [ -z "$${PACKAGES_COUNTS_TO:-}" ] && [ -f ground/independent-operators.ck ]; then \
   op="$$work/ops"; mkdir -p "$$op"; ran=; \
