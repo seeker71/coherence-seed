@@ -88,11 +88,16 @@ does not change the entry, and two entries may have identical bodies.
 PACKAGES and publishes it locally as `.ck-bindings` after checking its rows and lexicon.
 The snapshot is regenerable. Each `nums.binding-version` records the stable entry, the
 full id of its active recipe, the full dependency digest from `form/content-name.ck`,
-direct and quoted references and whether distinct bodies bind the entry. The dependency
-digest accounts for recursive groups. A quoted entry denotes the reference itself.
-Rows follow the last occurrence of each entry in the source manifest. Host loading
-order does not enter the environment id. This id does not prove that a
-replacement satisfies a contract or authorize its execution.
+direct and quoted references and whether the manifest binds distinct bodies to
+the entry. The dependency digest accounts for recursive groups.
+
+Manifest entries follow their last occurrence in the source list. The snapshot
+then includes imported definitions in depth-first order of first call, once per
+entry. This lets a reader follow every call that contributed to a digest, even
+when it crosses a file loaded by a step. A quotation names the entry alone and
+does not pull its implementation into the graph. Host loading order does not
+enter the environment id. This id does not prove that a replacement satisfies
+a contract or authorize its execution.
 
 Within a running process, Form remembers each binding and the references
 that entered its digest. When bindings change, it compares those inputs and
@@ -104,7 +109,9 @@ Each enumeration computes positions relative to its requested starting point.
 
 Save the snapshot before an edit, run `make settle` again and use
 `make -s binding-delta BEFORE=path` to inspect additions, removals, body edits,
-dependency changes and changes of edges. A changed dependency digest alone cannot
+dependency changes and changes of edges. Both snapshots must contain every
+called definition. Regenerate an incomplete snapshot from its source revision
+with the current derivation. A changed dependency digest alone cannot
 decide whether a particular compiled caller needs to be rebuilt. The answer depends
 on what its compiler consumed. `make identity-replay` exercises a NUMS argument-slot
 edit in a private tree and compares the delta with the two views and the bytes of
