@@ -262,6 +262,7 @@
             </p>
             <div class="btn-row">
               <button type="button" class="btn primary" data-s4="cartesian">Cartesian Re-entered Choices</button>
+              <button type="button" class="btn" data-s4="cut">Cut Barrier (Prunes Siblings)</button>
               <button type="button" class="btn" data-s4="after">Transactional `after` Rollback</button>
               <button type="button" class="btn" data-s4="holdnote">`hold` (Undo) vs `note` (Kept)</button>
               <button type="button" class="btn" data-s4="recover">Fault vs Nothing vs Recover</button>
@@ -278,6 +279,9 @@
           <article class="card">
             <h2>Outcome, Rollback &amp; Settlement Counters</h2>
             <div id="s4-kpis" class="kv-grid"></div>
+            <div class="viz-box">
+              <svg id="s4-tree-svg" viewBox="0 0 460 132" role="img" aria-label="Live axiom control flow execution diagram showing choice branches, rollbacks, cut barriers, after settlement, and final outcome"></svg>
+            </div>
             <pre id="s4-out" class="out"></pre>
             <a class="doc-link" href="https://github.com/seeker71/coherence-seed/blob/main/showcases/04-axiom-native-control.md">Read Showcase 4 on GitHub →</a>
           </article>
@@ -312,6 +316,18 @@
               <button type="button" class="btn" id="s5-reset">Reset Circle</button>
             </div>
             <pre id="s5-circle-out" class="out"></pre>
+
+            <h3 style="margin-top:1.1rem">Crash-Safe Owner Key Recovery (<code>recovery/</code>, <code>spec/key-recovery.md</code>)</h3>
+            <p class="lead">
+              Before any key loss, the owner signs a recovery charter naming an independent delegate. Withdraw it anytime with <code>recovery/cancel.ck</code>, or rotate control via dual-signed Delegate + Replacement transfer (<code>recovery/apply.ck</code>) into a fresh 32-byte episode.
+            </p>
+            <div class="btn-row">
+              <button type="button" class="btn primary" id="s5-rec-enroll">1 · Enroll Charter (Owner)</button>
+              <button type="button" class="btn" id="s5-rec-cancel">2 · Withdraw Charter (Cancel)</button>
+              <button type="button" class="btn" id="s5-rec-apply">3 · Apply Delegate + Replacement</button>
+              <button type="button" class="btn" id="s5-rec-reset">Reset</button>
+            </div>
+            <pre id="s5-rec-out" class="out"></pre>
           </article>
 
           <article class="card">
@@ -354,7 +370,12 @@
               <button type="button" class="btn" data-s6-sample="./samples/choice-reentered.ck">ground/choice-reentered.ck (124 B)</button>
               <button type="button" class="btn" data-s6-sample="./samples/recursion.ck">ground/recursion.ck (374 B)</button>
               <button type="button" class="btn" data-s6-sample="./samples/cut-through.ck">ground/cut-through.ck (828 B)</button>
+              <button type="button" class="btn" id="s6-send-jit">⚡ Compile Loaded .ck to WASM</button>
             </div>
+            <label class="dropzone" id="s6-dropzone" for="s6-file-input">
+              <span><strong>Drop any binary <code>.ck</code> (CKNODES v1) file here</strong> or click to decode Ice → Water → Gas live in <code>ck.wasm</code></span>
+              <input id="s6-file-input" type="file" accept=".ck,application/octet-stream">
+            </label>
             <pre id="s6-ice-out" class="out"></pre>
 
             <h3 style="margin-top:1.1rem">Pure-Form HTTP/HTTPS + PostgreSQL Wire Protocol (<code>make network</code>)</h3>
@@ -422,7 +443,16 @@
               <button type="button" class="btn" id="s7-preset-quoted">Quoted mention (0 contraction)</button>
             </div>
             <div id="s7-tone-kpis" class="kv-grid"></div>
-            <pre id="s7-tone-out" class="out"></pre>
+            <div class="compass-row">
+              <div class="viz-box" style="margin:0;padding:0.4rem">
+                <svg id="s7-compass-svg" viewBox="0 0 160 160" role="img" aria-label="12-band tone phase compass showing with 0 degrees, over 90 degrees, away 180 degrees, and under 270 degrees"></svg>
+              </div>
+              <div>
+                <div style="font-size:0.82rem;color:var(--muted);font-weight:600">Detected Stance &amp; Active Bands</div>
+                <div id="s7-band-pills" class="band-pills"></div>
+                <pre id="s7-tone-out" class="out" style="margin-top:0.55rem"></pre>
+              </div>
+            </div>
           </article>
 
           <article class="card">
@@ -484,6 +514,10 @@
               <button type="button" class="btn" id="jit-race-btn">🏁 Race: Walker vs Dynamic WASM</button>
               <button type="button" class="btn" id="jit-download-btn" disabled>Download .wasm Binary</button>
             </div>
+            <label class="dropzone" id="jit-dropzone" for="jit-file-input">
+              <span><strong>Drop any binary <code>.ck</code> file here</strong> or click to compile it directly to a fresh WebAssembly 1.0 module</span>
+              <input id="jit-file-input" type="file" accept=".ck,application/octet-stream">
+            </label>
             <div id="jit-race-bars"></div>
             <pre id="jit-race-out" class="out">Click "Race: Walker vs Dynamic WASM" to benchmark the NUMS tree-walker head-to-head against freshly JIT-compiled WebAssembly 1.0 on the exact same Form program.</pre>
 

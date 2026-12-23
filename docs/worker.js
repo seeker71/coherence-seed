@@ -47,7 +47,7 @@ function invokeWasm(fn, bytes, ...extraArgs) {
 }
 
 self.addEventListener('message', async (ev) => {
-  const { id, op, code, lang, samplePath, inspectOnly, runWalker, exportName, args } = ev.data;
+  const { id, op, code, lang, samplePath, rawBytes, inspectOnly, runWalker, exportName, args } = ev.data;
   try {
     const ex = await ensureWasm();
     const t0 = performance.now();
@@ -58,16 +58,25 @@ self.addEventListener('message', async (ev) => {
     } else if (op === 'evalWords') {
       result = invokeWasm(ex.ck_eval_words, enc.encode(code));
     } else if (op === 'evalSample') {
-      const res = await fetch(new URL(samplePath, import.meta.url));
-      if (!res.ok) throw new Error(`Failed to fetch ${samplePath}: HTTP ${res.status}`);
-      const bytes = new Uint8Array(await res.arrayBuffer());
+      let bytes;
+      if (rawBytes) {
+        bytes = rawBytes instanceof Uint8Array ? rawBytes : new Uint8Array(rawBytes);
+      } else {
+        const res = await fetch(new URL(samplePath, import.meta.url));
+        if (!res.ok) throw new Error(`Failed to fetch ${samplePath}: HTTP ${res.status}`);
+        bytes = new Uint8Array(await res.arrayBuffer());
+      }
       const fn = inspectOnly ? ex.ck_inspect_cknodes : ex.ck_eval_cknodes;
       result = invokeWasm(fn, bytes);
       result.rawBytes = bytes.length;
     } else if (op === 'compileAndRun') {
       const wantWalker = runWalker === false ? 0 : 1;
       const tCompile0 = performance.now();
-      if (samplePath) {
+      if (rawBytes) {
+        const bytes = rawBytes instanceof Uint8Array ? rawBytes : new Uint8Array(rawBytes);
+        result = invokeWasm(ex.ck_compile_wasm_cknodes, bytes, wantWalker);
+        result.rawBytes = bytes.length;
+      } else if (samplePath) {
         const res = await fetch(new URL(samplePath, import.meta.url));
         if (!res.ok) throw new Error(`Failed to fetch ${samplePath}: HTTP ${res.status}`);
         const bytes = new Uint8Array(await res.arrayBuffer());
