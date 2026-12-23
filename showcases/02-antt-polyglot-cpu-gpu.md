@@ -253,13 +253,15 @@ Written entirely in Form with zero special bootstrap opcodes (and 0 bare positio
 - **Content-addressed generic templates:** A template is an ordinary Form recipe returning a shape — calling it twice with the same argument yields the exact same content-addressed node.
 - **Automatic transactional rollback:** Because every slot lives in a walker cell, `obj.set` and `obj.new` inside a `choice` branch that `fail`s roll back automatically.
 
-### 3. Self-Hosted Native Compilation & Hardware Leaves
+### 3. Self-Hosted Four-Target Native Compilation & Hardware Leaves (AArch64, x86-64, Metal GPU, Dynamic WASM)
 
-Form compiles itself into `ice/seed.ck` (`make header`), replacing the ~3,005-line C bootstrap at startup:
+Form compiles itself into `ice/seed.ck` (`make header`), replacing the ~3,043-line C bootstrap at startup and targeting four execution backends from the same NUMS graph:
 
 - **Nested native AArch64 quotients (`form/base.aarch64.ck`):** `div`, `mod`, `udiv`, and `umod` emit native `sdiv`, `udiv`, and `msub` instructions even when nested inside larger expressions, verified across a 1,620-case boundary sweep (`INT64_MIN`, `-1`, `0`, `1`, `2`, `7`, `INT64_MAX`, text, and tuples) with zero differences from the walker.
+- **Pure-Form x86-64 machine code & compiled answer line (`nums/floor-x86.ck`, `form/floor-x86.ck`, `ground/compile-unary-x86.ck`):** Form emits native x86-64 code leaves directly from NUMS (verified via `./ck run ground/compile-unary-x86.ck` → `node #33` `yes`), including entering the x86-64 answer line from compiled leaves (`c1c9430e`).
 - **Cross-process sibling call validation (`form/baseline.aarch64.ck`):** Compiled units with sibling callees verify visible callee bindings across process boundaries and packed startup images (`seed-run`), eliminating all 10 `stream.word` declines in `make check-image` (now **0 declines** across all `make check` flows).
 - **Hardware SHA-256 emitted from Form (`form/digest.aarch64.ck`):** On AArch64, Form emits native ARMv8 SHA-256 instructions matching `shasum` across 14 boundary sizes and 16 MiB streams (`make check-live`).
+- **Dynamic WebAssembly 1.0 JIT (`docs/ck.wasm`):** Compiles Form recipes or unmodified binary `.ck` files directly into fresh `\0asm` binaries with automatic TCO `loop` lowering inside the browser.
 - **Content-derived settled IDs (`make settle`):** Definition numbers are derived directly from their content identity across 111+ settled definitions (`settled-held`), keeping names decoupled in the lexicon.
 
 ### 4. Expression Parsing and Code Generation Inside Metal GPU Kernels (`make metal-expressions`)
