@@ -2,7 +2,19 @@
 
 > **▶ [Launch the Interactive Browser Studio (`ck.wasm` · 6-PL ↔ NUMS + Dynamic Runtime WASM JIT)](https://seeker71.github.io/coherence-seed/)** — Write interfaces, classes, methods, and functions in **Python, C#, Java, TypeScript, Rust, or Go**, lower them into one lossless content-addressed NUMS graph with **6/6 identical SHA-256 invariance** (`#showcase=2`, also available natively via `./ck text nums/pl-view.ck`), **dynamically compile NUMS nodes into standalone WebAssembly 1.0 `.wasm` binaries (`#showcase=jit`)**, scrub the Glass Box framebuffer step by step, and test the live 12-band tone reader right in the browser (GitHub Pages from [`docs/`](../docs/), or locally via `python3 -m http.server -d docs 8080`).
 
-One numeric space of immutable nodes, five core axioms ([`axioms/core-axioms.form`](../axioms/core-axioms.form)), one grammar, and a 3,000-line C bootstrap that the system replaces with machine code it compiles for itself.
+One numeric space of immutable nodes, five core axioms ([`axioms/core-axioms.form`](../axioms/core-axioms.form)), one grammar, and a ~3,043-line C bootstrap that the system replaces with machine code it compiles for itself.
+
+## What Exists Together Only Here
+
+| Exclusive Capability | What Happens End to End | Live Browser Lab | Native `./ck` Entry |
+| --- | --- | --- | --- |
+| **1 · 6-PL ↔ Lossless NUMS Invariance** | Author interfaces, classes, fields, methods, locals, and docstrings in Python, C#, Java, TypeScript, Rust, or Go → lower to one NUMS `b.package` → **6/6 round-trip to the exact same 256-bit SHA-256** | [`#showcase=2`](https://seeker71.github.io/coherence-seed/#showcase=2) | `./ck text nums/pl-view.ck` |
+| **2 · Dynamic Runtime WASM 1.0 JIT** | Compile Form recipes or binary `.ck` files into standalone `\0asm` binaries with automatic TCO `loop` lowering at runtime and race them head-to-head against the NUMS walker | [`#showcase=jit`](https://seeker71.github.io/coherence-seed/#showcase=jit) | `docs/ck.wasm` (`ck_compile_wasm_*`) |
+| **3 · 39 ms Form Short-Circuit Ahead of 27B Metal LLMs** | Form intercepts bounded integer calculations in **39 ms** (`source: "computed"`) with zero weights loaded — **388× faster** than Qwen 3.8 27B Q8 (`15,150 ms`, `4/5`) on the same Metal host | [`#showcase=1`](https://seeker71.github.io/coherence-seed/#showcase=1) | `make -s local-ask` · `make qwen-serve` |
+| **4 · Pure-Form HTTP/HTTPS + PostgreSQL Wire Server** | Zero Express, FastAPI, nginx, or `libpq`: `network/*.ck` speaks HTTP/1.1, TLS 1.2+, PostgreSQL binary wire, and RFC 7677 SCRAM-SHA-256 directly from NUMS nodes (`211/211` parity checks) | [`#showcase=6`](https://seeker71.github.io/coherence-seed/#showcase=6) | `make network` · `./ck run ground/network-form.ck` |
+| **5 · Pure-Form Git, DocLens & Structural View Editing** | Read Git objects/images (`nums/git.ck`), inspect docs (`nums/doclens.ck`), and edit one NUMS AST through any language view (`nums/view-edit.ck`, `ground/edit.ck` → `yes`) | [`#showcase=2`](https://seeker71.github.io/coherence-seed/#showcase=2) | `./ck run ground/git.ck` · `ground/edit.ck` |
+| **6 · Living Glass Box + Post-Mortem Forensics** | Zero-copy shared framebuffer (`make watch`, 5 ms replay, live SVG sparkline scrubber) plus `region/ended.ck` post-mortem inspection of all 18 ended runs after process exit | [`#showcase=3`](https://seeker71.github.io/coherence-seed/#showcase=3) | `./ck run ground/ended-regions.ck` |
+| **7 · Sovereign Consent + 22/22 Zero-Regression Rank Adapter** | Dual-signed Ed25519 circles with immediate `pause` + caller-scoped integer rank adapter (`22/22` exact, `0` parent regressions) + neural 3,072-dim Metal tone sensing (`44/48` LOTO) | [`#showcase=5`](https://seeker71.github.io/coherence-seed/#showcase=5) · [`#showcase=7`](https://seeker71.github.io/coherence-seed/#showcase=7) | `make -s tone-states` · `learning/train.ck` |
 
 Each showcase below pairs a complete architectural story with copy-pasteable commands and observed outputs captured directly on macOS Apple Silicon from this checkout.
 

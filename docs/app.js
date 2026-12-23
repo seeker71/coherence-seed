@@ -167,6 +167,98 @@ for (const btn of document.querySelectorAll('[data-ab]')) {
   btn.addEventListener('click', () => runAbTrial(btn.dataset.ab));
 }
 
+// Live Form Arithmetic Short-Circuit & 4-Model Local Router (model/calculate.ck + model/router.ck)
+function infixMathToForm(expr) {
+  const toks = expr.match(/\d+|[()+\-*/]/g);
+  if (!toks) return null;
+  let pos = 0;
+  function pAdd() {
+    let left = pMul();
+    while (pos < toks.length && (toks[pos] === '+' || toks[pos] === '-')) {
+      const op = toks[pos++];
+      const right = pMul();
+      left = `(${op === '+' ? 'add' : 'sub'} ${left} ${right})`;
+    }
+    return left;
+  }
+  function pMul() {
+    let left = pAtom();
+    while (pos < toks.length && (toks[pos] === '*' || toks[pos] === '/')) {
+      const op = toks[pos++];
+      const right = pAtom();
+      left = `(${op === '*' ? 'mul' : 'div'} ${left} ${right})`;
+    }
+    return left;
+  }
+  function pAtom() {
+    if (toks[pos] === '(') {
+      pos++;
+      const inner = pAdd();
+      if (toks[pos] !== ')') throw new Error('unclosed (');
+      pos++;
+      return inner;
+    }
+    if (/^\d+$/.test(toks[pos] || '')) return toks[pos++];
+    throw new Error('unsupported token');
+  }
+  const res = pAdd();
+  if (pos !== toks.length) return null;
+  return res;
+}
+
+async function runLocalRouter() {
+  const prompt = (document.getElementById('s1-router-prompt').value || '').trim();
+  const barsEl = document.getElementById('s1-router-bars');
+  const outEl = document.getElementById('s1-router-out');
+  const m = prompt.match(/^(?:calculate|compute)\s+(.+?)\??$/i);
+  if (m) {
+    let formCode = null;
+    try { formCode = infixMathToForm(m[1]); } catch { formCode = null; }
+    if (formCode) {
+      const { elapsedMs, result } = await callWasm({ op: 'evalWords', code: formCode });
+      barsEl.innerHTML = [
+        ['Form (native)', 39, 44431, 'ok', '39 ms · 100%'],
+        ['qwen38-q8', 15150, 44431, '', '15,150 ms · 4/5'],
+        ['ds41flash', 22465, 44431, '', '22,465 ms · 4/5'],
+        ['qwen38-q4', 22962, 44431, 'warn', '22,962 ms · 4/5'],
+        ['llama-q4', 44431, 44431, 'err', '44,431 ms · 1/5'],
+      ].map(([name, val, max, cls, lbl]) => {
+        const pct = Math.max(2, Math.round((val / max) * 100));
+        return `<div class="bar-row"><span class="mono">${name}</span><div class="bar-track"><div class="bar-fill ${cls}" style="width:${pct}%"></div></div><span class="mono">${lbl}</span></div>`;
+      }).join('');
+      outEl.textContent =
+        `{"model":"Form","source":"computed","status":"stop","text":"${result.output.words}","wasm_ms":${elapsedMs},"native_local_ask_ms":39}\n` +
+        `Form expression:  ${formCode}\n` +
+        `Content SHA-256:  ${result.output.sha256}\n` +
+        `Zero neural weights loaded — 388× faster than qwen38-q8 (15,150 ms) with exact integer certainty.`;
+      return;
+    }
+  }
+  const isCode = /\b(rust|python|function|parse|code|sql|compile|algorithm)\b/i.test(prompt);
+  const task = isCode ? 'code' : prompt.length > 140 ? 'summary' : 'knowledge';
+  const chosen = prompt.length > 140 ? 'ds41flash' : 'qwen38-q8';
+  barsEl.innerHTML = [
+    ['qwen38-q8', 80, 100, chosen === 'qwen38-q8' ? 'ok' : '', 'chat·learn·lens'],
+    ['qwen38-q4', 75, 100, '', 'chat·learn·lens'],
+    ['ds41flash', 85, 100, chosen === 'ds41flash' ? 'ok' : '', 'long·messages'],
+    ['llama-q4', 40, 100, 'warn', 'chat·learn'],
+  ].map(([name, val, max, cls, lbl]) =>
+    `<div class="bar-row"><span class="mono">${name}</span><div class="bar-track"><div class="bar-fill ${cls}" style="width:${val}%"></div></div><span class="mono">${lbl}</span></div>`
+  ).join('');
+  outEl.textContent =
+    `{"task":"${task}","model":"${chosen}","placement":"cold","router":"Form"}\n` +
+    `Eligible native Metal models: qwen38-q8 (27B Q8), qwen38-q4 (27B Q4), ds41flash (DeepSeek), llama-q4 (3B).\n` +
+    `Run locally via: printf '{"prompt":"${prompt.replace(/"/g, '\\"')}","max_tokens":96}\\n' | make -s local-route`;
+}
+
+document.getElementById('s1-router-run').addEventListener('click', runLocalRouter);
+for (const btn of document.querySelectorAll('[data-router-preset]')) {
+  btn.addEventListener('click', () => {
+    document.getElementById('s1-router-prompt').value = btn.dataset.routerPreset;
+    runLocalRouter();
+  });
+}
+
 // ============================================================================
 // Showcase 2: Any PL <-> Lossless NUMS Component Package <-> Any Target + WASM
 // ============================================================================
@@ -202,9 +294,82 @@ def compound_bonus(steps: int, acc: int) -> int:
     else:
         return compound_bonus(steps - 1, acc + steps)`;
 
+const S2_PRESETS = {
+  billing: S2_DEFAULT_PY,
+  limiter: `# package: limiter
+"""Deterministic token bucket guard preserved across all 6 languages."""
+from typing import Protocol
+
+class RateGuard(Protocol):
+    """Contract for evaluating token allowance."""
+    def allow_cost(self, available: int, cost: int) -> int:
+        """Return remaining tokens or negative deficit."""
+        ...
+
+class TokenBucket(RateGuard):
+    """Fixed-capacity rate bucket with minimum reserve."""
+    capacity: int
+    reserve: int
+
+    def allow_cost(self, available: int, cost: int) -> int:
+        """Compute post-request balance respecting reserve floor."""
+        remaining: int = available - cost
+        if remaining < self.reserve:
+            return remaining - self.reserve
+        else:
+            if remaining > self.capacity:
+                return self.capacity
+            else:
+                return remaining
+
+def backoff_ms(attempt: int, acc: int) -> int:
+    """Tail-recursive linear backoff accumulator lowered to WASM TCO loop."""
+    if attempt == 0:
+        return acc
+    else:
+        return backoff_ms(attempt - 1, acc + (attempt * 25))`,
+  geometry: `# package: geometry
+"""Integer 2D grid metrics and Euclid GCD preserved across languages."""
+from typing import Protocol
+
+class Metric2D(Protocol):
+    """Contract for integer grid distance."""
+    def manhattan_to(self, target_x: int, target_y: int) -> int:
+        """Return L1 distance to target coordinates."""
+        ...
+
+class GridPoint(Metric2D):
+    """Immutable 2D lattice point."""
+    pos_x: int
+    pos_y: int
+
+    def manhattan_to(self, target_x: int, target_y: int) -> int:
+        """Compute exact integer L1 distance."""
+        dx: int = self.pos_x - target_x
+        dy: int = self.pos_y - target_y
+        if dx < 0:
+            if dy < 0:
+                return (0 - dx) + (0 - dy)
+            else:
+                return (0 - dx) + dy
+        else:
+            if dy < 0:
+                return dx + (0 - dy)
+            else:
+                return dx + dy
+
+def euclid_gcd(a: int, b: int) -> int:
+    """Tail-recursive greatest common divisor compiled to WASM TCO loop."""
+    if b == 0:
+        return a
+    else:
+        return euclid_gcd(b, a % b)`,
+};
+
 let currentS2SrcLang = 'python';
 let currentS2Target = 'csharp';
 let lastS2PlResult = null;
+let tourRunning = false;
 
 function setS2SrcButtons(lang) {
   currentS2SrcLang = lang;
@@ -302,6 +467,44 @@ async function runS2Pl() {
 
 document.getElementById('s2-pl-src').value = S2_DEFAULT_PY;
 
+for (const btn of document.querySelectorAll('[data-s2-preset]')) {
+  btn.addEventListener('click', () => {
+    const key = btn.dataset.s2Preset;
+    for (const b of document.querySelectorAll('[data-s2-preset]')) {
+      b.setAttribute('aria-pressed', String(b === btn));
+    }
+    document.getElementById('s2-pl-src').value = S2_PRESETS[key];
+    setS2SrcButtons('python');
+    document.getElementById('s2-tour-log').textContent = '';
+    runS2Pl();
+  });
+}
+
+async function runS2ChainTour() {
+  if (tourRunning || !lastS2PlResult || !lastS2PlResult.ok) return;
+  tourRunning = true;
+  const logEl = document.getElementById('s2-tour-log');
+  const chain = ['python', 'csharp', 'java', 'typescript', 'rust', 'go'];
+  const baselineSha = lastS2PlResult.nums.sha256;
+  let hops = [];
+  for (let i = 0; i < chain.length; i++) {
+    const lang = chain[i];
+    const nextTgt = chain[(i + 1) % chain.length];
+    if (lastS2PlResult.views[lang]) {
+      document.getElementById('s2-pl-src').value = lastS2PlResult.views[lang];
+    }
+    setS2SrcButtons(lang);
+    setS2TargetButtons(nextTgt);
+    await runS2Pl();
+    const ok = lastS2PlResult.ok && lastS2PlResult.nums.sha256 === baselineSha;
+    hops.push(`${lang.toUpperCase()}${ok ? '✓' : '✗'}`);
+    logEl.textContent = `6-Hop Chain: ${hops.join(' → ')} | Unbroken NUMS SHA-256: ${baselineSha.slice(0, 20)}…`;
+    await new Promise((r) => setTimeout(r, 220));
+  }
+  tourRunning = false;
+}
+document.getElementById('s2-pl-tour').addEventListener('click', runS2ChainTour);
+
 for (const btn of document.querySelectorAll('[data-s2-src]')) {
   btn.addEventListener('click', () => {
     const newLang = btn.dataset.s2Src;
@@ -368,6 +571,34 @@ let s3Frames = [];
 let s3Peak = { nodes: 200, leafBytes: 1024, children: 256, frames: 32, choices: 8 };
 let s3Timer = null;
 
+function renderS3Sparkline(activeIdx) {
+  const svg = document.getElementById('s3-sparkline');
+  if (!svg || s3Frames.length < 2) return;
+  const W = 460, H = 92, pad = 6;
+  const n = s3Frames.length;
+  const maxNodes = Math.max(...s3Frames.map((f) => f.nodes), 1);
+  const maxFrames = Math.max(...s3Frames.map((f) => f.frames), 1);
+  const maxChoices = Math.max(...s3Frames.map((f) => f.choices), 1);
+  const xAt = (i) => pad + (i / (n - 1)) * (W - pad * 2);
+  const yAt = (v, max) => H - pad - (v / max) * (H - pad * 2);
+  const poly = (fn, max) => s3Frames.map((f, i) => `${xAt(i).toFixed(1)},${yAt(fn(f), max).toFixed(1)}`).join(' ');
+  const cx = xAt(activeIdx).toFixed(1);
+  svg.innerHTML =
+    `<line x1="${pad}" y1="${H - pad}" x2="${W - pad}" y2="${H - pad}" stroke="#334155" stroke-width="1"/>` +
+    `<polyline fill="none" stroke="#38bdf8" stroke-width="1.8" points="${poly((f) => f.nodes, maxNodes)}"/>` +
+    `<polyline fill="none" stroke="#f59e0b" stroke-width="1.8" points="${poly((f) => f.frames, maxFrames)}"/>` +
+    `<polyline fill="none" stroke="#ef4444" stroke-width="1.5" points="${poly((f) => f.choices, maxChoices)}"/>` +
+    `<line x1="${cx}" y1="${pad}" x2="${cx}" y2="${H - pad}" stroke="#ffffff" stroke-width="1.5" stroke-dasharray="3,2"/>` +
+    `<circle cx="${cx}" cy="${yAt(s3Frames[activeIdx].frames, maxFrames).toFixed(1)}" r="3.5" fill="#f59e0b"/>`;
+}
+
+document.getElementById('s3-sparkline').addEventListener('click', (e) => {
+  if (s3Frames.length < 2) return;
+  const rect = e.currentTarget.getBoundingClientRect();
+  const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  renderS3Frame(Math.round(frac * (s3Frames.length - 1)));
+});
+
 function renderS3Frame(idx) {
   if (!s3Frames.length) return;
   const i = Math.max(0, Math.min(idx, s3Frames.length - 1));
@@ -375,6 +606,7 @@ function renderS3Frame(idx) {
   const slider = document.getElementById('s3-slider');
   slider.value = String(i);
   document.getElementById('s3-frame-label').textContent = `${i + 1} / ${s3Frames.length}`;
+  renderS3Sparkline(i);
   document.getElementById('s3-kpis').innerHTML = [
     ['Step', f.step],
     ['Mode', f.mode],
@@ -835,6 +1067,52 @@ for (const btn of document.querySelectorAll('[data-jit-preset]')) {
 document.getElementById('jit-compile-btn').addEventListener('click', () => {
   runJitCompile({ label: 'custom Form expression', runWalker: true });
 });
+
+async function runJitRace() {
+  const code = document.getElementById('jit-code').value;
+  const barsEl = document.getElementById('jit-race-bars');
+  const outEl = document.getElementById('jit-race-out');
+  outEl.textContent = 'Racing NUMS tree-walker vs freshly JIT-compiled WebAssembly 1.0…';
+  const { result } = await callWasm({ op: 'raceJit', code });
+  if (!result.compiled) {
+    barsEl.innerHTML = '';
+    outEl.textContent = `Race declined: ${result.declineReason || 'unsupported op'} — walker answered ${result.walkValue} in ${result.walkMs} ms (${result.walkSteps} steps).`;
+    return;
+  }
+  const ratio = result.wasmMs > 0 ? Math.max(1, Math.round(result.walkMs / result.wasmMs)) : 1000;
+  const maxMs = Math.max(result.walkMs, result.wasmMs, 0.01);
+  barsEl.innerHTML = [
+    ['NUMS Walker', result.walkMs, maxMs, 'warn', `${result.walkMs} ms (${result.walkSteps} steps)`],
+    ['Dynamic WASM', result.wasmMs, maxMs, 'ok', `${result.wasmMs} ms (${ratio}× faster)`],
+  ].map(([name, val, max, cls, lbl]) => {
+    const pct = Math.max(2, Math.round((val / max) * 100));
+    return `<div class="bar-row"><span class="mono">${name}</span><div class="bar-track"><div class="bar-fill ${cls}" style="width:${pct}%"></div></div><span class="mono">${lbl}</span></div>`;
+  }).join('');
+  outEl.textContent =
+    `Head-to-Head Parity: ${result.parity}  (walker=${result.walkValue} vs dynamic WASM=${result.wasmValue})\n` +
+    `NUMS Tree-Walker:    ${result.walkMs} ms (${result.walkSteps} steps)\n` +
+    `Dynamic WASM (${result.wasmBytes} B): ${result.wasmMs} ms/call (avg over ${result.iters} run${result.iters > 1 ? 's' : ''}, compiled in ${result.compileMs} ms) -> ~${ratio}× faster`;
+}
+document.getElementById('jit-race-btn').addEventListener('click', runJitRace);
+
+// Quick-launch signature demo pills in header
+for (const pill of document.querySelectorAll('[data-jump]')) {
+  pill.addEventListener('click', async () => {
+    const target = pill.dataset.jump;
+    const tab = target === 'jit' ? tabs[7] : tabs[Number(target) - 1];
+    if (tab) selectTab(tab);
+    const act = pill.dataset.action;
+    if (act === 'tour') runS2ChainTour();
+    else if (act === 'shortcircuit') {
+      document.getElementById('s1-router-prompt').value = 'Calculate 12 * 15 + 7';
+      runLocalRouter();
+    } else if (act === 'playfb') {
+      document.getElementById('s3-play').click();
+    } else if (act === 'race') {
+      runJitRace();
+    }
+  });
+}
 document.getElementById('jit-call-btn').addEventListener('click', async () => {
   const selEl = document.getElementById('jit-export-sel');
   const exportName = selEl.value;
@@ -881,13 +1159,14 @@ document.getElementById('jit-download-btn').addEventListener('click', () => {
       runTokenDispatch(),
       runSanskritRecipe(),
       runAbTrial('fast'),
+      runLocalRouter(),
       runS2Pl(),
       callWasm({ op: 'evalSample', samplePath: './samples/recursion.ck' }).then(({ elapsedMs, result }) => loadS3Result('ground/recursion.ck', elapsedMs, result)),
       runS4(),
       updateCircle('reset'),
       inspectIceSample('./samples/add.ck'),
       runFieldPush(false),
-      runJitCompile({ samplePath: './samples/recursion.ck', defaultExport: 'recipe0', defaultArgs: '30' }),
+      runJitCompile({ samplePath: './samples/recursion.ck', defaultExport: 'recipe0', defaultArgs: '30' }).then(() => runJitRace()),
     ]);
   } catch (err) {
     pill.textContent = `WASM failed: ${err.message}`;

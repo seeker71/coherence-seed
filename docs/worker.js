@@ -152,6 +152,53 @@ self.addEventListener('message', async (ev) => {
         runMs,
         wasmBytes: lastPlDynBytes ? lastPlDynBytes.length : 0,
       };
+    } else if (op === 'raceJit') {
+      const srcBytes = enc.encode(code);
+      const tWalk0 = performance.now();
+      const walkRes = invokeWasm(ex.ck_eval_words, srcBytes);
+      const walkMs = +(performance.now() - tWalk0).toFixed(3);
+
+      const tComp0 = performance.now();
+      const compRes = invokeWasm(ex.ck_compile_wasm_words, srcBytes, 0);
+      const compileMs = +(performance.now() - tComp0).toFixed(3);
+
+      let wasmVal = null;
+      let wasmMs = null;
+      let wasmBytes = 0;
+      let iters = 1;
+      if (compRes.ok && compRes.compiled && compRes.wasm?.hex) {
+        const dynBytes = hexToBytes(compRes.wasm.hex);
+        wasmBytes = dynBytes.length;
+        const { instance } = await WebAssembly.instantiate(dynBytes, {});
+        lastDynExports = instance.exports;
+        lastDynBytes = dynBytes;
+        // Run once to get answer + measure; if < 2 ms, run a batch of 500 to measure precise per-call time!
+        const t0 = performance.now();
+        wasmVal = String(instance.exports.run());
+        const singleMs = performance.now() - t0;
+        if (singleMs < 2) {
+          iters = 500;
+          const tb0 = performance.now();
+          for (let k = 0; k < iters; k++) instance.exports.run();
+          wasmMs = +((performance.now() - tb0) / iters).toFixed(4);
+        } else {
+          wasmMs = +singleMs.toFixed(3);
+        }
+      }
+      result = {
+        ok: true,
+        compiled: Boolean(compRes.ok && compRes.compiled),
+        declineReason: compRes.declineReason || null,
+        walkValue: walkRes.output?.words || '',
+        walkSteps: walkRes.fb?.steps || 0,
+        walkMs,
+        compileMs,
+        wasmValue: wasmVal,
+        wasmMs,
+        wasmBytes,
+        iters,
+        parity: wasmVal !== null && wasmVal === walkRes.output?.words ? 'MATCH' : 'N/A',
+      };
     } else if (op === 'invokeDyn') {
       if (!lastDynExports || typeof lastDynExports[exportName] !== 'function') {
         throw new Error(`No dynamically compiled export "${exportName}" is loaded.`);
