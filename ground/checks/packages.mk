@@ -146,6 +146,7 @@ stage_folder = for staged in 1 2; do said=$$(if [ $$staged = 1 ]; then CK_NO_BOO
 # then let the 128 MiB stage load that code for the renders. Compare Java and Python
 # with the walker and check the framebuffer for calls answered by compiled code.
 # Count the reference in the compiler image just made. The candidate also builds and runs at STAGE_BYTES.
+# Deno keeps what it translates in the scratch folder too, so a run leaves nothing in its shared cache.
 # The reference build copies this recipe into an older checkout. Keep its scratch path here.
 scratch_dir = $$(mktemp -d "$${TMPDIR:-/tmp}/ck.XXXXXX")
 packages_arm = case "$$(uname -m)" in arm64|aarch64) true;; *) false;; esac
@@ -156,7 +157,7 @@ packages_arm = case "$$(uname -m)" in arm64|aarch64) true;; *) false;; esac
 MUTANTS_AT_ONCE := 12
 define verify_packages
 @set -eu; $(SAID) \
-  work=$(scratch_dir); \
+  work=$(scratch_dir); export DENO_DIR="$$work/deno"; \
   $(ends_started); trap 'ends $$$$; $(call fb,drop /ck.write.$$$$) > /dev/null 2>&1 || :; $(call fb,drop /ck.read.$$$$) > /dev/null 2>&1 || :; rm -rf "$$work"' EXIT; \
   ulimit -s 65520; export CK_MEMORY_BYTES=$(STAGE_BYTES); \
   if $(packages_arm); then \
@@ -548,10 +549,11 @@ define verify_packages
     pooled gomutate noteundone 's/notes\[structure(key)\] = cell{value, written}/Hold(key, value)/'; \
     pooled gomutate heldolder 's/held\.order > noted\.order/held.order < noted.order/'; \
     pooled gomutate rewindrooms 's/^    roomsEnd = to\.rooms$$/    _ = to.rooms/'; \
+    pooled gomutate rewindheld 's/^    rooms = to\.held$$/    _ = to.held/'; \
     pooled gomutate rewindbinds 's/^    engine\.state = to\.bindings$$/    _ = to.bindings/'; \
     pooled gomutate stepstate 's/Run(Start(program, operations, begun))/Run(Start(program, operations, Begin([]any{}, []any{})))/' evaluator/a.go; \
     pooled gomutate stepnostate 's/return engine.run(engine.state, program)/return engine.run(nil, program)/'; \
-    pooled gomutate layermarks 's/marks\[place\] = &Mark{engine.seal(one.bindings, before), one.rooms, one.cells}/marks[place] = one/'; \
+    pooled gomutate layermarks 's/marks\[place\] = &Mark{engine.seal(one.bindings, before), one.rooms, one.held, one.cells}/marks[place] = one/'; \
     pooled gomutate answersrewind 's/^                rewind(states.marks\[place\])$$/                _ = place/'; \
     pooled gomutate firststate '/^func First(/,/^}/ s/enter(given, 0)/enter(given, len(given)-1)/'; \
     pooled gomutate firstorstate '/^func FirstOr\[/,/^}/ s/enter(given, 0)/enter(given, len(given)-1)/'; \
