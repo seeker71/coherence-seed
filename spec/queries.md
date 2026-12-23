@@ -70,32 +70,40 @@ The meaning is PostgreSQL's, and it is said in the query and not left to a serve
   in another encoding than UTF-8.
 - `contains` and `listed` look past capitals beyond ASCII too. A PostgreSQL database that does not, one of the locale `C` for
   example, refuses the two. `postgres.database-at` asks the server which it is.
+- The words of `listed` are cut at commas, and the blanks around them are those of ASCII. A wide blank stays part of its word.
+- A value counted beside the rows, such as `table.sum-beside`, is taken over the rows its own query keeps. A condition put on a query
+  around it does not change it.
 
 A column of a SQLite file is read as the kind the query gives it: truth as 1 and 0, a time as text in ISO form or as
 PostgreSQL writes one, JSON as text. A stored value that is of another kind is a fault that names the table, the
-column, the kind and the row number. A kind the column's affinity cannot hold is refused before a row is read, and so are a
+column, the kind and the row number. A PostgreSQL column that was made whole and holds fractions now is refused
+where it is shown and in arithmetic. A kind the column's affinity cannot hold is refused before a row is read, and so are a
 view, a virtual table, a virtual column and a space other than `main`.
 
 ## How it is known
 
-`ground/query-package.ck` holds 42 queries over made-up tables, with ties, missing values, capitals, `É`, patterns, an empty
+`ground/query-package.ck` holds 46 queries over made-up tables, with ties, missing values, capitals, `É`, patterns, an empty
 table and JSON. `ground/queries.ck` asks them of lists, of a file sqlite3 made and of a file written here, and compares
 the rows with those PostgreSQL 14 gave. It also compares pages read with and without an index, asks a question that was made
 ready before the index was there, and sees each refusal above, a wrong value found, and the file unchanged.
 
 PostgreSQL is not asked by any target. By hand, in a session on macOS, these were the same row for row:
 
-- the 42 queries, on PostgreSQL 14 with the locale `en_US`, and with `C` but for the two that use `contains` and `listed`; the servers'
+- the 46 queries, on PostgreSQL 14 with the locale `en_US`, and the first 42 with `C` but for the two that use `contains` and `listed`; the servers'
   zone was not UTC;
 - 1,050 queries made at random over the same tables, on PostgreSQL 14, on lists, and on files of sqlite3 with and without
   indexes, one of them in UTF-16 and one with falling, partial and `NOCASE` indexes. All but two were the same: there a mean
   over numbers past 2^53 differed in its last digit;
+- 7,700 queries over 77 schemas made at random, with joins, groups, windows and queries within queries, compared with SQL written
+  beside them for PostgreSQL and for sqlite3. What differed was a sum of fractions in its last digits;
 - 400 fractions written by the short way and by the long one.
 
 The 17 statements of Coherence Network's routes were prepared on PostgreSQL 14 over empty tables of the same shape: 15 were taken, and the
 two that ask whether a text is sound JSON need PostgreSQL 16.
 
-A file with a log of sqlite3 beside it was read with the row that stood only in the log.
+A file with a log of sqlite3 beside it was read with the row that stood only in the log. Files cut short at each page, with pages emptied and
+with octets changed at random in the heads of their pages gave their own rows or a refusal, 94 files in all. Tables changed while a program ran
+gave rows that fit the made classes or a refusal.
 
 ## What is not covered
 
