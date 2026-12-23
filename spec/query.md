@@ -78,6 +78,69 @@ index leaf calls `(q.go (quote (q.git-index)) index)` directly. The Git object I
 staged content. Opening `.path` reads the working copy, which may differ. The query steps
 are a subset of the familiar tools. They use the NUMS query language throughout.
 
+## Editing a NUMS program
+
+An occurrence is one route from a program root to a node. Two operands
+can share the same node ID and still have different routes. This recipe
+changes only the right operand and returns the resulting program.
+
+```
+(seq
+  (step (read (file "nums/edit-libs.ck")))
+  (let
+    tree (quote (r.plus (r.literal 2) (r.literal 2)))
+    change (edit.set tree (list "right" "value") 3)
+    revision (edit.apply tree change)
+    (q.go (quote (q.part "root")) revision)))
+```
+
+`edit.find tree value` yields a location for every equal occurrence.
+`edit.locate tree path` selects one. A location carries `root-id`, `path`,
+`target-id` and `value`. IDs use the same hexadecimal form as `q.id`.
+The empty path selects the root. Each step selects a direct child.
+
+| Step | Selection |
+| --- | --- |
+| `"body"` | A single reflected field |
+| `(edit.entry projection.mark)` | The unique declaration, method or member with that entry |
+| `(edit.item "statements" 0)` | The first child in the named variadic field |
+| `1` | The second child of the current node |
+
+Positions are zero-based. Invalid paths, ambiguous entries, incompatible
+operations and out-of-range splices fault before a change is applied.
+Use `outcome` to inspect those faults. These calls produce change records.
+
+| Call | Proposed change |
+| --- | --- |
+| `(edit.replace location value)` | Substitute one subtree |
+| `(edit.set tree path value)` | Locate and replace in one call |
+| `(edit.operation location r.multiply)` | Keep the operands when the reflected fields agree |
+| `(edit.splice location "arguments" 1 2 values)` | Replace two arguments starting at the second with the children of a list |
+
+Use an empty field name for a plain list. Removing zero items inserts,
+and supplying an empty list deletes. A replacement can wrap the selected
+value in a new node. These operations check structure. The caller still
+needs to check binding, kinds and behavior before publishing the result.
+
+`edit.apply` returns `status`, `prior`, `root` and `change`. Only `"applied"`
+changes the root. `"stale-root"`, `"stale-target"` and `"unchanged"` keep the
+supplied root. Even an unrelated change to the root requires a fresh
+location. `(edit.undo current revision)` and `(edit.redo current revision)`
+check the corresponding endpoint of the original revision. A rejected
+revision gives `"not-applied"`. No call writes a file.
+
+For a preview, load `nums/write-load.ck` and `nums/render.ck` before
+`nums/edit-libs.ck`. Pass the original registered path and the candidate
+root to `(write.render-node path candidate "nums/lang-csharp.ck" (list))`.
+The path supplies package metadata and dependencies. The candidate
+supplies the program. Use `nums/lang-python.ck` or `nums/lang-bml.ck`
+for the other views. The editor accepts NUMS nodes as input.
+
+Run `./ck run ground/edit.ck` for a complete example. It selects
+`projection.mark` in a stored package, changes addition to multiplication,
+runs both versions, asks `git.changes` which method changed, previews the
+candidate and checks that undo restores every view.
+
 ## Git in recipes
 
 Load `nums/git-libs.ck` once. This recipe collects the changed methods in a

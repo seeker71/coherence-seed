@@ -3286,7 +3286,7 @@ flow-walker: ck seed-run
 	  done < "$$d/files"; \
 	  CK_NO_BOOT=1 ./ck text nums/git-image.ck < ground/git-image.ck > "$$d/git-image.ck"; \
 	  CK_NO_BOOT=1 ./ck text nums/git-image.ck < ground/git.ck > "$$d/git-memory.ck"; \
-	  for suite in ground/git.ck ground/doclens.ck "$$d/git-image.ck" "$$d/git-memory.ck"; do \
+	  for suite in ground/git.ck ground/doclens.ck ground/edit.ck "$$d/git-image.ck" "$$d/git-memory.ck"; do \
 	    got=$$(CK_NO_BOOT=1 ./ck run "$$suite" 2>&1) || { echo "$$suite: $$got"; exit 1; }; \
 	    [ "$$got" = 'node #33' ] || { echo "$$suite: $$got"; exit 1; }; \
 	  done; \
