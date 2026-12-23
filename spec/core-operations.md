@@ -788,7 +788,12 @@ number across a fail back past where its node was made may name another node aft
 its id stays the same. A node made while no choice was open, and every node that stood when the
 last open choice closed, is settled (`spec/framebuffer.md`, The substrate): it lies below every
 choice point's mark, so no fail gives it back or moves it; what does is said below (What is live). A kept node whose writer was given back is written by the choice that
-kept it. A choice that stays open begins again from where things stand after the fail. The area
+kept it. A choice that stays open begins again from where things stand after the fail. While another
+choice is open around it, a fail weighs its walk first. Each node made pays for walking four, a
+walk costs the nodes between the choice's mark and the top, and what is not spent is carried over. A
+walk nothing has paid for yet waits. So when nested choices close one
+after the other, what the inner ones kept is not walked once for each, and what a program throws
+away pays for its own giving back. The area
 `gives` counts the times nodes were given back and names the choice, the mark and the top of the
 last time (`spec/framebuffer.md`). `ground/gives-back.ck` runs forty thousand outcomes of 64
 lists each, more nodes than the area holds, and ends with a note made in a failed branch, the
@@ -1343,9 +1348,9 @@ it (`form/fence.ck`, FLOOR.md).
 The fence compares an answer by closing the recipe over its arguments. A missing argument
 has no node to capture. That call keeps the native result directly. A native decline still
 records its reason and returns the call to the walker.
-When a single native answer journals cell writes, the comparison hands the fence the `note`
-marker. The reference walk finishes those writes before returning the answer. A step limit
-can otherwise discard the journal and interrupt the walk before it restores the same cells.
+When the code or the walk wrote a cell or a room, the walk is the call's one run and goes on to
+its end, as one answer or as a choice. Stopped at the step limit it would lose the writes the
+code journaled before it had made the same ones itself.
 
 The code steps aside while something bound from outside sits on an operation of the bootstrap or
 on an entry the program defines: a counter put on `add` from outside sees every addition, the
