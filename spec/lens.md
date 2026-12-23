@@ -65,7 +65,11 @@ stopped matching, and the opening line of the form it was in.
 is a row beside the node and no part of it: changing a word changes no id.
 A new word gets a stable reference when minted. Keep it on rename. `make settle`
 derives a separate snapshot of binding versions (see `spec/node-encoding.md`, section 4).
-`make merge-nodes` joins changes of the lexicon by their words. `make views` installs
+`make merge-nodes` reads each lexicon as literal data and merges by word. A surviving
+word keeps its number, even if both sides proposed the same reassignment. The root
+stays first. New words follow it in numeric order, then surviving rows in base order.
+A duplicate word, a shared number or incompatible edits leave our file unchanged.
+`make views` installs
 the driver for merges and rebases. `lens/hands.ck` reports how entries were allocated.
 
 `make binding-continuity` compares the prior lexicon with the current one.

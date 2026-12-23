@@ -121,7 +121,7 @@ network: ck
 	@./ck run network/serve.ck
 
 # Node files are stored as records (spec/node-encoding.md, section 8); git shows them through the lens, and meets two changes
-# of the lexicon by its words (merge-nodes), so a rebase keeps the rows each side added and moved. Run once per clone.
+# of the lexicon by its words (merge-nodes), so a rebase keeps the new rows from each side. Run once per clone.
 views: ck
 	git config diff.ck.textconv "sh -c './ck text lens/to-words.ck lens/all.ck < \"\$$0\"'"
 	git config merge.words.name "the lexicon met by its words (lens/merge-words.ck)"
@@ -529,9 +529,8 @@ save: ck
 
 # make merge-nodes BASE=old OURS=mine THEIRS=other merges two changes of one stored file and stores the result in OURS. In a git
 # merge the three are `git show :1:F`, `:2:F` and `:3:F`. The lexicon (lens/words.ck) is merged by its words (lens/merge-words.ck),
-# never by the lines of its view, which shows a number by the word it names in the tree that reads it: a number or part names one side
-# changed stand, as does a word added or removed on one side, and where the two cannot both stand it names the words and leaves
-# OURS. Any other file is shown through the lens, the lens shows and reads and the joining of three texts by lines is git's; where
+# preserving existing numbers and ordering additions by number. Incompatible edits leave the original
+# file in place and report the conflicting words. Any other file is shown through the lens, the lens shows and reads and the joining of three texts by lines is git's; where
 # the two changes meet, OURS.view is left with both for a person to settle. A side written before a word's number moved still
 # holds the number it had, which no word names now: merge the lexicon first, and a result holding such a number is not stored
 #  STALE_NUMBERS reads saved("words-lacking") for numbers only a word held: minted from a
@@ -541,12 +540,16 @@ STALE_NUMBERS = awk -F'\t' '{ n = substr($$2, 2) } (length(n) == 6 || length(n) 
 merge-nodes: ck
 	@set -e; $(SAID) : "$${BASE:?the file both began from}" "$${OURS:?our file, which takes the result}" "$${THEIRS:?their file}"; \
 	  d=$$(mktemp -d "$$PWD/.ck-merge.XXXXXX"); trap 'rm -rf "$$d"' EXIT; \
-	  ./ck text lens/to-words.ck lens/all.ck < "$$THEIRS" > "$$d/theirs"; \
-	  if head -1 "$$d/theirs" | grep -q '^(bind lens.words$$'; then \
+	  lexicon=no; for side in theirs base ours; do \
+	    case "$$side" in theirs) input=$$THEIRS;; base) input=$$BASE;; ours) input=$$OURS;; esac; \
+	    ./ck text lens/to-words.ck lens/all.ck < "$$input" > "$$d/$$side"; \
+	    if head -1 "$$d/$$side" | grep -q '^(bind lens.words$$'; then lexicon=yes; break; fi; \
+	  done; \
+	  if [ "$$lexicon" = yes ]; then \
 	    printf '%s\n%s\n%s\n' "$$BASE" "$$OURS" "$$THEIRS" | ./ck text lens/merge-words.ck > "$$d/merged" || { echo "merge-nodes: the words are not merged; these rows cannot both stand, so change one side and merge again:"; \
 	      sed -n 's/^fault //p' "$$d/merged" | ./ck text lens/show-canonical.ck lens/all.ck; echo; exit 1; }; \
 	    mv "$$d/merged" "$$OURS"; echo "merge-nodes: the lexicons met; each side's words stand in $$OURS"; \
-	  else ./ck text lens/to-words.ck lens/all.ck < "$$BASE" > "$$d/base"; ./ck text lens/to-words.ck lens/all.ck < "$$OURS" > "$$d/ours"; \
+	  else \
 	    git merge-file -L ours -L base -L theirs "$$d/ours" "$$d/base" "$$d/theirs" || { cp "$$d/ours" "$$OURS.view"; echo "merge-nodes: the two changes meet; settle $$OURS.view, then read it back with lens/to-nodes.ck into a new file"; exit 1; }; \
 	    ./ck text lens/to-nodes.ck lens/all.ck < "$$d/ours" > "$$d/merged" || { cat "$$d/merged"; echo "merge-nodes: the joined view is not read back"; exit 1; }; \
 	    stale=$$(printf '%s\n%s\n' 'saved("words-lacking")' "$$d/merged" | ./ck text nums/ask.ck | $(STALE_NUMBERS) | cut -d' ' -f2 | tr '\n' ' '); \

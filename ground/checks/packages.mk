@@ -1006,12 +1006,8 @@ ASTRAY = { printf '%s\n' $(1); printf '%s\n' "$$numbered" | awk -F'\t' '{ print 
 WORDS_DERIVE = astray=$$($(call ASTRAY,lens/words.ck)) || { printf '%s\n' "$$astray" | head -3; echo "settled: the words were not held against the definitions"; exit 1; }; \
   test -z "$$astray" || { echo "a word of lens/words.ck names a missing definition, or a definition has a number no word names (word, name, number):"; printf '%s\n' "$$astray" | head -8; exit 1; }
 
-# Each check plants its own small lexicons so simultaneous merges cannot change one another's input. json.peek's row is moved in a copy of the lexicon and must be named with the
-# definition it left. Two sides that each moved, added and removed words, the rows adjacent, merge to both sides' changes in
-# either order; the same word changed two ways, a word added at the number a word of the base holds, two words each side added
-# at one number derived from content (twins: one definition by content, named as such), a word one side removed and the other
-# moved, and a word written twice are each refused by name with OURS left as it was; and a joined file that holds a number no
-# word names is refused. Editing a quoted target preserves the reference. Two builders mint from one base,
+# Check continuity, identical merge bytes in both directions and refusal without changing OURS.
+# Check quoted targets and two builders minting from one base,
 # one common word and one each whose ids
 # begin with the same three bytes (probe.b242 and probe.b1766, one number when a minted number was those bytes). One branch is
 # rebased onto the other through the driver make views names, and the lexicon it leaves holds every word of the base and each
@@ -1032,16 +1028,17 @@ WORDS_PLANTED = mw=$(scratch_dir); trap 'rm -rf "$$mw"' EXIT; \
   refused() { if merge $$1 $$2 $$3; then echo "settled: a merge that cannot stand was stored: $$4"; exit 1; fi; \
     cmp -s "$$mw/out.ck" "$$mw/$$2.ck" && tr '\n' ' '  < "$$mw/said" | tr -s ' ' | grep -qF -- "$$4" || { echo "settled: a refused merge changed OURS or did not name $$4:"; cat "$$mw/said"; exit 1; }; }; \
   a='(lens.lexeme "a" $(call WORD_N,01))'; b='(lens.lexeme "b" $(call WORD_N,02))'; c='(lens.lexeme "c" $(call WORD_N,03))'; d='(lens.lexeme "d" $(call WORD_N,04) "p")'; g='(lens.lexeme "g" $(call WORD_N,07))'; \
-  a1='(lens.lexeme "a" $(call WORD_N,11))'; b2='(lens.lexeme "b" $(call WORD_N,12))'; dp='(lens.lexeme "d" $(call WORD_N,04) "p" "q")'; dn='(lens.lexeme "d" $(call WORD_N,14) "p")'; \
-  m='(lens.lexeme "m" $(call WORD_N,22))'; n='(lens.lexeme "n" $(call WORD_N,21) "r")'; dq='(lens.lexeme "d" $(call WORD_N,14) "p" "q")'; \
-  words base "$$a $$b $$c $$d $$g"; words ours "$$n $$a1 $$b $$c $$dp"; words theirs "$$m $$a $$b2 $$c $$dn $$g"; \
+  m='(lens.lexeme "m" $(call WORD_N,22))'; n='(lens.lexeme "n" $(call WORD_N,21) "r")'; \
+  ap='(lens.lexeme "a" $(call WORD_N,01) "aa")'; bp='(lens.lexeme "b" $(call WORD_N,02) "bb")'; \
+  b2='(lens.lexeme "b" $(call WORD_N,12))'; dp='(lens.lexeme "d" $(call WORD_N,04) "p" "q")'; \
+  words base "$$a $$b $$c $$d $$g"; words ours "$$n $$ap $$b $$c $$dp"; words theirs "$$m $$a $$bp $$c $$d $$g"; \
   merge base ours theirs || { echo "settled: two sides' word changes did not merge:"; cat "$$mw/said"; exit 1; }; \
-  words want "$$n $$m $$a1 $$b2 $$c $$dq"; test "$$(view "$$mw/out.ck")" = "$$(view "$$mw/want.ck")" || { echo "settled: a merge of the words lost a side's change: $$(view "$$mw/out.ck")"; exit 1; }; \
+  words want "$$n $$m $$ap $$bp $$c $$dp"; cmp "$$mw/out.ck" "$$mw/want.ck" || { echo "settled: a merge of the words lost a side's change: $$(view "$$mw/out.ck")"; exit 1; }; \
   merge base theirs ours || { echo "settled: two sides' word changes did not merge the other way round:"; cat "$$mw/said"; exit 1; }; \
-  words want "$$m $$n $$a1 $$b2 $$c $$dq"; test "$$(view "$$mw/out.ck")" = "$$(view "$$mw/want.ck")" || { echo "settled: a merge of the words the other way round lost a side's change: $$(view "$$mw/out.ck")"; exit 1; }; \
+  cmp "$$mw/out.ck" "$$mw/want.ck" || { echo "settled: a merge of the words the other way round lost a side's change: $$(view "$$mw/out.ck")"; exit 1; }; \
   words other "$$m (lens.lexeme \"a\" $(call WORD_N,31)) $$b $$c $$d $$g"; refused base ours other '(list "a" "changed two ways'; \
-  words taken "(lens.lexeme \"m\" $(call WORD_N,21)) $$a $$b $$c $$d $$g"; refused base ours taken '"are one definition by content (twins)'; \
-  words onto "(lens.lexeme \"m\" $(call WORD_N,01)) $$a $$b $$c $$d $$g"; refused base base onto '"a" "one number with" "m"'; \
+  words taken "(lens.lexeme \"m\" $(call WORD_N,21)) $$a $$b $$c $$d $$g"; refused base ours taken '"m" "one number with" "n"'; \
+  words onto "(lens.lexeme \"m\" $(call WORD_N,01)) $$a $$b $$c $$d $$g"; refused base base onto '"m" "one number with" "a"'; \
   made chain '(seq (bind \#281474976710700 {| 7771234}) (bind \#281474976710701 {| (quote \#281474976710700)}) (bind \#281474976710702 {| (\#281474976710701)}) (bind \#281474976710703 {| (tuple (quote \#281474976710701) (\#281474976710702))}) (bind \#281474976710704 (lazy (tuple (quote \#281474976710700) $$0))) (bind \#281474976710705 {x | (\#281474976710704 x)}) (bind \#281474976710706 {| (quote (list \#281474976710700 \#281474976710702))}))'; \
   printf '%s\n' "$$mw/chain.ck" | ./ck text lens/derive.ck | ./ck text lens/binding-rows.ck > "$$mw/chain.rows"; \
   view "$$mw/chain.ck" | sed 's/7771234/7771235/' | ./ck text lens/to-nodes.ck lens/all.ck > "$$mw/edited.ck"; \
@@ -1067,7 +1064,13 @@ WORDS_PLANTED = mw=$(scratch_dir); trap 'rm -rf "$$mw"' EXIT; \
   made duplicate "$$(view "$$mw/aliases.env" | sed 's/json.digit?/json.peek/')"; \
   if delta duplicate.ck empty.ck || delta empty.ck duplicate.ck || delta chain.ck empty.ck; then echo "a duplicate reference or malformed environment passed"; exit 1; fi; \
   words gone "$$a $$c $$d $$g"; words moved "$$a $$b2 $$c $$d $$g"; refused base gone moved '(list "b" "changed two ways'; \
-  words twice "$$a $$b $$c $$d $$g (list \"a\" $(call WORD_N,31))"; refused base ours twice 'written twice'; \
+  refused base base moved '"b" "stable entry changed"'; refused base moved base '"b" "stable entry changed"'; refused base moved moved '"b" "stable entry changed"'; \
+  words renamed "(lens.lexeme \"new.b\" $(call WORD_N,02)) $$a $$c $$d $$g"; merge base base renamed && cmp "$$mw/out.ck" "$$mw/renamed.ck" || exit 1; \
+  made computed '(bind lens.words {| (seq yes (quote (list (lens.lexeme "root" root))))})'; refused base base computed 'words are not merged'; \
+  made plainrow '(list "a" 3)'; refused base base plainrow 'words are not merged'; \
+  words malformed "$$a $$b $$c $$d $$g (list \"a\" $(call WORD_N,31))"; refused base ours malformed 'words are not merged'; \
+  words repeated "$$a $$b $$c $$d $$g $$a"; refused base base repeated 'written twice'; \
+  words twice "$$a $$b $$c $$d $$g (lens.lexeme \"a\" $(call WORD_N,31))"; refused base ours twice 'written twice'; \
   p='"a-line-long-enough-to-stand-alone-in-the-view-of-a-file"'; q='"a-line-long-enough-to-stand-alone-in-the-view-of-a-file"'; made plain "(tuple 1 $$p 3 $$q 5)"; made near "(tuple 10 $$p 3 $$q 5)"; made far "(tuple 1 $$p 3 $$q 50)"; made held "(tuple 1 $$p 3 $$q 50 $(call WORD_N,99))"; made want "(tuple 10 $$p 3 $$q 50)"; \
   merge plain near far && test "$$(view "$$mw/out.ck")" = "$$(view "$$mw/want.ck")" || { echo "settled: two plain changes of a file did not merge:"; cat "$$mw/said"; exit 1; }; \
   refused plain near held '$(call WORD_N,99)'; \
