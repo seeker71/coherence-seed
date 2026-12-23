@@ -853,8 +853,10 @@ walker gives back unreachable nodes as it would on a fail: what stays moves
 down in the order it was made, with its parts, its cell, its bindings and its id, everything the
 run holds is forwarded onto where it lies, and the settled indexes are made again from the nodes
 that stand: a process alone takes the given-back nodes out of them and puts the moved ones in. So a loop that counts, with no choice open, runs in the room of what it holds and
-twice that, however far it counts. The interval normally follows the lane’s population. When the fence checks native answers,
-a private walker collects after an eighth of that growth and a shared walker after a quarter.
+twice that, however far it counts. The first interval normally lets the node count double.
+After that, private walkers collect at half growth and shared walkers keep the doubling
+interval. When the fence checks native answers, growth thresholds are one eighth for a
+private walker and one quarter for a shared walker from the start.
 With a choice open, the private walker waits for that fraction of the collectible range above
 the newest choice, up to half. Shared walkers wait for half and settle without moving nodes
 when consuming a numeric handle through `at`.
