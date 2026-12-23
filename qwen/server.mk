@@ -351,7 +351,7 @@ local-edit local-tool: export EDIT_PACKAGE ?= ground/search-package.ck
 local-edit local-tool: export TOOL_FILE ?= README.md
 local-edit local-tool: export TOOL_GROUP ?= file
 export EDIT_SAVE EDIT_PLAN EDIT_VERIFY TOOL_ARG
-local-edit local-tool: ck
+local-edit local-tool: ck nums/kinds.ck
 	@set -eu; umask 077; mode=preview; path="$$EDIT_PACKAGE"; lock=; \
 	  if test "$@" = local-tool; then mode=tool; path="$$TOOL_FILE"; \
 	  elif test "$${EDIT_SAVE:-0}" = 1; then mode=save; \
