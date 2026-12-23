@@ -24,7 +24,7 @@ The cut follows what each part needs to know: a reader of files loads no writer,
 ## Reading and changing
 
 ```
-(let none (quote (table.null))
+(let none (quote (b.missing))
      base (sqlite.open "people.db" yes 1000)
      open (sqlite.begin base)
      person (sqlite.table-named base "person")
@@ -37,7 +37,7 @@ A scan answers the rows of one page at a time (`rows-here`, then `beyond`). A `s
 does not come before a key, or after all that begin with it; the key may have fewer values than the index has parts.
 
 A value a database keeps is `sqlite.stored`, one union: a whole number, a fraction, a text, bytes or nothing. Nothing is
-`table.null`, and it also stands wherever a place, a row or a default may be missing; `no` is an answer to a question and never a
+`b.missing`, and it also stands wherever a place, a row or a default may be missing; `no` is an answer to a question and never a
 missing value. What can be refused says so in its kind: `insert` answers `sqlite.insert-answer`, which is a number, yes or a
 `sqlite.refusal`. These kinds are tested where a function is entered and where it answers. A list is tested to be a list, its
 members when they are used. The seven steps a compiled scan is made of declare no result, since the compiler takes a tested result only where

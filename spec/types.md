@@ -16,7 +16,7 @@ written to the database: the catalogue is read in one transaction that only read
 ## What is made
 
 For a table `orders` the package `shop` has the class `shop.orders` with a member such as `shop.total` for each column, and the
-function `shop.orders-table`. A column that can be left empty has a kind that can be missing, `(b.union text table.null)`; any other is
+function `shop.orders-table`. A column that can be left empty has a kind that can be missing, `(b.union text b.missing)`; any other is
 always there. The names the database uses stay in the description, so `Unit Price` is asked for as it is spelled there while its member
 is `unit-price`. Any name the database takes is asked for as it stands, also one with a line end in it. The sentences beside the classes carry the comments of the database.
 
