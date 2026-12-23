@@ -356,6 +356,10 @@ name), code that declines, faults or fills an area ends as a decline: what it di
 the recipe runs, which meets the fault or the full area itself where the walker would. The
 runtime copies each local leaf into executable memory on its first use.
 
+Before emitting AArch64 code, `emit.words-stand?` checks that each operation still
+refers to the recipe its caller saw. A library that used `lt` or `f32.mul` keeps its
+original binding when a later program redefines that name.
+
 ### Code asks the bootstrap
 
 The machine's `serve`, at the place of the region's head the layout's rows give it, is the address of one function of the
@@ -561,9 +565,6 @@ have.
   x made then runs on all of them: its implementation sees itself and the others by name, with
   what was bound before the layer beneath. This is how a set of definitions that call each other
   is written; a single `bind` outside a layer keeps meaning what it meant before.
-  Before sharing a compiled operation, `emit.words-stand?` checks that each caller sees the
-  recipe selected for that operation. A library keeps its own binding when a later layer
-  binds the same word again.
 - **A second binding says that it is meant.** In one load a binding over one that stands is one of
   three: the same line read again; an implementation that runs on the one beneath it (it names its
   own entry or `base`, outside a layer); or one over a stand-in, which binds only where nothing
@@ -805,6 +806,11 @@ answers gathered, an outcome's answer, a node made before the outcomes at its ow
 lane's settled watermark where it stood before them while they ran. Once they close, the watermark
 is past their answer, which keeps its handle through the fails after it, and a note made after a
 hold on a key that the fail moves onto a page of cells not used before still stands.
+
+The store comparison counts nested choices on their own and inside a shared search.
+The standalone run checks the walk against the nodes the choices keep. Under the shared
+fence, the count includes work from the enclosing search. The deeper case must walk
+fewer nodes than there are distinct pairs of levels.
 
 ### What is live
 
