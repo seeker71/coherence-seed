@@ -1533,13 +1533,13 @@ static void unjournal(uint32_t from) {    /* latest first: the cells as they wer
     else { Stood s = { e[1], e[2], e[3], 0, e[4] }; restood(&s); } }
 }
 static void path_left(uint32_t m, int marked) {       /* to the mark at m, which stays for the next path; or to where a call not made yet was put aside */
-  uint32_t end = nnoted, w = m + (marked ? J_WORDS : 0);
+  uint32_t end = nnoted, w = m + (marked ? J_WORDS : 0), old = who ? who->kept : 0;
   unjournal(m); if (marked) fb->keep = noted[m + 5];
   for (uint32_t j = end; j > w; ) { uint32_t *e = noted + (j -= J_WORDS); if (e[0] == J_NOTE) {
     if (held[e[1]] == TOMB) e[0] = J_HOLD; else { e[2] = held[e[1]]; held[e[1]] = TOMB; } } }   /* only the last note needs the original cell */
-  for (uint32_t j = w; j < end; j += J_WORDS) if (noted[j] == J_NOTE) {
-    memmove(noted + w, noted + j, J_WORDS * 4); held[noted[w+1]] = noted[w+3]; w += J_WORDS; }
-  nnoted = w;
+  for (uint32_t j = w; j < end; j += J_WORDS) {
+    if (noted[j] == J_NOTE) { memmove(noted + w, noted + j, J_WORDS * 4); held[noted[w+1]] = noted[w+3]; w += J_WORDS; }
+    if (j < old) who->kept = w; } nnoted = w;   /* what an earlier answer wrote is counted where it now lies: a later note taken for one of those would not reach the trail, and be lost */
 }
 static void stay(int made, int suspends) {   /* what a call that stays did, written in its order */
   uint32_t from = who && who->preserve && who->kept <= nnoted ? who->kept : 0;   /* notes already committed stay; this answer walks only what it added */
