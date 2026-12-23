@@ -471,7 +471,7 @@ static uint64_t *fx, *bykey, passing, passend; enum { FX = 11 };   /* the rows o
 #define NID(h) (ids + (uint64_t)nd[h].ida * IDREC + 4)
 static const char *const AREA_NAME[A_COUNT + S_COUNT] = { FB_AREA_NAMES FB_SUBSTRATE_AREA_NAMES };
 /* Peaks charge touched pages. Growth beyond the allowance faults in the walker or exits before it can handle faults. */
-static sigjmp_buf in_code; static volatile sig_atomic_t walking, ended; static pid_t parent; static int full, parting, answering, finishing, stacked; static uint32_t hidden, act_floor = 1;   /* a fault once printed, what runs after it goes above the stacks it left (stacked), so the region still says where; answering and final accounting share the same bounded spare */ static H full_at[A_COUNT + S_COUNT]; static pthread_t walker;
+static sigjmp_buf in_code; static volatile sig_atomic_t walking, ended; static pid_t parent; static int full, parting, answering, finishing, stacked; static uint32_t hidden, act_floor = 1;   /* a fault once printed, what runs after it goes above the stacks it left (stacked), so the region still says where; answering and final accounting share the same bounded spare */ static H full_at[A_COUNT + S_COUNT], fault_at; static pthread_t walker;
 #define SPARE ((uint64_t)16 << 20)   /* and while the answer line is printed, as much again: the printer's tables double with the program's */
 static int reading;                       /* a start is running: what it takes from the host or the process is counted in member.taken */
 static uint64_t choosing, choice_ns, native_since, code_turns, gap = 4096; static int shared_code_written;                      /* a speculative compile has its own checkpoint, and cannot be saved after a refusal */
@@ -2187,7 +2187,7 @@ static int part(H s, H *t) {
 static void *ret_fn;   /* the leaf of the cell of frame, born; seed_frame_door is what ice planted */
 static uint64_t top = OWN * 2 - 1 - COOL;            /* what the top of a run sees: every binding, or with 0 the bootstrap's code alone */
 static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n' node, '0' nothing, 'f' fault */
-  Status why; H *a = hand, fault_at = txt("walked.fault"); Frame f; uint32_t i;   /* the cell a fault nothing recovers is handed to, named before a run can fill its region */
+  Status why; H *a = hand; Frame f; uint32_t i;
   const uint64_t text_base = ntext;
   stacked |= answering == 1 && W->outcome == 'f'; ret_door = 0; ret_fn = NULL; seed_frame_door = in_cell(E(FRAME)); W->serve = (uint64_t)(uintptr_t)serve; fb->mki = (uint64_t)(uintptr_t)mki; W->x = x0; W->v = W->reason = 0; W->env = W->cut = W->k = W->hand = 0; W->outcome = 0; W->mode = M_EVAL;
   if (!stacked) { nfr = nlink = nact = 1; nargp = 0; } act_floor = stacked ? nact : 1; ncp = ncoll = foreign = 0; act[0] = (Activation){ E(ACTIVATION), 0, top, 0, 0, 0, 0, 0, 0, 0, {0} }; W->one = 0;
@@ -2856,7 +2856,7 @@ static int execute_image(const char *path, int warm, int keyed, char **starts) {
   if (!reborn()) return port(W->outcome == 'f' ? 2 : 0, W->reason);
   fb->me.started = 1; return port(0, 0);                  /* the image was the start, and it is over: a request is the program's */
 }
-static void fulls(void) { for (int i = 0; i < A_COUNT + S_COUNT; i++) full_at[i] = seen_as(S_FULL, numeric_io ? mki(i) : txt(AREA_NAME[i])); }   /* what a full area faults with, in this region */
+static void fulls(void) { fault_at = txt("walked.fault"); for (int i = 0; i < A_COUNT + S_COUNT; i++) full_at[i] = seen_as(S_FULL, numeric_io ? mki(i) : txt(AREA_NAME[i])); }   /* fault keys belong below the collection floor, including after image restore */
 /* ice/seed.ck beside the executable, built by form/seed.ck, runs before anything is walked: it holds the leaves the walker needs in their cells
  * and, before them, the layout's facts that region/rest.ck is told, held in a cell that an image keeps with its nodes. */
 static char seed_path[PATH_MAX];

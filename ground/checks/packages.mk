@@ -206,6 +206,10 @@ define verify_packages
   test "$$(printf '%s\nd c' "$$work/twice.ck" | ./ck text lens/mint.ck | ./ck text lens/to-words.ck lens/all.ck | grep -o '"[cd]" #[0-9]*' | sort | tr '\n' ' ')" = '"c" #500088685277468 "d" #508741892561258 ' || { echo "two words minted in the other order took other numbers"; exit 1; }; \
   printf '%s\nc d' "$$work/minted.ck" | ./ck text lens/mint.ck | cmp -s - "$$work/minted.ck" || { echo "a name the lexicon has was minted again"; exit 1; }; \
   printf 'lens/words.ck\n' | ./ck text lens/mint.ck | cmp -s - lens/words.ck || { echo "minting nothing changed lens/words.ck"; exit 1; }; \
+  printf '%s' '{mintLocal | mintLocal}' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/local.ck"; \
+  if printf 'lens/words.ck\nmintLocal\000%s\n' "$$work/local.ck" | CK_NO_BOOT=1 CK_IMAGES= ./ck text lens/mint.ck > "$$work/collision"; then echo "a minted word hid a stored local name"; exit 1; fi; \
+  printf '(list "would hide local" "mintLocal" "%s")' "$$work/local.ck" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/refusal.ck"; \
+  grep -q '^fault ' "$$work/collision" && sed 's/^fault //' "$$work/collision" | ./ck text form/from-print.ck | cmp -s - "$$work/refusal.ck" || { echo "the refusal lost the conflicting word or its source"; exit 1; }; \
   $(SETTLED_NUMBERED); \
   test "$$(./ck text lens/hands.ck | awk -F'\t' '$$1 == "json.peek" || $$1 == "root" { printf "%s: %s; ", $$1, $$3 }')" = "root: declared; json.peek: permanent definition; " || { echo "lens/hands.ck did not say how a declared and a legacy row came by its number"; exit 1; }; \
   printf '%s\n%s\n%s\n%s' translation/json.ck -1 -2 '(bind json.peek' | ./ck text lens/replace.ck lens/all.ck > "$$work/json-edited.ck"; \

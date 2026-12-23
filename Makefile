@@ -251,8 +251,13 @@ $(KINDS): ck $(filter-out ./nums/kinds.ck,$(shell $(FIND_NODES) -print))
 # added to 2^48. The source keeps that number across edits and renames.
 # If another word holds the number, mint refuses the collision.
 # It takes away the second row of a word written twice; with no names it only takes those away.
+# Check new spellings against local names before publishing the lexicon.
+# The zero byte separates requested names from the tracked node paths.
 mint: ck
-	@printf 'lens/words.ck\n%s\n' "$(NAMES)" | ./ck text lens/mint.ck > .ck-words || { cat .ck-words; rm -f .ck-words; exit 1; }; mv .ck-words lens/words.ck
+	@set -eu; work=$$(mktemp -d "$$PWD/.ck-mint.XXXXXX"); trap 'rm -rf "$$work"' EXIT; \
+	  printf 'lens/words.ck\n%s\000' "$(NAMES)" > "$$work/input"; git ls-files '*.ck' >> "$$work/input"; \
+	  ./ck text lens/mint.ck < "$$work/input" > "$$work/next" || { sed 's/^fault //' "$$work/next" | ./ck text lens/show-canonical.ck lens/all.ck; exit 1; }; \
+	  mv "$$work/next" lens/words.ck
 
 # The definition closure used to reconstruct the binding environment.
 SETTLED = translation/json.ck nums/slots.ck nums/antt.ck nums/core-terms.ck nums/evidence.ck form/verified-wadd.ck \
