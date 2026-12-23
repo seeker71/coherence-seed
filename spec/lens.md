@@ -126,7 +126,8 @@ changes no id. Where a stored name cannot be read back as it stands, because it 
 would land on another number, showing refuses (`unshown`, with the names of that node) rather than
 show the number: a `$k` in a view is a place, and a local added above it in an edit would move it to
 another one with no sign. The name is changed where it is stored, or the word that hides it is minted
-under another word.
+under another word. Before publishing, `make mint` checks new spellings against the local names
+stored beside tracked nodes. A collision reports the spelling and source file and leaves the lexicon unchanged.
 
 `(lens.name-in! binder language names)` registers another spelling with the same arity.
 `(lens.names-in binder language)` answers that spelling or the home names. Select a view

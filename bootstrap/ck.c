@@ -78,10 +78,8 @@ static void say(const char *a, const char *b) { put(1, a); put(1, b); put(1, "\n
 typedef struct { uint32_t pid; char name[60]; } Seen;
 #define SEEN 1024
 static Seen *seen_slot = &(Seen){ 0, "" }; static const char *seen_name;   /* a row of its own while the table has none */
-static void unseen(void) {
-  uint32_t me = (uint32_t)getpid();
-  __atomic_compare_exchange_n(&seen_slot->pid, &me, 0, 0, __ATOMIC_RELEASE, __ATOMIC_RELAXED);   /* registered once a row is its own */
-}
+static void release_seen(Seen *row, uint32_t pid) { __atomic_compare_exchange_n(&row->pid, &pid, 0, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST); }
+static void unseen(void) { release_seen(seen_slot, (uint32_t)getpid()); }
 static void *everyone(const char *name, size_t n) {   /* a table every process shares by its name, sized by the first that made it */
   int fd = shm_open(name, O_CREAT | O_RDWR, 0600); void *rows = MAP_FAILED;
   if (fd >= 0) { if (ftruncate(fd, (off_t)n)) errno = 0; rows = mmap(NULL, n, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0); close(fd); }
@@ -89,11 +87,12 @@ static void *everyone(const char *name, size_t n) {   /* a table every process s
 }
 static const char *shown_as(const char *asked) {
   uint32_t me = (uint32_t)getpid(), none = 0; Seen *seen_rows = everyone("/ck.seen", SEEN * sizeof(Seen));
-  for (int i = 0; seen_rows && i < SEEN; i++) { uint32_t pid = seen_rows[i].pid;
-    if (!pid || !kill((pid_t)pid, 0) || errno != ESRCH) continue;
-    __atomic_compare_exchange_n(&seen_rows[i].pid, &pid, 0, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST); }
+  for (int i = 0; seen_rows && i < SEEN; i++) { uint32_t pid = __atomic_load_n(&seen_rows[i].pid, __ATOMIC_ACQUIRE);
+    if (pid && kill((pid_t)pid, 0) && errno == ESRCH) release_seen(&seen_rows[i], pid); }
   for (int i = SEEN; seen_rows && i-- > 0; none = 0)   /* a row that still names a region an ended run left is not taken: tools/fb.ck lets those go */
-    if (!seen_rows[i].name[0] && __atomic_compare_exchange_n(&seen_rows[i].pid, &none, me, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST)) { seen_slot = &seen_rows[i]; snprintf(seen_slot->name, sizeof seen_slot->name, "%s", asked ? asked : ""); atexit(unseen); break; }
+    if (!seen_rows[i].name[0] && __atomic_compare_exchange_n(&seen_rows[i].pid, &none, me, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST)) {
+      if (seen_rows[i].name[0]) { release_seen(&seen_rows[i], me); continue; }  /* a publisher finished between the read and claim */
+      seen_slot = &seen_rows[i]; snprintf(seen_slot->name, sizeof seen_slot->name, "%s", asked ? asked : ""); atexit(unseen); break; }
   return asked;
 }
 /* ---- the host: every capability the floor takes from it, one function each ------- */
@@ -471,7 +470,7 @@ static uint64_t *fx, *bykey, passing, passend; enum { FX = 11 };   /* the rows o
 #define NID(h) (ids + (uint64_t)nd[h].ida * IDREC + 4)
 static const char *const AREA_NAME[A_COUNT + S_COUNT] = { FB_AREA_NAMES FB_SUBSTRATE_AREA_NAMES };
 /* Peaks charge touched pages. Growth beyond the allowance faults in the walker or exits before it can handle faults. */
-static sigjmp_buf in_code; static volatile sig_atomic_t walking, ended; static pid_t parent; static int full, parting, answering, finishing, stacked; static uint32_t hidden, act_floor = 1;   /* a fault once printed, what runs after it goes above the stacks it left (stacked), so the region still says where; answering and final accounting share the same bounded spare */ static H full_at[A_COUNT + S_COUNT]; static pthread_t walker;
+static sigjmp_buf in_code; static volatile sig_atomic_t walking, ended; static pid_t parent; static int full, parting, answering, finishing, stacked; static uint32_t hidden, act_floor = 1;   /* a fault once printed, what runs after it goes above the stacks it left (stacked), so the region still says where; answering and final accounting share the same bounded spare */ static H full_at[A_COUNT + S_COUNT], fault_at; static pthread_t walker;
 #define SPARE ((uint64_t)16 << 20)   /* and while the answer line is printed, as much again: the printer's tables double with the program's */
 static int reading;                       /* a start is running: what it takes from the host or the process is counted in member.taken */
 static uint64_t choosing, choice_ns, native_since, code_turns, gap = 4096; static int shared_code_written;                      /* a speculative compile has its own checkpoint, and cannot be saved after a refusal */
@@ -1194,13 +1193,13 @@ static void ended_keys(H to) { int a[] = { A_CELLS, A_BOUND_BY_NODE, A_PRINT_NUM
     if (PAGE_KEY(a[i],dense) > N(a[i])) PAGE_KEY(a[i],dense) = N(a[i]); } machine_takes(was * FB_PAGE, fb->me.charged * FB_PAGE); }
 static void reclaim(ChoicePoint *q) {
   fb->me.low = q->mnode; fb->me.top = nn; fnode = q->node; if (sw > fb->me.low) die("a fail would give back settled nodes");
-  uint64_t rtop = q->mtake, pending = ncoll - q->mcoll, page = FB_PAGE / sizeof(Node);                 /* the rooms a note's cell keeps stand though no node was made since: its leaf may be a lane's */
+  uint64_t rtop = q->mtake, pending = ncoll - q->mcoll, page = FB_PAGE / sizeof(Node), span = fb->me.top - fb->me.low, need = ntext + span * 4 + 64;
   for (uint32_t i = q->mtrail; i < ntrail; i++) if (trail[i].bp == E(NOTE)) { kept_room(trail[i].key, q, &rtop, 0); kept_room(trail[i].old, q, &rtop, 0); }
   if (q->all == 3 && ncoll > q->mcoll && pending > page && coll[ncoll-1].v < q->mnode) pending = page;  /* a range over old nodes gives indices back by the page */
-  if (fb->me.top <= fb->me.low || (q->bp && q->all != 2 && ncp > 1 && (int64_t)fb->me.top + q->mnode < 2 * look + (int64_t)pending)) { N(A_ROOMS) = rtop; fb->me.top = 0; return; }
-  uint64_t need = ntext + (uint64_t)(fb->me.top - fb->me.low) * 4 + 64;
+  int batch = q->all == 3 && ncoll > q->mcoll && ntrail == q->mtrail && span < page && nbytes - q->mbytes < FB_PAGE && nkids - q->mkids < page;
+  if (fb->me.top <= fb->me.low || (q->bp && q->all != 2 && ncp > 1 && (batch || (int64_t)fb->me.top + q->mnode < 2 * look + (int64_t)pending))) { N(A_ROOMS) = rtop; fb->me.top = 0; return; }
   if (need > fb->a[A_TEXT].peak && (need > fb->a[A_TEXT].cap || !fits_growth(area_extent(&fb->a[A_TEXT], fb->a[A_TEXT].peak), area_extent(&fb->a[A_TEXT], need)))) return;
-  uint64_t mark = ntext, k = q->mkids, b = q->mbytes; fw = talloc((size_t)(fb->me.top - fb->me.low) * 4);
+  uint64_t mark = ntext, k = q->mkids, b = q->mbytes; fw = talloc(span * 4);
   if (q->all == 2 || q->all == 3) { root(q->coll); } if (q->all == 3) root(q->i);
   root(W->v); root(W->reason); if (code_gathered != UINT32_MAX) code_holds(1); if (fb->me.forwarding) forwarded(); else effect_handles(1);
   for (uint32_t i = q->mcoll; i < ncoll; i++) root(coll[i].v);
@@ -1231,7 +1230,7 @@ static void reclaim(ChoicePoint *q) {
     if (!fw[h - fb->me.low]) { if (later(A_CELLS, h)) held[h] = 0; if (later(A_FOREIGN_CELLS, h)) fcell[h] = 0; }
     if (!(fb->me.forwarding && fw[h - fb->me.low]) && later(A_BOUND_BY_NODE, h)) { bykey[h] = 0; bound_gen++; } if (later(A_PRINT_NUMBERS, h)) pnum[h] = 0;   /* fb->me.forwarding, a binding stays with its entry */
   }
-  *gives = (Give){ gives->count + 1, fnode, fb->me.low, fb->me.top, gives->crest, gives->returning }; N(A_GIVES) = 1;
+  *gives = (Give){ gives->count + 1, fnode, fb->me.low, fb->me.top, gives->crest, gives->returning, gives->visited + (q->bp ? fb->me.top - fb->me.low : 0) }; N(A_GIVES) = 1;
   nn = fb->me.low; if (shared) ST(ln->n, fb->me.low);     /* a watcher sees that places were given back, and none half moved */
   for (H h = fb->me.low; h < fb->me.top; h++) {         /* each kept node moves down, its parts and cell with it */
     H n = fw[h - fb->me.low]; if (!n) continue;
@@ -1341,7 +1340,7 @@ COLD void commit(void) {
     uint64_t s = hash(x.comp, x.bp, payload_of(to), x.n); if (shared) o = publish(to, s); else if (found(stab, scap, &s, x.comp, x.bp, payload_of(to), x.n, 0)) die("a commit met content already settled"); else { nd[to].settled = 1; stab[s] = to; }
     if (o == to) *c = x.off + x.n; else ln->forwarded++;
     if (o != h) {
-      if (!any) { any = 1; room(A_GIVES, 1); *gives = (Give){ gives->count + 1, 0, fb->me.low, fb->me.top, gives->crest, gives->returning }; N(A_GIVES) = 1; nn = to; ST(ln->n, to); }   /* a watcher sees places given back */
+      if (!any) { any = 1; room(A_GIVES, 1); *gives = (Give){ gives->count + 1, 0, fb->me.low, fb->me.top, gives->crest, gives->returning, gives->visited }; N(A_GIVES) = 1; nn = to; ST(ln->n, to); }   /* a watcher sees places given back */
       fw[h - fb->me.low] = o;
       if (in_cell(h)) { over |= moved(A_CELLS, o); held[o] = held[h]; held[h] = 0;
         if (USED(A_FOREIGN_CELLS, h) && fcell[h]) { over |= moved(A_FOREIGN_CELLS, o); fcell[o] = fcell[h]; fcell[h] = 0; }
@@ -2191,7 +2190,7 @@ static int part(H s, H *t) {
 static void *ret_fn;   /* the leaf of the cell of frame, born; seed_frame_door is what ice planted */
 static uint64_t top = OWN * 2 - 1 - COOL;            /* what the top of a run sees: every binding, or with 0 the bootstrap's code alone */
 static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n' node, '0' nothing, 'f' fault */
-  Status why; H *a = hand, fault_at = txt("walked.fault"); Frame f; uint32_t i;   /* the cell a fault nothing recovers is handed to, named before a run can fill its region */
+  Status why; H *a = hand; Frame f; uint32_t i;
   const uint64_t text_base = ntext;
   stacked |= answering == 1 && W->outcome == 'f'; ret_door = 0; ret_fn = NULL; seed_frame_door = in_cell(E(FRAME)); W->serve = (uint64_t)(uintptr_t)serve; fb->mki = (uint64_t)(uintptr_t)mki; W->x = x0; W->v = W->reason = 0; W->env = W->cut = W->k = W->hand = 0; W->outcome = 0; W->mode = M_EVAL;
   if (!stacked) { nfr = nlink = nact = 1; nargp = 0; } act_floor = stacked ? nact : 1; ncp = ncoll = foreign = 0; act[0] = (Activation){ E(ACTIVATION), 0, top, 0, 0, 0, 0, 0, 0, 0, {0} }; W->one = 0;
@@ -2512,9 +2511,10 @@ static H notice(Status status) { if (!numeric_io) return txt(SAYS(status));
   uint8_t ordinal[8] = { (uint8_t)status, 0, 0, 0, 3, 0, 2, 16 }; Status why;
   return mk(0, ROOT, ordinal, sizeof ordinal, &why);
 }
-static H file_node(const char *path) {      /* a node file: its records */
-  size_t len; Status why; uint8_t *b = load(path, &len);
-  H x = read_nodes(b, len, &why, 0);
+static H file_records(const char *path, int seed, Status *why) {      /* a node file: its records */ size_t len; uint8_t *b = load(path, &len);
+  H x = read_nodes(b, len, why, seed); ntext = (uint64_t)(b - text); return x;  /* decoded nodes own their bytes */
+}
+static H file_node(const char *path) { Status why; H x = file_records(path, 0, &why);
   if (!x) { say("refused ", SAYS(why)); exit(1); }
   read_seen(path, 0, 0, 0, x); return x;                  /* a start file is checked by the node it reads to */
 }
@@ -2646,9 +2646,8 @@ static H told(int n, char **paths) {
  * nothing it held back for later runs; the machine then shows the program's end again. */
 static void show(int fd, const char *word, H v) {
   answering = 1; Status why; if (v && v == full_at[full]) { H p[3] = { KID(v, 0), KID(v, 1), mki((int64_t)AR(full)->n) }; v = mk(1, E(LIST), p, 3, &why); }   /* full: the area and how much it held */
-  char path[PATH_MAX]; size_t len; Machine m = *W; uint64_t later = nafter, was = top; H q[2] = { 0, v ? mk(1, E(QUOTE), &v, 1, &why) : 0 }, t;
-  beside(path, "form/print.ck"); uint8_t *b = load(path, &len);
-  nafter = 0; top = 0; if ((q[0] = read_nodes(b, len, &why, 0))) run(q[0]);
+  char path[PATH_MAX]; Machine m = *W; uint64_t later = nafter, was = top; H q[2] = { 0, v ? mk(1, E(QUOTE), &v, 1, &why) : 0 }, t;
+  beside(path, "form/print.ck"); nafter = 0; top = 0; if ((q[0] = file_records(path, 0, &why))) run(q[0]);
   if (q[0] && q[1] && W->outcome == 'n') { q[0] = W->v; run(mk(1, E(CALL), q, 2, &why)); }
   t = q[0] && q[1] && W->outcome == 'n' && !nd[W->v].comp ? W->v : 0; m.ncode = W->ncode; m.ids = W->ids; *W = m; nafter = later; top = was; answering = 0;
   if (!t) die("form/print.ck beside the executable did not print the answer");
@@ -2676,11 +2675,11 @@ static H rest_call(H v, int w, H *a, uint32_t n) {        /* recipe w of them, c
 static int spent(void) { return W->outcome != 'n' && W->reason == full_at[full]; }   /* a region that is full takes no more */
 /* The run that takes the mark away is the one that trims; what is written after that marks again. A trim that dies waits for the next mark. */
 static void kept_trimmed(void) {
-  char path[PATH_MAX]; size_t len; Status why; struct stat mark; unsigned due = 0; const char *dirs[] = { kept_at, kept_code[0], kept_code[1] };
+  char path[PATH_MAX]; Status why; struct stat mark; unsigned due = 0; const char *dirs[] = { kept_at, kept_code[0], kept_code[1] };
   for (int i = 0; i < 3; i++) if (trim_path(path, dirs[i]) && !lstat(path, &mark) && S_ISDIR(mark.st_mode)) due |= 1u << i;
   if (!due || spent() || !rest_path || snprintf(path, sizeof path, "%sregion/trim.ck", home) >= (int)sizeof path || access(path, R_OK)) return;
   Machine m = *W; hidden = nbind; top = OWN | PM; H seed = facts(), v = rest_load(), h = v ? rest_call(v, 2, &seed, 1) : 0;
-  uint8_t *data = h ? load(path, &len) : NULL; H t = h ? read_nodes(data, len, &why, 0) : 0;
+  H t = h ? file_records(path, 0, &why) : 0;
   if (t) run(t);
   t = t && W->outcome == 'n' && nd[W->v].comp && nd[W->v].n == 1 ? W->v : 0;
   for (int i = 0; t && i < 3; i++) if ((due & (1u << i)) && trim_path(path, dirs[i]) && !rmdir(path)) {
@@ -2839,8 +2838,8 @@ static int64_t ck_freeze(int64_t value, int64_t status, uint8_t *out, int64_t ca
  * request before (a status and what to say, or nothing) and then reads the next, which it answers as a list of the node to run,
  * or answers the number the process leaves with. A request is run here, alone, since a choice open under it refuses the host. */
 static int port(int status, H why) {
-  char path[PATH_MAX]; size_t len; Status w; int64_t rc = 2; beside(path, "ice/port.ck");
-  uint8_t *data = load(path, &len); H code = read_nodes(data, len, &w, 0), r = code ? turn((H[]){ code, why ? mki(status) : E(NO), why ? why : E(NO), E(NO) }, 4) : 0;
+  char path[PATH_MAX]; Status w; int64_t rc = 2; beside(path, "ice/port.ck");
+  H code = file_records(path, 0, &w), r = code ? turn((H[]){ code, why ? mki(status) : E(NO), why ? why : E(NO), E(NO) }, 4) : 0;
   if (!code) die("the port beside the executable, ice/port.ck, is not records");
   while (r && nd[r].comp && nd[r].bp == E(LIST) && !why) {
     run(KID(r, 0)); H v = W->outcome == 'n' ? W->v : W->reason;
@@ -2860,14 +2859,14 @@ static int execute_image(const char *path, int warm, int keyed, char **starts) {
   if (!reborn()) return port(W->outcome == 'f' ? 2 : 0, W->reason);
   fb->me.started = 1; return port(0, 0);                  /* the image was the start, and it is over: a request is the program's */
 }
-static void fulls(void) { for (int i = 0; i < A_COUNT + S_COUNT; i++) full_at[i] = seen_as(S_FULL, numeric_io ? mki(i) : txt(AREA_NAME[i])); }   /* what a full area faults with, in this region */
+static void fulls(void) { fault_at = txt("walked.fault"); for (int i = 0; i < A_COUNT + S_COUNT; i++) full_at[i] = seen_as(S_FULL, numeric_io ? mki(i) : txt(AREA_NAME[i])); }   /* fault keys belong below the collection floor, including after image restore */
 /* ice/seed.ck beside the executable, built by form/seed.ck, runs before anything is walked: it holds the leaves the walker needs in their cells
  * and, before them, the layout's facts that region/rest.ck is told, held in a cell that an image keeps with its nodes. */
 static char seed_path[PATH_MAX];
 static void sow(int seen) {
-  size_t len; Status why; beside(seed_path, "ice/seed.ck");   /* read_seen keeps it */
+  Status why; beside(seed_path, "ice/seed.ck");   /* read_seen keeps it */
   if (!*home || access(seed_path, R_OK)) die("no seed beside the executable, ice/seed.ck");
-  uint8_t *b = load(seed_path, &len); H x = read_nodes(b, len, &why, 1), k = catalogue(REST_TOLD); int64_t v = 0;   /* the seed is what make header wrote from the writers: each node it holds is theirs */
+  H x = file_records(seed_path, 1, &why), k = catalogue(REST_TOLD); int64_t v = 0;   /* the seed is what make header wrote from the writers: each node it holds is theirs */
   if (!x || !nd[x].comp || nd[x].bp != E(LIST) || nd[x].n < 2 || !geti(KID(x, 0), &v) || v != FB_VERSION || !nd[KID(x, 1)].comp) die("the seed beside the executable, ice/seed.ck, is not records of its rows, or was made for another layout");
   int was = reading; reading = seen; read_seen(seed_path, 0, 0, 0, x); reading = was; touch(A_CELLS, k); held[k] = KID(x, 1);
   for (uint32_t i = 2; i < nd[x].n; i++) { H r = KID(x, i);      /* each row: a cell and the leaf it holds */
