@@ -1547,7 +1547,7 @@ static void stay(int made, int suspends) {   /* what a call that stays did, writ
   for (uint32_t j = from; j < nnoted; j += J_WORDS) { uint32_t *e = noted + j;   /* a note an earlier answer wrote stands as it was: the entry is kept for a decline to put back */
     if (e[0] == J_MARK || (e[0] == J_NOTE && j < who->kept)) continue;
     wrote(e[1], W->env, made);
-    /* A fenced replay sees its own notes through the last answer. Backtracking past the replay restores them before the reference walk. */
+    /* A fenced replay sees its own notes; a fail past it puts them back. */
     if (e[0] == J_NOTE && !(quiet() && !who->impl && who->leaf == B(fr[hand_at].i)->fast)) kept(E(NOTE), e[1], e[3]);
     else if (ncp || suspends) { room(A_TRAIL, (uint64_t)ntrail + 1); trail[ntrail++] = (Trail){ E(TRAIL), W->at, e[1], held[e[1]] }; }
     held[e[1]] = e[3];
@@ -1595,7 +1595,7 @@ static Status landed(void *fn, int64_t *arg, H leaf, int own, uint64_t base) {
   pend_list_dropped(fb->me.active); fb->me.active = around; if (around) { fb->me.outer = pend[around + PC_NEWER]; pend[around + PC_NEWER] = 0; }
   fb->me.roots = chain; fb->keep = floor ? (uint32_t)nn : 0;
   int failed = r.k == 7 && r.v == 4 && !W->loose; W->loose |= loose; owned = was_owned;
-  H v = 0; if (fc && ((v = answered(r)) || failed || (r.k == 5 && NOTHING_WHY(r.v) != S_DECLINED) || r.k == 9)) {   /* a call tried keeps its first answer and declines; code that kept a choice for more is handed too */ if ((tried_more = r.k == 9)) memcpy(&v, susp + (suspended - 1) * 8 + offsetof(Suspended, v), sizeof v), unsuspended((suspended - 1) * 8); tried = v ?seen_as(S_NODE, v) : seen_as(S_NOTHING, notice(failed ? S_NO_PATH : NOTHING_WHY(r.v))); r.k = 3; }
+  H v = 0; if (fc && ((v = answered(r)) || failed || (r.k == 5 && NOTHING_WHY(r.v) != S_DECLINED) || r.k == 9)) {   /* a call tried keeps its first answer */ if ((tried_more = r.k == 9)) v = suspended_top()->v, unsuspended((suspended - 1) * 8); journal_cow(); room(A_NOTED, (uint64_t)nnoted + 1); noted[nnoted] = nrtrail > stands.rtrail || nbind + nout > bindings || N(A_ROOMS) > rooms_n ? J_HOLD : J_WORDS; tried = v ? seen_as(S_NODE, v) : seen_as(failed ? S_NO_PATH : S_NOTHING, !failed && NOTHING_WHY(r.v) ? notice(NOTHING_WHY(r.v)) : W->reason ? W->reason : notice(S_NO_PATH)); r.k = 3; }
   if (declined(r) || (r.k == 7 && !failed)) {   /* a note stands, so no walk can redo what follows one: code that noted answers more than once only where it has no recipe */
     if (!(fc && tried)) missed(who->b, who->leaf, arg[7], r);
     unjournal(0); nnoted = 0; restood(&stands); W->reason = prior_reason; codex = had; if (who->impl) passing = redone, passend = N(A_EFFECTS); else N(A_EFFECTS) = effects;   /* the walker makes again what it */
@@ -1609,7 +1609,7 @@ static Status landed(void *fn, int64_t *arg, H leaf, int own, uint64_t base) {
   coding--; making = was_making; owned = was_owned; codex = had;
   if (r.k == 9) {                         /* an answer, and the function suspended: the choice that enters it again */
     if (!suspended) die("code answered that it suspended and kept nothing");
-    memcpy(&W->v, susp + (suspended - 1) * 8 + offsetof(Suspended, v), sizeof W->v); choice(W->at, CHOICE_RESUME, (uint32_t)(suspended - 1), 0, W->env);
+    W->v = suspended_top()->v; choice(W->at, CHOICE_RESUME, (uint32_t)(suspended - 1), 0, W->env);
     return S_OK; }
   if (base && r.k == 10 && r.v == arg[0]) { W->one = base; return S_OK; }   /* (base $0) after stay: the step's effects stand */
   if (r.k == 6) { if (W->mode != M_FAULT) fault(NOTHING_WHY(r.v)); return S_FAULT; }
@@ -1617,7 +1617,7 @@ static Status landed(void *fn, int64_t *arg, H leaf, int own, uint64_t base) {
   else if (r.k == 11 && known(r.v)) { W->v = (H)r.v; W->k = push(F_ASIDE, W->v, 0, who->up, who->cut, W->reason, W->k, ASIDE_UP); }
   else if (r.k == 4 && known(r.v)) { W->v = (H)r.v; if (nd[r.v].comp && in_cell(E(FAST)) && nd[r.v].bp == held[E(FAST)]) W->k = push(F_ASIDE, (H)r.v, 0, 0, W->cut, W->reason, W->k, 1); }   /* code answered a node under the entry the cell of fast holds: the rest of its call, which the walker goes on with from the top, so what waits between two steps has its turn */
   else if (r.k == 5) { W->v = 0; if (NOTHING_WHY(r.v) != S_OK) W->reason = notice(NOTHING_WHY(r.v)); }   /* nothing with its reason */
-  else if (failed) { W->v = 0; return S_NO_PATH; }                        /* it failed: the reason is the walker's, in the machine */
+  else if (failed) { W->v = 0; return S_NO_PATH; }   /* it failed: the reason is in the machine */
   else { nothing_as(S_RANGE); }
   return S_OK;
 }

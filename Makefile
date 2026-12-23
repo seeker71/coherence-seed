@@ -2345,7 +2345,7 @@ store-past-reservation: ck
 
 # profile-clock leaves a fault armed in walked.during. Its answer and the final trim must run outside the program.
 PROFILE_WANT := node (\#85 [\#4])
-STORE_BOUNDED_WANT := node (\#16 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33)
+STORE_BOUNDED_WANT := node (\#16 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33)
 # Optional differential run. The ordinary native gate also checks the NUMS judgments offline.
 ANTT ?= antt
 LEAN ?= lean
@@ -3288,7 +3288,8 @@ flow-walker: ck seed-run
 	    case "$$got" in 'node (#16 ['*) ;; *) echo "query: $$path $$got"; exit 1;; esac; \
 	  done < "$$d/files"; \
 	  CK_NO_BOOT=1 ./ck text nums/git-image.ck < ground/git-image.ck > "$$d/git-image.ck"; \
-	  for suite in ground/git.ck ground/doclens.ck "$$d/git-image.ck"; do \
+	  CK_NO_BOOT=1 ./ck text nums/git-image.ck < ground/git.ck > "$$d/git-memory.ck"; \
+	  for suite in ground/git.ck ground/doclens.ck "$$d/git-image.ck" "$$d/git-memory.ck"; do \
 	    got=$$(CK_NO_BOOT=1 ./ck run "$$suite" 2>&1) || { echo "$$suite: $$got"; exit 1; }; \
 	    [ "$$got" = 'node #33' ] || { echo "$$suite: $$got"; exit 1; }; \
 	  done; \
