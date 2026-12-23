@@ -173,14 +173,30 @@ op.spread	632	57	6	0
 node #33
 ```
 
+### 4. Post-Mortem Ended-Region Forensics (`region/ended.ck`, `ground/ended-regions.ck`)
+
+Even after a process exits or terminates, its shared framebuffer does not vanish blindly: `region/ended.ck` preserves ended runs in a queryable table until explicitly swept or released by their owning shell:
+
+```sh
+./ck run ground/ended-regions.ck
+```
+
+Observed output from this checkout:
+
+```text
+node (#16 [#2 797979797979797979797979797979797979] [#2 6e6e6e797979797979797979797979797979] #33 #33 [#2 6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e] #32 #32)
+```
+
+Decoding the returned ASCII flags: all 18 created ended regions are present oldest-first (`yyyyyyyyyyyyyyyyyy`), sweeping trims the 3 oldest while keeping 15 (`nnnyyyyyyyyyyyyyyy`), a re-run and a target run both stay (`#33 #33`), and once the owning shell releases them all 18 and both retained runs clean up cleanly (`nnnnnnnnnnnnnnnnnn`, `#32 #32`).
+
 ---
 
 ## Relevant Files
 
-- [`spec/framebuffer.md`](../spec/framebuffer.md) — Shared region layout, `/ck.seen`, Glass monitor, late PID publishing, and `metal.healed`
+- [`spec/framebuffer.md`](../spec/framebuffer.md) — Shared region layout, `/ck.seen`, Glass monitor, late PID publishing, `region/ended.ck`, and `metal.healed`
 - [`spec/query.md`](../spec/query.md) and [`spec/reflect.md`](../spec/reflect.md) — Lazy node query language, structural reflection, and code emission
-- [`region/layout.ck`](../region/layout.ck), [`region/glance.ck`](../region/glance.ck), [`region/warm.ck`](../region/warm.ck), [`tools/fb.ck`](../tools/fb.ck) — Node-defined memory layout, Glass TUI, live warmer (0 bare reads), and framebuffer observer
-- [`ground/warms-itself.ck`](../ground/warms-itself.ck) — Runtime self-warming ground program
+- [`region/layout.ck`](../region/layout.ck), [`region/glance.ck`](../region/glance.ck), [`region/warm.ck`](../region/warm.ck), [`region/ended.ck`](../region/ended.ck), [`tools/fb.ck`](../tools/fb.ck) — Node-defined memory layout, Glass TUI, live warmer, post-mortem ended-region forensics, and framebuffer observer
+- [`ground/warms-itself.ck`](../ground/warms-itself.ck) and [`ground/ended-regions.ck`](../ground/ended-regions.ck) — Runtime self-warming and ended-region forensic ground programs
 
 ---
 

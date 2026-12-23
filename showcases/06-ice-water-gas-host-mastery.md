@@ -139,11 +139,27 @@ account: a run whose growth past 64 MiB met a neighbour holding all of the machi
 matvec: chosen by the live account across processes: with the GPU held by another process every call went to the CPU, with its claimant killed every call was given to the GPU ... with a patience of 1 ns every call the device had not finished by its bound was answered by the CPU with the reference bytes
 ```
 
+### 3. Pure-Form Production HTTP/HTTPS + PostgreSQL Wire Protocol Server (`spec/network.md`, `make network`)
+
+Whole-machine mastery extends straight to production TCP sockets, TLS 1.2+ HTTPS, and database wire protocols — written 100% as NUMS component packages in [`network/`](../network/) with zero Express, zero FastAPI, zero nginx, and zero `libpq`:
+
+- **`network/wire.ck`** speaks PostgreSQL's binary wire protocol directly over raw sockets and authenticates via **RFC 7677 SCRAM-SHA-256** (deriving PBKDF2 and HMAC keys using Form's native `id` SHA-256 op and OS `getentropy`), refusing servers that skip or falsify proof.
+- **`network/http.ck`, `network/routing.ck`, `network/workers.ck`** run a multi-process worker pool (`NETWORK_WORKERS=4`) with non-blocking 64-way upstream proxy multiplexing, strict HTTP bounds (`400`/`413`/`414`/`431`/`501`/`503`), and zero-query `204` CORS preflights.
+- **`network/serve.ck`, `network/compile.ck`, `network/page.ck`** serve `/substrate/form` in three live modes (`ast`, `run`, and `nums` — lowering live expressions into component packages and returning Python, TypeScript, C#, Java, and BML from `nums/write.ck`).
+
+```sh
+make network NETWORK_PORT=8010
+./ck run ground/network-form.ck
+```
+
+Observed live check on this checkout (`./ck run ground/network-form.ck`): verified **211 (`0xd3`)** recorded Python-evaluator parity expressions, RFC 7677 SCRAM-SHA-256 client/server proofs, read-only PostgreSQL wire framing, malformed/cut-short HTTP handling, and live `nums` engine parity in one run.
+
 ---
 
 ## Relevant Files
 
-- [`spec/framebuffer.md`](../spec/framebuffer.md) — Shared memory region, `CK_SHARE` substrate, kernel-bell channels, `share.rest`, `share.mend`, and Linux ELF build IDs
+- [`spec/framebuffer.md`](../spec/framebuffer.md) and [`spec/network.md`](../spec/network.md) — Shared memory region, `CK_SHARE` substrate, kernel-bell channels, pure-Form HTTP/HTTPS & PostgreSQL wire server
+- [`network/`](../network/) and [`ground/network-form.ck`](../ground/network-form.ck) — Pure-Form HTTP/TLS/PostgreSQL/SCRAM-SHA-256 service and 211-case parity verification
 - [`nums/pack.ck`](../nums/pack.ck), [`share/all.ck`](../share/all.ck), [`share/channel.ck`](../share/channel.ck), [`share/account.ck`](../share/account.ck) — Ice packing, Water substrates, zero-copy channels, and host resource accounting
 - [`host/cuda.ck`](../host/cuda.ck), [`host/metal.ck`](../host/metal.ck), [`ground/cuda-dispatch.ck`](../ground/cuda-dispatch.ck) — Typed CUDA PTX / Metal queue dispatch and timing comparison
 - [`ground/account-claims.ck`](../ground/account-claims.ck), [`ground/store-bounded.ck`](../ground/store-bounded.ck), [`ground/area-grows.ck`](../ground/area-grows.ck) — Resource account, bounded store, and multi-GB leaf verification

@@ -356,6 +356,10 @@ name), code that declines, faults or fills an area ends as a decline: what it di
 the recipe runs, which meets the fault or the full area itself where the walker would. The
 runtime copies each local leaf into executable memory on its first use.
 
+Before emitting AArch64 code, `emit.words-stand?` checks that each operation still
+refers to the recipe its caller saw. A library that used `lt` or `f32.mul` keeps its
+original binding when a later program redefines that name.
+
 ### Code asks the bootstrap
 
 The machine's `serve`, at the place of the region's head the layout's rows give it, is the address of one function of the
@@ -637,8 +641,9 @@ at the end of a run: `./ck text F` runs F as `./ck run F` does and writes an ans
 leaf as its own bytes. Nothing is written while a program runs, so nothing written needs undoing.
 After the program ends, `ck run` reads `form/print.ck` beside the executable and prints the answer
 in the same region. The root activation sees no program bindings. In that scope the AArch64
-printer enters its compiled recipe directly at table entry zero. In a running program it keeps
-the binding checks. A copy of `ck` takes the printer with it.
+printer enters its compiled recipe directly at table entry zero, and the x86-64 printer enters
+the leaf `x64.floor` wrote. In a running program each keeps the binding checks. A copy of `ck`
+takes the printer with it.
 
 `ground/runs-a-file.ck` reads a program from a file, reads its records into a node and runs it: what
 `ck run` does, written in form. `ground/ab-trial.ck` offers six entries a new recipe each
@@ -801,6 +806,11 @@ answers gathered, an outcome's answer, a node made before the outcomes at its ow
 lane's settled watermark where it stood before them while they ran. Once they close, the watermark
 is past their answer, which keeps its handle through the fails after it, and a note made after a
 hold on a key that the fail moves onto a page of cells not used before still stands.
+
+The store comparison counts nested choices on their own and inside a shared search.
+The standalone run checks the walk against the nodes the choices keep. Under the shared
+fence, the count includes work from the enclosing search. The deeper case must walk
+fewer nodes than there are distinct pairs of levels.
 
 ### What is live
 

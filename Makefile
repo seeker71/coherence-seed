@@ -132,7 +132,8 @@ views: ck
 # Each program answers its records, written by bin.write, and 'ck text' writes them: no print is read back.
 PLACES = printf '(seq (step (read (file "form/nodes.ck"))) (step (read (file "region/layout.ck"))) (bin.write (fb.places)))' | ./ck text lens/to-nodes.ck lens/all.ck | ./ck text /dev/stdin
 # form/print.ck, the printer of the answer line, is made by form/printer.ck: the walked printer and, beside it, the leaf
-# the emitter compiles of the printer for AArch64, run where the layout version is the one it was made for.
+# the emitter compiles of the printer for AArch64 and the leaf x64.floor writes for x86-64, each run where the layout
+# version is the one it was made for.
 PRINTER = printf '(seq (step (read (file "form/nodes.ck"))) (bin.write (step (read (file "form/printer.ck")))))' | ./ck text lens/to-nodes.ck lens/all.ck | ./ck text /dev/stdin
 # ice/port.ck, the numeric port, is made by form/port.ck: the recipe that reads a request and writes a reply, and beside it the
 # leaves the emitter made for the reads, the writes and the call of the bootstrap's reply, for AArch64.
@@ -1355,7 +1356,7 @@ METAL_ROUNDS ?= 2
 # run at once is the run's own choice, made in its region by ground/run.ck: the targets are planned longest first by the
 # seconds they last took (beside each verdict, of the processor and by the clock), at least as many run as that plan needs to
 # end with its longest target, and more while what each took of the processors fits in what stood idle: the run reads the
-# processors' idle ticks each second (host_statistics) and counts what it admitted since as taken. Each choice is a row of
+# processors' idle ticks each second (host_statistics or the CPU rows in /proc/stat) and counts what it admitted since as taken. Each choice is a row of
 # the region with what it was made from, and at the end the run's rows are held against them. Each target's output is printed whole when it ends. Each target
 # runs in a process group of its own. One still running after $(LIMIT) seconds is stopped, its whole group, and counts as failed:
 # a plant that makes code loop ends with its check. When a target ends, whatever is left of its group is listed, stopped and
