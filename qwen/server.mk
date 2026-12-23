@@ -536,16 +536,20 @@ local-work-next-offline: ck
 	    test "$$rc" = 0 || { head -c200 "$$d/$$1.$$2" >&2; return 1; }; \
 	    test "$$(cat "$$d/$$1.$$2")" = "node #$$3" || { echo "$$1 $$2 expected #$$3" >&2; head -c200 "$$d/$$1.$$2" >&2; return 1; }; }; \
 	  exercise() { probe original "$$1" "$$2" && probe witness "$$1" entered; }; \
+	  diagnostic() { cat "$$d/$$1-error" >&2; \
+	    sed 's/^fault //' "$$d/$$1-error" | $(QWEN_CK) lens/show-canonical.ck lens/all.ck >"$$d/$$1-diagnostic" 2>/dev/null || cp "$$d/$$1-error" "$$d/$$1-diagnostic"; }; \
+	  holdout() { phase holdout hidden work-open && exercise fresh 32; }; \
 	  baseline() { phase tests spec work-open && exercise regression 32 && exercise control 33; }; \
 	  prepare() { ask group group; ask pick pick; phase selected selected work-open; ask source source; phase target target work-open || { echo 'Unknown source' >"$$d/replan"; return 1; }; \
 	    source_file=$$(cat "$$d/target"); grep -Fxq "$$source_file" "$$d/files" && cp "$$LOCAL_WORK_TREE/$$source_file" "$$d/original" || return 1; \
 	  phase index names work-open; \
 	    ask locate locate; phase inspect binding work-open && probe witness neutral 33 || { echo 'No matching binding' >"$$d/replan"; return 1; }; ask test test; printf test >"$$d/plan"; \
-	    if ! baseline 2>"$$d/test-error"; then cat "$$d/test-error" >&2; mkdir "$$d/failed-test"; \
+	    if ! baseline 2>"$$d/test-error"; then diagnostic test; mkdir "$$d/failed-test"; \
 	      for f in spec regression.ck control.ck regression.expr control.expr original.regression original.control witness.regression witness.control; do if test -f "$$d/$$f"; then mv "$$d/$$f" "$$d/failed-test/"; fi; done; \
-	      sed 's/^fault //' "$$d/test-error" | $(QWEN_CK) lens/show-canonical.ck lens/all.ck >"$$d/test-diagnostic" 2>/dev/null || cp "$$d/test-error" "$$d/test-diagnostic"; \
 	      ask retest retest || return 1; printf retest >"$$d/plan"; baseline || { echo 'No reproducible test after revision' >"$$d/replan"; return 1; }; fi; \
-	    ask fresh fresh; phase holdout hidden work-open && exercise fresh 32 || { echo 'No fresh regression' >"$$d/replan"; return 1; }; }; \
+	    ask fresh fresh; if ! holdout 2>"$$d/fresh-error"; then diagnostic fresh; mkdir "$$d/failed-fresh"; \
+	      for f in hidden fresh.ck fresh.expr original.fresh witness.fresh; do if test -f "$$d/$$f"; then mv "$$d/$$f" "$$d/failed-fresh/"; fi; done; \
+	      ask refocus fresh; holdout || { echo 'No fresh regression after revision' >"$$d/replan"; return 1; }; fi; }; \
 	  trial() { $(QWEN_CK) model/work-trial.ck 3<"$$d/$$1" 4<"$$d/$$2.ck" 5<"$$d/$$3" >"$$d/$$4" || { cat "$$d/$$4" >&2; return 1; }; cat "$$d/$$4"; echo; }; \
 	  family() { if test "$$LOCAL_WORK_SCOPE" = next; then phase matrix cases work-next || return 1; \
 	    for m in $$(cat "$$d/cases"); do phase "$$m" matrix work-next && trial candidate matrix matrix observed && \

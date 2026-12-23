@@ -323,8 +323,10 @@ fix. Inspect the receipts before relying on a proposal.
 
 Selection covers more than the editor can change. A repair must fit one
 named recipe and pass the effect checks. Changes spanning files or the C
-bootstrap need further work. The worker allows a test revision and an
-edit revision. If the source or binding cannot be located or the probes
+bootstrap need further work. The worker allows one revision each for
+the test pair, the fresh case and the edit. A fresh case that fails gets
+its own diagnostic and a new request. If the source or binding cannot be
+located or the probes
 cannot reproduce the issue, a second attempt omits that item. The first
 directory retains the failure. Memory stops end the job.
 
