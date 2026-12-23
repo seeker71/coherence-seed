@@ -189,6 +189,54 @@ token. Apply it with `edit.apply` and render the resulting root to obtain
 the new buffer. Language editing requires the writer. The standalone Git
 image provides the underlying node edits.
 
+### Choosing an edit with a small local model
+
+With the local `llama-q4` worker installed, try
+
+```
+printf %s 'Change mark to multiply instead of add.' | make -s local-edit
+```
+
+The default package is `ground/search-package.ck`. Set `EDIT_PACKAGE` to
+another registered package path to preview it. The command keeps the
+original package during inference, checks the current root on return and
+prints a Python preview or `unchanged`. It never saves the candidate.
+
+In a recipe, load `nums/view-edit-libs.ck` and retain the menu while the
+model answers. For example, these bindings produce a local router request
+and a function to consume its JSON response.
+
+```
+(seq
+  (step (read (file "nums/view-edit-libs.ck")))
+  (let
+    tree (read (file "ground/search-package.ck"))
+    options (edit.menu tree (list))
+    (tuple
+      (edit.request options "Change mark to multiply instead of add.")
+      {current reply | (edit.answer current options reply)})))
+```
+
+`edit.menu` offers zero to keep the original and two alternatives for
+each addition, subtraction or multiplication. Quoted data stays opaque.
+If labels repeat or the menu would need more than one digit, narrow the
+scope from `(list)` to a class, method or expression path. For other
+changes, supply a list of proposals yourself. For example, with a
+location `ten` for an integer operand in `tree`, use
+
+```
+(tuple
+  (edit.offer "Keep unchanged" (edit.set tree (list) tree))
+  (edit.offer "Use 29" (edit.replace ten 29)))
+```
+
+`edit.prompt` shows only the task and numbered labels. With a raw reply,
+`(edit.pick options "2")` returns the held proposal and
+`(edit.choose current options "2")` applies it in memory. Only one offered
+digit with optional surrounding whitespace is accepted. Use `outcome` to
+inspect malformed replies. Check the revision status, semantic diff and
+behavior before saving. A valid digit can still select the wrong edit.
+
 ## Git in recipes
 
 Load `nums/git-libs.ck` once. This recipe collects the changed methods in a

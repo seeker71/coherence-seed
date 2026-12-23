@@ -343,6 +343,16 @@ LOCAL_COLD ?= 1
 LOCAL_REPLAY_ONLY ?= 0
 export LOCAL_ROUTER_DIR LOCAL_COLD LOCAL_REPLAY_ONLY
 
+# Hold the original package across inference. Only print a checked preview.
+.PHONY: local-edit
+local-edit: export EDIT_PACKAGE ?= ground/search-package.ck
+local-edit: ck
+	@set -eu; umask 077; t=$$(mktemp -d); trap 'rm -rf "$$t"' EXIT; \
+	  printf %s "$$EDIT_PACKAGE" >"$$t/path"; cat <"$$EDIT_PACKAGE" >"$$t/original"; \
+	  $(QWEN_CK) model/edit-preview.ck 3<"$$t/path" 4<"$$t/original" 5</dev/null >"$$t/request" || { cat "$$t/request" >&2; exit 1; }; \
+	  $(MAKE) -s local-ask <"$$t/request" >"$$t/reply"; test -s "$$t/reply"; \
+	  $(QWEN_CK) model/edit-preview.ck 3<"$$t/path" 4<"$$t/original" 5<"$$t/reply" </dev/null; echo
+
 .PHONY: local-route local-ask local-rate local-rate-locked
 local-rate local-fit local-refit: ck
 	@set -eu; umask 077; mkdir -p "$$LOCAL_ROUTER_DIR"; \
