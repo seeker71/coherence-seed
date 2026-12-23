@@ -2345,7 +2345,7 @@ store-past-reservation: ck
 
 # profile-clock leaves a fault armed in walked.during. Its answer and the final trim must run outside the program.
 PROFILE_WANT := node (\#85 [\#4])
-STORE_BOUNDED_WANT := node (\#16 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33)
+STORE_BOUNDED_WANT := node (\#16 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33)
 # Optional differential run. The ordinary native gate also checks the NUMS judgments offline.
 ANTT ?= antt
 LEAN ?= lean
