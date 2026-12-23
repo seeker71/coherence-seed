@@ -299,60 +299,53 @@ timings remain in the prompts and the new timings go into the fresh reports.
 
 ### Choosing a compiler repair
 
-Run `make -s local-work-next` on Apple silicon with local Qwen Q4 and
-Llama Q4 installed. This target denies network access and starts a fresh
-job. It reads open compiler parts, offers the supported quotient patterns
-to Qwen and asks for a gap, operation, numerator shape, constants and
-input. Form validates the test, builds a recipe and checks that it
-reproduces a missing instruction. The walker supplies the expected answer.
+On Apple silicon, run `make -s local-work-next` with local Qwen Q4 and
+Llama Q4 installed. Form lists every open compiler part in `inventory.tsv`.
+The model chooses a group and an item, then a tracked file under `form/`
+or `nums/` and a named binding. It can use a short file name when it
+identifies one file. The menus and source excerpts fit a bounded prompt.
+`make -s local-work-check` checks selection against the live tracker.
 
-Qwen receives the baseline measurements and proposes an additional
-condition for the quotient branch in `base.node`. The condition describes
-an opcode or family, a numerator pattern and a divisor class. Form accepts
-only combinations proven safe for that gap. An invalid test or rejected
-edit gets one revision. Model text never becomes a shell command.
+The model writes a regression and a control in Form. A separate request
+supplies another failing case before the model edits the recipe. Probes
+run with a CPU limit and without network, writes or child processes.
+The two regressions must change from no to yes and the control must stay
+yes. A fault cannot stand in for a failing assertion.
+Each probe runs again against a private copy with the selected recipe
+replaced by a deliberate fault. A neutral expression checks that loading
+the copy alone succeeds. A probe that skips the recipe or reuses the same
+call under a different assertion is rejected. Form replaces one
+unique span supplied by the model, preserves the recipe signature and
+checks the stored nodes by reading them back. The worker also exercises
+the existing quotient checks. A second model reviews the proposed change
+against the tracker text. Review and generated tests can miss a partial
+fix. Inspect the receipts before relying on a proposal.
 
-The worker compiles the candidate, checks the proposed test and a fresh
-case against the walker, and runs the existing division and fault checks.
-A family rule also has to work for the sibling operation. Llama reviews
-the measured result. The job keeps the candidate and all decisions in its
-printed directory. A verified result is ready for inspection. The worker
-does not install it or close the tracker item. Missing operations outside
-this editing vocabulary stay in the tracker.
+Selection covers more than the editor can change. A repair must fit one
+named recipe and pass the effect checks. Changes spanning files or the C
+bootstrap need further work. The worker allows one revision each for
+the test pair, the fresh case and the edit. A fresh case that fails gets
+its own diagnostic and a new request. If the source or binding cannot be
+located or the probes
+cannot reproduce the issue, a second attempt omits that item. The first
+directory retains the failure. Memory stops end the job.
 
-The picker and editor try Qwen for up to 24 seconds of preflight, then try
-Llama if its own memory check passes. Each revision tries Qwen again.
-The compact model selects a numbered test. Form checks its proposed guards
-individually, saves each decision and requires exactly one eligible guard from the
-choices. Its clarification uses a single Y or N. The job waits for a
-stable memory reserve before each call. A memory stop ends the run and
-keeps the receipts.
+Inference runs with networking denied. Each call checks available memory
+before loading a model. Qwen needs twelve quiet samples above 80 GiB of
+free plus inactive memory with at most 5.5 GiB wired. Llama can take the
+call when its own reserve holds. `LOCAL_WORK_COMPACT=1` requests Llama.
+The runtime also watches memory pressure during inference.
 
-The control keeps the operation fixed and changes one operand. The editor
-must identify the differing field before its guard is built. A review
-without a clear verdict triggers one clarification. Rejection stops
-the run. For a receipt-only run, set `LOCAL_WORK_REPLAY=1` and point
-`LOCAL_WORK_RESUME` at the saved directory. This requires byte-identical
-requests and repeats the native compilations.
-
-With replay disabled, `LOCAL_WORK_RESUME` reuses exact completed requests
-and runs the rest locally. `LOCAL_WORK_COMPACT=1` selects Llama for editing
-and clarification as well. This saves wired memory but can produce invalid
-edits. The guard and reference comparisons are the same in both modes.
-A Qwen Q4 launch requires 12 quiet samples with more than 80 GiB of free
-plus inactive memory and at most 5.5 GiB wired. These are launch estimates.
-The runtime memory guard continues to check system pressure during inference.
+`LOCAL_WORK_RESUME` points to a receipt directory. The worker reuses
+replies only for identical requests. Add `LOCAL_WORK_REPLAY=1` to require
+recorded replies throughout and rerun verification without inference.
 
 ### Publishing a checked repair
 
-On Apple silicon, `make -s local-work-next LOCAL_WORK_APPLY=1` uses the
-same picker as a proposal. The worker records each open compiler part
-in `inventory.tsv` and labels parts without an edit capability unavailable.
-Qwen selects from the available entries. Publication requires a family
-rule. Form checks the cross product of its operations and operand shapes
-against the walker and requires the expected machine instruction in each
-case. It removes the covered item or keeps the remaining scope in the
-tracker. The broader group stays open.
+The default run leaves a proposal in the printed directory.
+`make -s local-work-next LOCAL_WORK_APPLY=1` stages a reviewed edit and
+removes just the selected part from a copy of its group. The group stays
+open for any remaining work.
 
 The worker stages the compiler and tracker in a private copy of the tracked
 working files, regenerates the seed and runs `local-work-check`,
