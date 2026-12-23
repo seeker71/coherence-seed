@@ -1361,7 +1361,7 @@ COLD void commit(void) {
 static void opening(void) { uint64_t t; room(A_CHOICE_POINTS, (uint64_t)ncp + 1); if (ncp) return;
   if (shared) do { t = LD(sub->tide); for (uint64_t j = LD(sub->a[S_LANES].n); j-- > 0; ) seen[j] = lsw(j, 0); } while (t != LD(sub->tide)); else seen[0] = sw; }
 static void choice(H x, uint32_t all, uint32_t i, uint32_t coll, uint32_t env) {   /* a choice point made at x, where things stand now */
-  opening(); cp[ncp] = (ChoicePoint){ E(CHOICE_POINT), x, all, x, i, env, W->k, nfr, nlink, nact, nargp, coll, nbind, ntrail, nafter, nrtrail, (uint32_t)nn, (uint32_t)ncoll, nkids, nbytes, N(A_ROOMS), nids }; ncp++; }
+  opening(); cp[ncp] = (ChoicePoint){ E(CHOICE_POINT), x, all, x, i, env, W->k, nfr, nlink, nact, nargp, coll, nbind, ntrail, nafter, nrtrail, (uint32_t)nn, (uint32_t)ncoll, W->hand, {0}, nkids, nbytes, N(A_ROOMS), nids }; ncp++; }
 static void CK_LEAF_ABI remake_request(void) { die("a remake leaf asked the walker while its node tables were moving"); }
 static Ret remade(void *leaf, int64_t *arg) { uint64_t serve = W->serve; W->serve = (uintptr_t)remake_request; Ret r = host.call(leaf, arg); W->serve = serve; return r; }
 /* Remake the start oldest first. Once forwarding begins the member must finish or exit. */
@@ -1477,9 +1477,9 @@ enum { ASK_MKI = 247, ASK_MARKS = 248, ASK_MADE = 249, ASK_SUSPEND = 250, ASK_RE
 typedef struct { uint32_t bind, out, rtrail, trail, rooms; } Stood;
 typedef struct { H bp; H by; H impl; H leaf; H v; uint32_t cp, given, argn, b, up, cut, since, own, words, pend, kept; uint64_t sees; H a[LEAF_ARGS]; int64_t told, pc; Stood began; uint32_t gathered; uint32_t preserve, gap, jcow, jpark_cap; uint32_t *jpark; } Suspended;
 static Suspended *who;   /* Each nested call has its own suspended recipe, values and continuation. */
-static int trying, tried_more; static uint32_t hand_at, hand_floor; static H tried;   /* a call handed to a recipe: its code is tried first, and what it answered kept as an outcome; */
+static int trying, tried_more; static H tried;   /* a call handed to a recipe: its code is tried first, and what it answered kept as an outcome; */
 static int hand_frame(uint32_t j) { return fr[j].t == F_ASIDE && (fr[j].aux == ASIDE_HAND || fr[j].aux == ASIDE_COMPARE); }
-static int quiet(void) { return hand_at && nfr > hand_at && hand_frame(hand_at); }
+static int quiet(void) { return W->hand && nfr > W->hand && hand_frame(W->hand); }
 static uint64_t suspended, resuming;      /* the record code just made, its place plus one; the place of the one being entered again */
 static int journal_keep(int64_t mark, int64_t token) { return mark == 1 && token == 19089; }   /* suspend-kept asks this; a chain that does not keep its journal leaves both zero */
 static Suspended *suspended_top(void) {
@@ -1548,7 +1548,7 @@ static void stay(int made, int suspends) {   /* what a call that stays did, writ
     if (e[0] == J_MARK || (e[0] == J_NOTE && j < who->kept)) continue;
     wrote(e[1], W->env, made);
     /* A fenced replay sees its own notes; a fail past it puts them back. */
-    if (e[0] == J_NOTE && !(quiet() && !who->impl && who->leaf == B(fr[hand_at].i)->fast)) kept(E(NOTE), e[1], e[3]);
+    if (e[0] == J_NOTE && !(quiet() && !who->impl && who->leaf == B(fr[W->hand].i)->fast)) kept(E(NOTE), e[1], e[3]);
     else if (ncp || suspends) { room(A_TRAIL, (uint64_t)ntrail + 1); trail[ntrail++] = (Trail){ E(TRAIL), W->at, e[1], held[e[1]] }; }
     held[e[1]] = e[3];
   }
@@ -1699,8 +1699,7 @@ static int apply(uint32_t b, uint64_t lim, const H *a, uint32_t c, uint32_t from
     if (result == S_OK || result == S_NO_PATH || result == S_FAULT) { B(b)->ran += !quiet(); if (result != S_FAULT) W->mode = result == S_OK ? M_RET : M_FAILED; return 1; }
     Status why; H *p = in_hand((uint64_t)c + 4); p[0] = impl; if (c) memcpy(p + 1, a, sizeof(H) * c);   /* the call is handed to the recipe hands holds, given the entry, */
     H t = tried ? mk(1, E(CLOSED), p, c + 1, &why) : 0;   /* what code answered and the recipe closed over the values: the recipe is entered below as the binding's own */
-    if (t) { B(b)->ran++; hand_at = W->k = push(F_ASIDE, t, b, from, W->cut, W->reason, W->k, ASIDE_COMPARE);
-      if (!hand_floor || hand_at < hand_floor) hand_floor = hand_at;
+    if (t) { B(b)->ran++; W->hand = W->k = push(F_ASIDE, t, b, from, W->cut, W->reason, W->k, ASIDE_COMPARE);
       p[0] = B(b)->entry; p[1] = tried; p[2] = t; p[3] = tried_more ? B(b)->fast : E(NO); a = p; c = 4; impl = KID(h, 0); }
     else { B(b)->fell += !quiet(); if (result == S_DECLINED || (result == S_NO_NATIVE && local_code(B(b)->fast))) cool = COOL; }   /* declined: the walker runs it */
   }
@@ -2190,7 +2189,7 @@ static uint64_t top = OWN * 2 - 1 - COOL;            /* what the top of a run se
 static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n' node, '0' nothing, 'f' fault */
   Status why; H *a = hand, fault_at = txt("walked.fault"); Frame f; uint32_t i;   /* the cell a fault nothing recovers is handed to, named before a run can fill its region */
   const uint64_t text_base = ntext;
-  stacked |= answering == 1 && W->outcome == 'f'; ret_door = 0; ret_fn = NULL; seed_frame_door = in_cell(E(FRAME)); W->serve = (uint64_t)(uintptr_t)serve; fb->mki = (uint64_t)(uintptr_t)mki; W->x = x0; W->v = W->reason = 0; W->env = W->cut = W->k = 0; W->outcome = 0; W->mode = M_EVAL;
+  stacked |= answering == 1 && W->outcome == 'f'; ret_door = 0; ret_fn = NULL; seed_frame_door = in_cell(E(FRAME)); W->serve = (uint64_t)(uintptr_t)serve; fb->mki = (uint64_t)(uintptr_t)mki; W->x = x0; W->v = W->reason = 0; W->env = W->cut = W->k = W->hand = 0; W->outcome = 0; W->mode = M_EVAL;
   if (!stacked) { nfr = nlink = nact = 1; nargp = 0; } act_floor = stacked ? nact : 1; ncp = ncoll = foreign = 0; act[0] = (Activation){ E(ACTIVATION), 0, top, 0, 0, 0, 0, 0, 0, 0, {0} }; W->one = 0;
   switch (sigsetjmp(in_code, 1)) {        /* the walker goes on from here after what cannot go on where it happened: */
   case 1: code_dropped(); W->in_native = 0; coding = making = 0; ntk = left; unjournal(0); nnoted = 0; fb->me.taken += reading; fault(S_CRASH); break;              /* the processor faulted inside code a program gave */
@@ -2349,7 +2348,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
       else if (W->v) { room(A_GATHERED, (uint64_t)ncoll + 1); coll[ncoll] = (Gathered){ E(GATHERED), W->at, f.aux, W->v }; ncoll++; }
       W->mode = M_FAILED; break;
     case F_ASIDE: { if (f.aux == ASIDE_UP && foreign_node(f.node)) stray(f.env);  /* resume the expression in the caller's scope */
-      if (f.aux == ASIDE_DURING) { during = 0; } else if (f.aux == ASIDE_HAND || f.aux == ASIDE_COMPARE) { if (f.aux == ASIDE_COMPARE && W->v) W->reason = f.vals; hand_at = 0; W->env = f.env; break; }   /* A successful comparison preserves the caller's pending reason. */
+      if (f.aux == ASIDE_DURING) { during = 0; } else if (f.aux == ASIDE_HAND || f.aux == ASIDE_COMPARE) { if (f.aux == ASIDE_COMPARE && W->v) W->reason = f.vals; W->hand = 0; W->env = f.env; break; }   /* A successful comparison preserves the caller's pending reason. */
       if (f.aux == ASIDE_PASS) { if (cp[f.i].i) { cp[f.i].i--; W->mode = M_FAILED; } break; }
       if (f.aux == 2) { W->v = f.node; break; }            /* or ends with the answer it had */
       if (f.aux == 3) { H c[2] = { f.node, mk(1, E(QUOTE), &W->v, 1, &why) }; W->x = mk(1, E(CALL), c, 2, &why);   /* the outcome, */
@@ -2446,9 +2445,6 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     int64_t arg[8] = { ncp - 1, 0, 0, 0, 0, 0, (int64_t)(intptr_t)fb, 1 };   /* the leaf the seed holds in the cell of choice-point puts back */
     if (!fn || (r = host.call(fn, arg)).k || r.v != (int64_t)ncp - 1 || nfr != q->mfr || nbind != q->mbind || nrtrail != q->mroom || ntrail < q->mtrail)   /* what lies below */
       die("the cell of choice-point holds no restore for this processor, or it did not restore the choice");   /* the nodes, or the process ends */
-    if (hand_floor) {  /* Backtracking into a comparison resumes the reference walk, even after an earlier answer returned. */
-      if (nfr <= hand_floor) hand_floor = hand_at = 0; else { uint32_t j = W->k;
-        while (j >= hand_floor && !hand_frame(j)) j = (fr[j].t == F_ALL || fr[j].t == F_OUTCOME) ? fr[j].vals : fr[j].k; hand_at = j >= hand_floor ? j : 0; } }
     reclaim(q);   /* the leaf left one entry a noted key, the last; with nothing made it gives back the rooms only, else each kept note stands in its cell, moved with it */
     if (q->all == CHOICE_RESUME) { uint64_t at = (uint64_t)q->i * 8; ncp--; again_in(at); break; }
     if (q->all == CHOICE_PASS) { ncp--; break; }  /* what a walked run had left of the answers to pass goes with it */
@@ -2485,7 +2481,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     if (!j && !quiet() && in_cell(fault_at) > E(NO)) {   /* a fault nothing recovers is handed to the node the cell of walked.fault holds (not nothing, not no), at the call it met: the frames of that call and those it made are given back down to the */
       for (j = W->k; j && fr[j].env >= W->env; j = fr[j].t == F_ALL ? fr[j].vals : fr[j].k) a = fr[j].env;   /* frame its answer goes to, with the */
       while (ncp && cp[ncp-1].mfr > j) ncp--; nfr = j + 1;   /* choices the call opened; the frame holds the faulted node, the call's activation and the reason, */
-      hand_at = W->k = push(F_ASIDE, W->x, a, fr[j].env, W->cut, W->reason, j, ASIDE_HAND); W->x = held[fault_at]; W->env = 0; W->cut = ncp; W->mode = M_EVAL; break; }   /* and what that node answers is the call's */
+      W->hand = W->k = push(F_ASIDE, W->x, a, fr[j].env, W->cut, W->reason, j, ASIDE_HAND); W->x = held[fault_at]; W->env = 0; W->cut = ncp; W->mode = M_EVAL; break; }   /* and what that node answers is the call's */
     if (!j) { W->v = 0; W->outcome = 'f'; W->mode = M_DONE; return; }
     Frame f = fr[j];
     if (f.t == F_OUTCOME) { if (ncp <= f.aux) die("an outcome's choice was closed under it");
