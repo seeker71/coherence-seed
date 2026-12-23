@@ -1150,8 +1150,8 @@ static uint32_t code_gathered = UINT32_MAX; static uint64_t walked_too;   /* wha
 static void path_left(uint32_t, int, int); static void journal_holds(int);
 static void journal_scan(uint32_t *b, uint32_t n, int marking) {
   for (uint32_t *e = b; e + J_WORDS <= b + n; e += J_WORDS) if (e[0] != J_MARK) {
-    if (marking) { root(e[1]); root(e[2]); root(e[3]); }
-    else { held[fwd(e[1])] = fwd(e[3]); e[1] = fwd(e[1]); e[2] = fwd(e[2]); e[3] = fwd(e[3]); if (e[4] > nn) e[4] = (uint32_t)nn; } }
+    if (marking & 1) { root(e[1]); root(e[2]); root(e[3]); }
+    else { if (!marking) held[fwd(e[1])] = fwd(e[3]); e[1] = fwd(e[1]); e[2] = fwd(e[2]); e[3] = fwd(e[3]); if (e[4] > nn) e[4] = (uint32_t)nn; } }
 }
 static void code_holds(int marking) {
   if (marking) walked_too = ntk - code_gathered; for (uint32_t i = code_gathered; i < ntk; i++) if (marking) root(tk[i]); else tk[i] = fwd(tk[i]);
@@ -1491,7 +1491,7 @@ static Suspended *suspended_top(void) {
   uint64_t at; if (!N(A_SUSPENDED)) return 0; memcpy(&at, susp + N(A_SUSPENDED) - 8, 8); return (Suspended *)(susp + at); }
 static void journal_holds(int marking) {
   for (uint64_t at = 0; at < N(A_SUSPENDED); ) { Suspended *s = (Suspended *)(susp + at); uint64_t head = (sizeof *s + 7) & ~7ull, n = head + 8ull * s->words + 8;
-    if (s->jcow) journal_scan(s->jpark, s->kept, marking); at += n; } }
+    if (s->jcow) journal_scan(s->jpark, s->kept, marking ? 1 : 2);   /* a parked journal's notes stand on the trail: a cell may have been written since */ at += n; } }
 /* The bytes of a kept journal stay in the noted area across a suspend. The first note of the caller, or of a call it makes, copies them aside once and may reuse the area. Resuming puts that copy back, as the stack copy did on every answer. */
 static void journal_cow(void) {
   Suspended *s = suspended_top(); if (!s || !s->gap || s->jcow || !s->kept) return;

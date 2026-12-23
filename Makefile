@@ -2671,8 +2671,15 @@ define native_cpus
           fail "a start over one shared cache was not chosen and kept in 8 calls"; }; \
         steps=; asked=; chosen; chosen "$$d/lib.ck"; lens "$$d/lib.ck"; \
         set -- $$asked $$(printf 'region("%s") saved("walked-share") .2\n' $$r | CK_NO_BOOT=1 CK_IMAGES= ./ck text nums/ask.ck); asked="$$*"; \
-        [ "$$1" = 0 ] && [ "$$5" -gt 0 ] || fail "the second start over one shared cache chose again or walked what the first compiled, uses by code last"; echo "drop $$r" | $(FB) > /dev/null; \
-        echo "shared cache on $$cpu, by an executable no compiler is kept for: a start chose in$${steps% *} steps, a second start over the same cache chose in $${steps##* } steps what the first had compiled, read back, and kept it, and its next call answered $$5 uses by code, choosing nothing, as the walker answers; no binding was given code no writer vouched for";; \
+        [ "$$1" = 0 ] && [ "$$5" -gt 0 ] || fail "the second start over one shared cache chose again or walked what the first compiled, uses by code last"; \
+        words() { ./ck text lens/to-nodes.ck lens/all.ck > "$$d/$$1.ck"; }; by() { echo "(bind ground.x64-digits {n acc | (if (n < 1) acc (call (self) (n - 1) (acc + (n % $$1))))})"; }; \
+        printf '%s' "(layer $$(by 7))" | words sevens; printf '%s' '(tuple (ground.x64-digits 3 0) (ground.x64-digits 9 0) (ground.x64-digits 400000 0))' | words digits; \
+        printf '%s' "(layer (seq (note \"walked.compiler-repays\" 1000) (step (read (file \"form/nodes.ck\"))) (step (read (file \"region/layout.ck\"))) (step (read (file \"form/baseline.aarch64.ck\"))) (step (read (file \"form/base.aarch64.ck\"))) $$(by 5) (note form.kept-tag 0) (note form.kept-made (base.leaf (tuple ground.x64-digits))) (note form.kept (tuple ground.x64-digits)) (note form.kept-roots (tuple ground.x64-digits)) (note form.kept-names (tuple)) (note form.kept-stand (tuple))))" | words older; \
+        digits() { ./ck run "$$d/digits.ck" "$$d/older.ck" "$$d/sevens.ck"; }; want=$$(CK_NO_BOOT=1 CK_IMAGES= digits); mkdir "$$d/pairs"; picked=0; \
+        for n in 1 2 3 4; do got=$$(CK_FB=$$r CK_IMAGES="$$d/pairs" digits); asked=$$(printf 'region("%s") member {.choosing,.chosen,.unchosen,.unvouched}\n' $$r | CK_NO_BOOT=1 CK_IMAGES= ./ck text nums/ask.ck); \
+          [ "$$got" = "$$want" ] || fail "a start gave a name code compiled for what it meant before: $$got, not $$want"; picked=$$((picked + $$(echo "$$asked" | cut -f 2))); done; \
+        [ "$$picked" -gt 0 ] || fail "no start chose beside code compiled for an older meaning"; echo "drop $$r" | $(FB) > /dev/null; \
+        echo "shared cache on $$cpu, by an executable no compiler is kept for: a start chose in$${steps% *} steps, a second start over the same cache chose in $${steps##* } steps what the first had compiled, read back, and kept it, and its next call answered $$5 uses by code, choosing nothing, as the walker answers; no binding was given code no writer vouched for; four starts of a program that had compiled a name before it bound it anew answered as the walker, one of them choosing";; \
       x86_64|amd64) s="$$d/shared"; r=/ck.cache.$$$$; mkdir -m 700 "$$s"; CK_NO_BOOT=1 CK_IMAGES= ./ck text lens/to-words.ck lens/all.ck < floor/records.ck > "$$d/records.w"; \
         want=$$(CK_NO_BOOT=1 CK_IMAGES= ./ck text lens/to-nodes.ck lens/all.ck < "$$d/records.w" | shasum -a 256); asked=; \
         fail() { echo "drop $$r" | $(FB) > /dev/null; echo "native: $$cpu $$1 (choosing, chosen, unchosen: $$asked)"; exit 1; }; \
