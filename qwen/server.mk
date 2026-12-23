@@ -345,17 +345,18 @@ LOCAL_COLD ?= 1
 LOCAL_REPLAY_ONLY ?= 0
 export LOCAL_ROUTER_DIR LOCAL_COLD LOCAL_REPLAY_ONLY
 
-# NUMS holds the offers across inference. Only an explicitly verified save publishes a package.
-.PHONY: local-edit local-tool
-local-edit local-tool: export EDIT_PACKAGE ?= ground/search-package.ck
+# NUMS retains the original while the model authors an expression or chooses a held offer.
+.PHONY: local-edit local-inputs local-tool
+local-edit local-inputs local-tool: export EDIT_PACKAGE ?= ground/search-package.ck
 local-edit local-tool: export TOOL_FILE ?= README.md
 local-edit local-tool: export TOOL_GROUP ?= file
-export EDIT_SAVE EDIT_PLAN EDIT_VERIFY TOOL_ARG
-local-edit local-tool: ck nums/kinds.ck
+export EDIT_SAVE EDIT_PLAN EDIT_VERIFY EDIT_CLASS EDIT_TARGET EDIT_SCOPE EDIT_TESTS TOOL_ARG
+local-edit local-inputs local-tool: ck nums/kinds.ck
 	@set -eu; umask 077; mode=preview; path="$$EDIT_PACKAGE"; lock=; \
 	  if test "$@" = local-tool; then mode=tool; path="$$TOOL_FILE"; \
+	  elif test "$@" = local-inputs; then mode=inputs; test -n "$${EDIT_TARGET:-}" || { echo "Specify EDIT_TARGET" >&2; exit 1; }; \
 	  elif test "$${EDIT_SAVE:-0}" = 1; then mode=save; \
-	    test -n "$${EDIT_VERIFY:-}" || { echo "Saving needs an EDIT_VERIFY recipe" >&2; exit 1; }; \
+	    test -n "$${EDIT_VERIFY:-}$${EDIT_TESTS:-}" || { echo "Saving needs EDIT_TESTS or EDIT_VERIFY" >&2; exit 1; }; \
 	    test -f "$$path" && test ! -L "$$path" || { echo "Expected a regular package" >&2; exit 1; }; fi; \
 	  case "$path" in -*) path="./$path";; esac; \
 	  if test "$$mode" = save; then t=$$(mktemp -d "$$(dirname "$$path")/.ck-edit.XXXXXXXX"); else t=$$(mktemp -d); fi; \
@@ -363,8 +364,16 @@ local-edit local-tool: ck nums/kinds.ck
 	  printf %s "$$t" >"$$t/root"; printf %s "$$path" >"$$t/path"; printf %s "$$mode" >"$$t/mode"; \
 	  if test "$$mode" = tool; then printf %s "$$TOOL_GROUP" >"$$t/group"; printf %s "$${TOOL_ARG:-}" >"$$t/arg"; \
 	  else cat <"$$path" >"$$t/original"; cat <"$${EDIT_PLAN:-/dev/null}" >"$$t/plan"; \
-	    if test "$$mode" = save; then cat <"$$EDIT_VERIFY" >"$$t/verify"; cp -p "$$path" "$$t/candidate.tmp"; fi; fi; \
-	  phase() { printf %s "$$1" >"$$t/phase"; $(QWEN_CK) model/edit-preview.ck 3<"$$t/root"; }; \
+	    if test -n "$${EDIT_TARGET:-}"; then \
+	      test -z "$${EDIT_PLAN:-}" || { echo "Choose EDIT_TARGET or EDIT_PLAN" >&2; exit 1; }; \
+	    elif test -n "$${EDIT_CLASS:-}$${EDIT_TESTS:-}$${EDIT_SCOPE:-}"; then echo "Specify EDIT_TARGET" >&2; exit 1; fi; \
+	    printf %s "$${EDIT_TARGET:-}" >"$$t/target"; printf %s "$${EDIT_CLASS:-}" >"$$t/class"; \
+	    printf %s "$${EDIT_SCOPE:-body}" >"$$t/scope"; printf %s "$${EDIT_TESTS:-}" >"$$t/tests"; \
+	    if test "$$mode" = save; then cat <"$${EDIT_VERIFY:-/dev/null}" >"$$t/verify"; \
+	      test -z "$${EDIT_VERIFY:-}" || test -s "$$t/verify" || { echo "Empty verifier" >&2; exit 1; }; \
+	      cp -p "$$path" "$$t/candidate.tmp"; fi; fi; \
+	  phase() { printf %s "$$1" >"$$t/phase"; $(QWEN_CK) model/edit-preview.ck 3<"$$t/root" || return 1; test ! -f "$$t/rejected"; }; \
+	  if test "$$mode" = inputs; then phase inputs; echo; exit; fi; \
 	  phase ask >"$$t/request" || { cat "$$t/request" >&2; exit 1; }; \
 	  $(MAKE) -s local-ask <"$$t/request" >"$$t/reply"; test -s "$$t/reply"; \
 	  phase answer </dev/null >"$$t/result" || { cat "$$t/result" >&2; exit 1; }; \
