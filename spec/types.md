@@ -27,7 +27,9 @@ A query over the classes is a package of its own:
 ((b.instance b.package r.search)
   (r.type stall.large
     (write.named (list "from") (list)
-      (r.function (b.function table.select table.term) (list)
+      (r.function
+        (b.function (b.instance table.select (list shop.order)) table.amount)
+        (list)
         (r.block
           (r.return
             (r.call table.where

@@ -96,12 +96,14 @@ its answer. In the C# view of `network/queries.ck` it reads:
 TableOf(GRAPH_NODE, "graph_nodes", [Column("id", GraphNode.Id, TEXT_KIND), ..,
     Column("updated_at", GraphNode.Updated, TIME_KIND), ..]);
 
-RowsOf(GraphNodes()).Where(Equals(GraphNode.Type, Asks("type")))
+RowsOf(GraphNodes()).Where(GraphNode.Type == Asks("type"))
     .OrderBy(Descending(GraphNode.Updated)).Limit(50)
 ```
 
 - **Fields**: `GraphNode.Type` is a value of its own in the nodes, a `b.member-ref`. A member the class lacks is
   refused, both by the query and by the view.
+- **Classes**: a query carries the class of its rows, `Select<GraphNode>`, and its rows are a `List<GraphNode>`. A condition over
+  another class and a value of another kind are refused before the query runs ([`queries.md`](queries.md), "What a query knows").
 - **Null**: a member that may be null is declared so, `string?` in C# and BML, `str | None` in Python, and its column
   is `Nullable`. A class and a column that say different things about it are refused.
 - **Order**: a text is ordered by its octets, unless `as-database-orders` leaves it to the database. The routes that

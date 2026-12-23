@@ -37,6 +37,31 @@ package loaded in a later layer than its caller does not find its own functions.
 The classes and tables of a query need not be written by hand: `make types` makes them from a database
 ([`types.md`](types.md)).
 
+## What a query knows
+
+The class of the rows goes with a query from its table to its answer:
+
+| Kind | What it is |
+| --- | --- |
+| `Table<T>` | the table whose rows are of the class `T` |
+| `Select<T>` | a query that gives rows of `T`. `where`, `order-by`, `limit` and `offset` keep the `T`; `extended`, `gathered`, `drawn`, `paired` and `unfolded` name the class they give |
+| `Question<T>`, `Prepared<T>` | a query with its name, and the same made ready for one database |
+| `Field<T, V>` | a member of `T` whose kind is `V`: `(b.member-ref garden.plant garden.bed)` in the nodes, `Plant.bed` in a view |
+| `Expression<T, V>` | something worked out for a row of `T`, of the kind `V`. A condition has the kind `Bool` |
+
+`rows` gives a `List<T>`. In the nodes a kind is written `(b.instance table.select (list garden.plant))`; a call need not say its
+kinds, they follow from what it is given.
+
+In BML and C# a condition reads as in the language itself, `Plant.bed == "south" && Plant.seeds > 3`. In Python it has `&`, `|` and `~`,
+since `and` cannot be given a meaning there, and in Java and TypeScript it is a call, `and(equals(..), above(..))`. The signs are rows of each language, `write.operated`. The reader gives the
+same nodes back from all five. A comparison between two parameters stays a call everywhere: with the sign it would read as a plain comparison.
+
+What does not fit is refused twice. The kind solver names it without running anything ([`kinds.md`](kinds.md), "Conflicts"), and the
+function that is called refuses it when the query is made: `Plant.bed == 7`, a condition over another class, an order by a member of
+another class, a column whose kind is not its member's.
+
+`data/table.ck` holds these kinds, and `data/plan.ck` the plain tree under them that the databases read.
+
 ## How a query is walked
 
 `data/answers.ck` holds the walk, once, for lists and for SQLite. A store gives a table as `answer.reading`: its
@@ -87,7 +112,8 @@ view, a virtual table, a virtual column and a space other than `main`.
 `ground/query-package.ck` holds 54 queries over made-up tables, with ties, missing values, capitals, `É`, patterns, an empty
 table and JSON. `ground/queries.ck` asks them of lists, of a file sqlite3 made and of a file written here, and compares
 the rows with those PostgreSQL 14 gave. It also compares pages read with and without an index, asks a question that was made
-ready before the index was there, and sees each refusal above, a wrong value found, and the file unchanged.
+ready before the index was there, and sees each refusal above, a wrong value found, and the file unchanged. `ground/kind-projections.ck` has seven wrong queries, each
+named by the solver, and a right one it leaves alone. `ground/proof-lenses.ck` writes six conditions in the five languages and reads them back to the same nodes.
 
 PostgreSQL is not asked by any target. By hand, in a session on macOS, these were the same row for row:
 

@@ -3398,7 +3398,8 @@ lens, reads them back, and holds for each lens and package the count of function
 the one they were written from, and each other function with what came back: `unread`, `folded` (more than
 one node) or `differs`. A row planted in Python's rows that writes `shift-left-logical` as `shl(` is refused:
 `shift-left` then reads to two nodes; and a contract planted to say a text where the nodes say an int is
-refused in AnTT and in Rattle. What is still not read back, a loop among it, is in `proof-lenses`
+refused in AnTT and in Rattle. Six conditions over the members of a class are written in BML, C#, Python, Java and
+TypeScript with the signs their rows give (`write.operated`), and each reads back to its nodes. What is still not read back, a loop among it, is in `proof-lenses`
 (`floor/records.ck`), with checking the files with `antt check` and Rattle's bootstrap.
 
 ### Kept compiler identity

@@ -103,7 +103,10 @@ nodes prove:
 - `local F j declared found`: a local declared one kind is bound to another;
 - `used F i declared found`: a parameter declared `declared` is read as a part of `found`;
 - `call F callee i declared found`: the call passes a part of kind `found` where `callee` declares `declared`;
-- `make F B i declared found`: `r.make` builds `B` with a part of kind `found` where `B` declares `declared`.
+- `make F B i declared found`: `r.make` builds `B` with a part of kind `found` where `B` declares `declared`;
+- `kinds F callee i declared found`: a call of a function or method with kinds of its own passes a part of kind `found` where
+  `declared` is wanted once the kinds of the call are filled in. The compiler's own check, `nums.judged-function`, tells it
+  (`kinds.misfits-of`), so a condition over another class than the query's is named here.
 
 Two kinds conflict when they are of different classes (number, text, yes or no, entry, list, node) or two declared
 objects that do not fit; a `node` where a declared object is meant is unproven, not a conflict, and a declared
