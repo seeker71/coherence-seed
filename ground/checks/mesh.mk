@@ -257,7 +257,7 @@ endef
 
 # The public mesh is an application package. Exercise its generated views beside the compiler packages.
 define verify_mesh_views
-@set -eu; $(SAID) work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; \
+@set -eu; $(SAID) work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; export DENO_DIR="$$work/deno"; \
   for package in routing evidence-types; do for target in python java csharp typescript bml; do \
     case "$$target" in python) ext=py;; typescript) ext=ts;; csharp) ext=cs;; *) ext=$$target;; esac; \
     printf 'mesh/%s.ck\nnums/lang-%s.ck\n' "$$package" "$$target" | ./ck text nums/write-text.ck > "$$work/$$package.$$ext"; test -s "$$work/$$package.$$ext"; \
