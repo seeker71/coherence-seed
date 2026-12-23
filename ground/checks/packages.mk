@@ -548,10 +548,11 @@ define verify_packages
     pooled gomutate noteundone 's/notes\[structure(key)\] = cell{value, written}/Hold(key, value)/'; \
     pooled gomutate heldolder 's/held\.order > noted\.order/held.order < noted.order/'; \
     pooled gomutate rewindrooms 's/^    roomsEnd = to\.rooms$$/    _ = to.rooms/'; \
+    pooled gomutate rewindheld 's/^    rooms = to\.held$$/    _ = to.held/'; \
     pooled gomutate rewindbinds 's/^    engine\.state = to\.bindings$$/    _ = to.bindings/'; \
     pooled gomutate stepstate 's/Run(Start(program, operations, begun))/Run(Start(program, operations, Begin([]any{}, []any{})))/' evaluator/a.go; \
     pooled gomutate stepnostate 's/return engine.run(engine.state, program)/return engine.run(nil, program)/'; \
-    pooled gomutate layermarks 's/marks\[place\] = &Mark{engine.seal(one.bindings, before), one.rooms, one.cells}/marks[place] = one/'; \
+    pooled gomutate layermarks 's/marks\[place\] = &Mark{engine.seal(one.bindings, before), one.rooms, one.held, one.cells}/marks[place] = one/'; \
     pooled gomutate answersrewind 's/^                rewind(states.marks\[place\])$$/                _ = place/'; \
     pooled gomutate firststate '/^func First(/,/^}/ s/enter(given, 0)/enter(given, len(given)-1)/'; \
     pooled gomutate firstorstate '/^func FirstOr\[/,/^}/ s/enter(given, 0)/enter(given, len(given)-1)/'; \
