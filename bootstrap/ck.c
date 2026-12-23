@@ -78,10 +78,8 @@ static void say(const char *a, const char *b) { put(1, a); put(1, b); put(1, "\n
 typedef struct { uint32_t pid; char name[60]; } Seen;
 #define SEEN 1024
 static Seen *seen_slot = &(Seen){ 0, "" }; static const char *seen_name;   /* a row of its own while the table has none */
-static void unseen(void) {
-  uint32_t me = (uint32_t)getpid();
-  __atomic_compare_exchange_n(&seen_slot->pid, &me, 0, 0, __ATOMIC_RELEASE, __ATOMIC_RELAXED);   /* registered once a row is its own */
-}
+static void release_seen(Seen *row, uint32_t pid) { __atomic_compare_exchange_n(&row->pid, &pid, 0, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST); }
+static void unseen(void) { release_seen(seen_slot, (uint32_t)getpid()); }
 static void *everyone(const char *name, size_t n) {   /* a table every process shares by its name, sized by the first that made it */
   int fd = shm_open(name, O_CREAT | O_RDWR, 0600); void *rows = MAP_FAILED;
   if (fd >= 0) { if (ftruncate(fd, (off_t)n)) errno = 0; rows = mmap(NULL, n, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0); close(fd); }
@@ -89,11 +87,12 @@ static void *everyone(const char *name, size_t n) {   /* a table every process s
 }
 static const char *shown_as(const char *asked) {
   uint32_t me = (uint32_t)getpid(), none = 0; Seen *seen_rows = everyone("/ck.seen", SEEN * sizeof(Seen));
-  for (int i = 0; seen_rows && i < SEEN; i++) { uint32_t pid = seen_rows[i].pid;
-    if (!pid || !kill((pid_t)pid, 0) || errno != ESRCH) continue;
-    __atomic_compare_exchange_n(&seen_rows[i].pid, &pid, 0, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST); }
+  for (int i = 0; seen_rows && i < SEEN; i++) { uint32_t pid = __atomic_load_n(&seen_rows[i].pid, __ATOMIC_ACQUIRE);
+    if (pid && kill((pid_t)pid, 0) && errno == ESRCH) release_seen(&seen_rows[i], pid); }
   for (int i = SEEN; seen_rows && i-- > 0; none = 0)   /* a row that still names a region an ended run left is not taken: tools/fb.ck lets those go */
-    if (!seen_rows[i].name[0] && __atomic_compare_exchange_n(&seen_rows[i].pid, &none, me, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST)) { seen_slot = &seen_rows[i]; snprintf(seen_slot->name, sizeof seen_slot->name, "%s", asked ? asked : ""); atexit(unseen); break; }
+    if (!seen_rows[i].name[0] && __atomic_compare_exchange_n(&seen_rows[i].pid, &none, me, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST)) {
+      if (seen_rows[i].name[0]) { release_seen(&seen_rows[i], me); continue; }  /* a publisher finished between the read and claim */
+      seen_slot = &seen_rows[i]; snprintf(seen_slot->name, sizeof seen_slot->name, "%s", asked ? asked : ""); atexit(unseen); break; }
   return asked;
 }
 /* ---- the host: every capability the floor takes from it, one function each ------- */
@@ -1533,13 +1532,13 @@ static void unjournal(uint32_t from) {    /* latest first: the cells as they wer
     else { Stood s = { e[1], e[2], e[3], 0, e[4] }; restood(&s); } }
 }
 static void path_left(uint32_t m, int marked) {       /* to the mark at m, which stays for the next path; or to where a call not made yet was put aside */
-  uint32_t end = nnoted, w = m + (marked ? J_WORDS : 0);
+  uint32_t end = nnoted, w = m + (marked ? J_WORDS : 0), old = who ? who->kept : 0;
   unjournal(m); if (marked) fb->keep = noted[m + 5];
   for (uint32_t j = end; j > w; ) { uint32_t *e = noted + (j -= J_WORDS); if (e[0] == J_NOTE) {
     if (held[e[1]] == TOMB) e[0] = J_HOLD; else { e[2] = held[e[1]]; held[e[1]] = TOMB; } } }   /* only the last note needs the original cell */
-  for (uint32_t j = w; j < end; j += J_WORDS) if (noted[j] == J_NOTE) {
-    memmove(noted + w, noted + j, J_WORDS * 4); held[noted[w+1]] = noted[w+3]; w += J_WORDS; }
-  nnoted = w;
+  for (uint32_t j = w; j < end; j += J_WORDS) {
+    if (noted[j] == J_NOTE) { memmove(noted + w, noted + j, J_WORDS * 4); held[noted[w+1]] = noted[w+3]; w += J_WORDS; }
+    if (j < old) who->kept = w; } nnoted = w;   /* what an earlier answer wrote is counted where it now lies: a later note taken for one of those would not reach the trail, and be lost */
 }
 static void stay(int made, int suspends) {   /* what a call that stays did, written in its order */
   uint32_t from = who && who->preserve && who->kept <= nnoted ? who->kept : 0;   /* notes already committed stay; this answer walks only what it added */
