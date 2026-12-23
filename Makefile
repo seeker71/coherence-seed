@@ -3562,10 +3562,19 @@ recheck: ck
 	    used=$$(printf '%s\n' "region(\"$$r\") (area(\"bindings\") [.ran > 0], member [.entered > 0]) | count" | ./ck text nums/ask.ck 2>&1) || :; $(call fb,drop $$r) > /dev/null 2>&1 || :; rm -rf "$$f"; \
 	    if [ "$$got" = "$$w" ] && [ "$$used" = 0 ]; then echo "held $$i $$*"; else echo "refused $$i $$*: walked alone it answered $$got where the run gave $$w; bindings whose code answered and starts entered: $$used"; fi; }; \
 	  files='(step (read (file "form/nodes.ck"))) (step (read (file "region/layout.ck"))) (step (read (file "form/baseline.aarch64.ck"))) (step (read (file "form/base.aarch64.ck")))'; \
-	  printf '%s\n' "(seq $$files (id (blueprint (child (base.floor (tuple {x | (x + 1)})) 0))))" | words > "$$d/compiles.ck"; \
-	  printf '%s\n' "(seq $$files (let five (child (base.leaf (tuple {roots | (count roots)})) 0) took (fast base.floor five) (id (blueprint (child (base.floor (tuple {x | (x + 1)})) 0)))))" | words > "$$d/taken.ck"; \
+	  probe='(tuple {x | (x + 1)})'; five='(child (base.leaf (tuple {roots | (count roots)})) 0)'; \
+	  answer='(if (leaf made) made (id (blueprint (child made 0))))'; \
+	  printf '%s\n' "(seq $$files (let made (base.floor $$probe) $$answer))" | words > "$$d/compiles.ck"; \
+	  printf '%s\n' "(seq $$files (let made (native $$five $$probe) $$answer))" | words > "$$d/taken.ck"; \
+	  printf '%s\n' "(seq $$files (note \"fence heals\" yes) (hold hands (tuple (step (read (file \"form/fence.ck\"))) 64)) \
+	    (let five $$five took (fast base.floor five) installed (fast base.floor) made (base.floor $$probe) \
+	      (when (if installed (not (fast base.floor)) no) $$answer)))" | words > "$$d/healed.ck"; \
 	  a=a; folder a; planted=$$(at p ./ck run ground/recheck-wrong.ck 2>&1); rm -rf "$$d/a/i"; folder a; fast=$$(at a ./ck run "$$d/compiles.ck" 2>&1) || :; ra=/ck.rk.a.$$$$; \
-	  a=t; folder t; taken=$$(at t ./ck run "$$d/taken.ck" 2>&1 | head -c 300) || :; \
+	  a=t; folder t; taken=$$(at t ./ck run "$$d/taken.ck"); \
+	  [ "$$taken" = 'node [#4 01]' ] || { echo "recheck: the planted counting code gave $$taken"; exit 1; }; \
+	  a=h; folder h; healed=$$(at h ./ck run "$$d/healed.ck"); \
+	  alone "$$healed" - "$$d/compiles.ck" > "$$d/healed.out"; \
+	  grep -q '^held ' "$$d/healed.out" || { cat "$$d/healed.out"; exit 1; }; \
 	  printf '(1 + 1)' | words > "$$d/verdict.ck"; printf '(note "run" (tuple (tuple "%s" "kept" 0 0 "planted")))' "$$d/verdict.ck" | words > "$$d/kept-run.ck"; \
 	  a=b; folder b; at b ./ck run "$$d/kept-run.ck" > /dev/null; rb=/ck.rk.b.$$$$; \
 	  printf '(note "recheck.v" 1)' | words > "$$d/pre.ck"; printf '(note "recheck.v" 2)' | words > "$$d/pre2.ck"; printf '(held "recheck.v")' | words > "$$d/main.ck"; \

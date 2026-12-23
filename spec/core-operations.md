@@ -561,6 +561,9 @@ have.
   x made then runs on all of them: its implementation sees itself and the others by name, with
   what was bound before the layer beneath. This is how a set of definitions that call each other
   is written; a single `bind` outside a layer keeps meaning what it meant before.
+  Before sharing a compiled operation, `emit.words-stand?` checks that each caller sees the
+  recipe selected for that operation. A library keeps its own binding when a later layer
+  binds the same word again.
 - **A second binding says that it is meant.** In one load a binding over one that stands is one of
   three: the same line read again; an implementation that runs on the one beneath it (it names its
   own entry or `base`, outside a layer); or one over a stand-in, which binds only where nothing
