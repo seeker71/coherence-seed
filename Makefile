@@ -3222,7 +3222,7 @@ held-back-packages: ck $(KINDS)
 # a room's byte, an act held back and a binding were made under, so each part the restore puts back is compared. The
 # planted restore is compiled from walk.restore with walk.uncell doing nothing and stands on both compiled sides: they agree,
 # and the walked recipe names it.
-flow-walker: ck seed-run
+flow-walker: ck seed-run $(KINDS)
 	@set -eu; $(SAID) d=$(scratch_dir); trap '$(leaves); rm -rf "$$d"' EXIT; export CK_IMAGES="$$d/images"; mkdir -p "$$CK_IMAGES"; $(call begun,"$$CK_IMAGES"); \
 	  if [ "$$(uname -s)" = Darwin ]; then work="$$d"; \
 	  for cpu in arm64 x86_64; do if ! arch -$$cpu /usr/bin/true 2>/dev/null; then continue; fi; $(darwin_test_runner); \
