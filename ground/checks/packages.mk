@@ -534,7 +534,7 @@ define verify_packages
     pooled gomutate closeswaps 's/return Call(recipe, append(append(\[\]any{}, values...), args...)...)/return Call(recipe, append(append([]any{}, args...), values...)...)/'; \
     pooled gomutate closeforgets 's/return Call(recipe, append(append(\[\]any{}, values...), args...)...)/return Call(recipe, args...)/'; \
     pooled gomutate closeaccepts 's/recipe == nil || reflect.ValueOf(recipe).Kind() != reflect.Func/false/'; \
-    pooled gomutate takeplaces 's/(24+n+7)\/8\*8/(n+7)\/8*8/'; \
+    pooled gomutate takeplaces 's/(roomHead+n+7)\/8\*8/(n+7)\/8*8/'; \
     pooled gomutate takenegative '/^func Take(/,/^}/ s/if n < 0 {/if false {/'; \
     pooled gomutate takefull 's/if end > 1<<32 {/if false {/'; \
     pooled gomutate stepfirst 's/return engine.run(engine.state, program)/return engine.run(engine.state, program)[:1]/'; \
@@ -804,7 +804,7 @@ define verify_packages
     pooled mutate shape 's/if (at < 0) throw new Fault(\[.*\]);/if (at < 0) return undefined;/'; \
     pooled mutate limit 's/return signed as unknown as number;/return Number(signed);/'; \
     pooled mutate slots 's/index < count(arguments_)/index <= count(arguments_)/' nums-substitution.ts; \
-    pooled mutate join 's/return (entry === LIST ? \[\.\.\.parts\] : Node\.of(entry, \.\.\.parts)) as Node;/return Node.of(entry, ...parts);/'; \
+    pooled mutate join 's/return entry === LIST ? \[\.\.\.parts\] : Node\.of(entry, \.\.\.parts);/return Node.of(entry, ...parts);/'; \
     pooled mutate offer 's/return answer === (NOTHING as unknown) ? \[\] : \[answer\];/return [answer];/'; \
     pooled mutate first 's/return fallback === undefined ? (NOTHING as unknown as T) : fallback;/return NOTHING as unknown as T;/'; \
     pooled mutate lazy 's/^  return fallback();$$/  return undefined as unknown as F;/'; \
@@ -834,8 +834,8 @@ define verify_packages
     pooled mutate closeswaps 's/(\.\.\.values, \.\.\.args)/(...args, ...values)/'; \
     pooled mutate closeforgets 's/(\.\.\.values, \.\.\.args)/(...args)/'; \
     pooled mutate closeaccepts 's/typeof recipe !== "function"/false/'; \
-    pooled mutate takeplaces 's/Math.ceil((24 + n) \/ 8)/Math.ceil(n \/ 8)/'; \
-    pooled mutate takenegative 's/if (n < 0) return NOTHING;/void 0;/'; \
+    pooled mutate takeplaces 's/Math.ceil((ROOM_HEAD + n) \/ 8)/Math.ceil(n \/ 8)/'; \
+    pooled mutate takenegative 's/if (n < 0) return NOTHING as unknown as Node;/void 0;/'; \
     pooled mutate takefull 's/if (end > 4294967296) throw/if (false) throw/'; \
     pooled mutate stepfirst 's/yield\* hooks.run(hooks.state, program);/yield* [...hooks.run(hooks.state, program)].slice(0, 1);/'; \
     pooled mutate stepforgets 's/yield\* hooks.run(hooks.state, program);/void hooks.run(hooks.state, program);/'; \
