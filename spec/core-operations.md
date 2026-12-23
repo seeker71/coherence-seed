@@ -744,9 +744,9 @@ bootstrap once did as commands is written in form:
 | 90 | held | k | the node the cell k holds; nothing with the reason `empty` when it holds none |
 | 91 | trail | | data: the kind of a trail record |
 
-A cell is where a program keeps something it will change. Any node is a cell, and what tells one
-use from another is the shape of the node: `(lens.find "add")`, built with `join`, is the cell
-the lens keeps the entry for that word in. Holding costs one write.
+A cell is where a program keeps something it will change. Any node is a cell. Its shape distinguishes
+one use from another. The lens stores the lexicon row for `add` in the cell `(tuple lens.find "add")`.
+Holding costs one write.
 
 **A change to a cell is undone like everything else.** While a choice is open, what a cell held
 before each change goes on the trail, and a fail that returns to that choice puts it back; so do
@@ -785,8 +785,11 @@ backtracking language gives back its heap, except what no fail undoes and what t
   its bytes name by id, and bindings made from outside;
 - the blueprint, the parts and the room of anything kept.
 
-A range that gathers older nodes can give back temporary indices by the page. The latest
-answer guides when to collect. Every gathered value still participates in marking and forwarding.
+A nested range can gather several answers before walking the store again. It defers a walk
+while the trail stays unchanged, the new nodes and child handles each number fewer than a
+page of nodes, and the new leaf bytes occupy less than a page. A range that gathers older
+nodes can give back temporary indices by the page. Every gathered value still participates
+in marking and forwarding. Even when a walk is deferred, notes keep the rooms they name.
 
 What stays moves down in the order it was made, so its handle can change: a handle kept as a
 number across a fail back past where its node was made may name another node afterwards, while
@@ -796,11 +799,12 @@ choice point's mark, so no fail gives it back or moves it; what does is said bel
 kept it. A choice that stays open begins again from where things stand after the fail. While another
 choice is open around it, a fail weighs its walk first. The outer choice starts the accounting
 at its own mark. Each new node pays for walking two. A walk costs the span from the choice
-mark to the top. Live collection does not spend a choice’s allowance. When nested choices close one
+mark to the top. Live collection does not spend a choice’s budget. When nested choices close one
 after the other, what the inner ones kept is not walked once for each, and what a program throws
 away pays for its own giving back. The area
 `gives` counts the times nodes were given back and names the choice, the mark and the top of the
-last time (`spec/framebuffer.md`). `ground/gives-back.ck` runs forty thousand outcomes of 64
+last time. Its `visited` counter sums the spans of choice walks, so live collection
+cannot hide an intervening walk (`spec/framebuffer.md`). `ground/gives-back.ck` runs forty thousand outcomes of 64
 lists each, more nodes than the area holds, and ends with a note made in a failed branch, the
 answers gathered, an outcome's answer, a node made before the outcomes at its own handle and the
 lane's settled watermark where it stood before them while they ran. Once they close, the watermark
