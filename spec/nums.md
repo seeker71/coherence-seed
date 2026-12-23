@@ -1933,6 +1933,18 @@ table and decodes the candidate again. A previous proof cannot authorize
 another program. The runtime reuses the approved publication on subsequent
 calls. The x86-64 block compiler indexes its own word target rules at load time.
 
+A proof can be replaced separately for one exact declaration. Pass
+`(join nums.uses-proof (tuple decl))` and the proposed receipt to
+`run.declare`. All aliases sharing that declaration share the proof.
+The runtime decodes the current program and compares the entire receipt.
+A symmetric rule also admits a proof of the reversed goal for those same
+bytes. A rejected replacement leaves the previous approval intact.
+Changing the receipt advances the environment. The next lookup checks it
+before publishing retained code, even when returning to a previous compiler.
+A different encoding needs its own proof. Passing `no` restores automatic
+proof derivation. The proof input can change while content, meaning and
+execution identities stay fixed.
+
 `ground/profile-clock.ck` tests both source forms, presents a mismatched proof
 and a rule with changed operand order requirements, disables reference emission
 for operand swaps and checks that the semantic id survives an accepted swap.
@@ -3328,6 +3340,13 @@ functions with their owning class. Thus a compiler call to `Instructions.encode`
 target even when the runtime also exports a method named `encode`. The component packages are
 written in all five languages by the check `ground/checks/packages.mk`; the Java of each stands alone
 in its own package and class, and the check refuses a part without its line.
+
+The Java writer represents a leaf as `Object` because text and numeric leaves
+can reach the same byte reader. Stream choices defer both alternatives and
+evaluate only the selected one. The runtime writer derives shorter calls for
+routed operations from the optional operands in `form/operations.ck`. It forwards
+the supplied operands in order, including one-argument `file` and `id` calls.
+
 
 The Java substitution package uses `Runtime.withNodeOperations(operations, body)` to work
 with a host's numeric values. The host receives the numeric entry and evaluated operands
