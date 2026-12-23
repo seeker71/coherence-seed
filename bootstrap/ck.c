@@ -1015,6 +1015,7 @@ static uint32_t enter(H recipe, const H *a, uint32_t n, uint64_t lim, uint32_t u
 static uint32_t newest(H e, uint64_t lim) { uint32_t i = USED(A_BOUND_BY_NODE, e) ? bykey[e] & PM : 0; while (i > lim) i = bd[i-1].prev; return i > hidden ? i : 0; }
 static uint32_t outer(H e, uint32_t j) { uint32_t i = USED(A_BOUND_BY_NODE, e) ? bykey[e] / (PM + 1) : 0; while (i > j) i = out[i-1].prev; return i; }   /* e's newest from outside at or below j */
 static uint32_t bound(H e, H any, uint64_t lim) {       /* any: a second entry that also counts, or nothing */
+  if (e < fb->me.bounddense && any < fb->me.bounddense && !(bykey[e] | bykey[any])) return 0;   /* Both local and outer chains are empty. */
   uint32_t j = (uint32_t)(lim >> FB_OUTSIDE_SHIFT & OMOST), i, k;
   if (j && nout) { i = outer(e, j); k = any ? outer(any, j) : 0; if (i || k) return OUT + (i > k ? i : k); }
   i = newest(e, lim & PM); k = any ? newest(any, lim & PM) : 0; return i > k ? i : k;
