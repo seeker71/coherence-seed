@@ -96,6 +96,8 @@ PostgreSQL is not asked by any target. By hand, in a session on macOS, these wer
 - 1,050 queries made at random over the same tables, on PostgreSQL 14, on lists, and on files of sqlite3 with and without
   indexes, one of them in UTF-16 and one with falling, partial and `NOCASE` indexes. All but two were the same: there a mean
   over numbers past 2^53 differed in its last digit;
+- some 4,200 queries over 60 schemas made at random with dates, local times, uuids and JSON, on lists, PostgreSQL 14 and SQLite
+  files, beside sqlite3 where it has the operation;
 - 7,700 queries over 77 schemas made at random, with joins, groups, windows and queries within queries, compared with SQL written
   beside them for PostgreSQL and for sqlite3. What differed was a sum of fractions in its last digits;
 - 400 fractions written by the short way and by the long one.
