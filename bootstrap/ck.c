@@ -1194,7 +1194,7 @@ static void ended_keys(H to) { int a[] = { A_CELLS, A_BOUND_BY_NODE, A_PRINT_NUM
     if (PAGE_KEY(a[i],dense) > N(a[i])) PAGE_KEY(a[i],dense) = N(a[i]); } machine_takes(was * FB_PAGE, fb->me.charged * FB_PAGE); }
 static void reclaim(ChoicePoint *q) {
   fb->me.low = q->mnode; fb->me.top = nn; fnode = q->node; if (sw > fb->me.low) die("a fail would give back settled nodes");
-  uint64_t rtop = q->mtake, pending = ncoll - q->mcoll, page = FB_PAGE / sizeof(Node); int64_t cost = (q->bp && ntrail > q->mtrail ? 3 : 1) * ((int64_t)nn - q->mnode);  /* the rooms a note's cell keeps stand though no node was made since: its leaf may be a lane's */
+  uint64_t rtop = q->mtake, pending = ncoll - q->mcoll, page = FB_PAGE / sizeof(Node); int retained = q->bp && !q->all && ntrail > q->mtrail; int64_t cost = (retained ? 3 : 1) * ((int64_t)nn - q->mnode);  /* the rooms a note's cell keeps stand though no node was made since: its leaf may be a lane's */
   for (uint32_t i = q->mtrail; i < ntrail; i++) if (trail[i].bp == E(NOTE)) { kept_room(trail[i].key, q, &rtop, 0); kept_room(trail[i].old, q, &rtop, 0); }
   if (q->all == 3 && ncoll > q->mcoll && pending > page && coll[ncoll-1].v < q->mnode) pending = page;  /* a range over old nodes gives indices back by the page */
   if (fb->me.top <= fb->me.low || (q->bp && q->all != 2 && ncp > 1 && 4 * ((int64_t)fb->me.top - look) < cost + (int64_t)pending)) { N(A_ROOMS) = rtop; fb->me.top = 0; return; }
@@ -1242,7 +1242,7 @@ static void reclaim(ChoicePoint *q) {
     rekey(A_CELLS, held, h, n, !fb->me.forwarding); rekey(A_FOREIGN_CELLS, fcell, h, n, 0); if (fb->me.forwarding) rekey(A_BOUND_BY_NODE, bykey, h, n, 0);
   }
   nn = to; nkids = k; nbytes = b; if (shared) ST(ln->n, to); ended_keys(to);
-  look += cost / 4 + (int64_t)to - fb->me.top; if (look > to || (q->bp && ntrail > q->mtrail && to - q->mnode > fb->me.top - to)) look = to;
+  look += cost / 4 + (int64_t)to - fb->me.top; if (look > to || (retained && to - q->mnode > fb->me.top - to)) look = to;
   uint64_t w = q->mids; if (w < idstop) idstop = 0;   /* ids made since stay for the nodes that stay, moved down with them */
   for (uint64_t r = q->mids; r < nids; r += IDREC) {
     H o; memcpy(&o, ids + r, 4); H n = fwd(o); if (!n) continue;

@@ -789,12 +789,11 @@ its id stays the same. A node made while no choice was open, and every node that
 last open choice closed, is settled (`spec/framebuffer.md`, The substrate): it lies below every
 choice point's mark, so no fail gives it back or moves it; what does is said below (What is live). A kept node whose writer was given back is written by the choice that
 kept it. A choice that stays open begins again from where things stand after the fail. While another
-choice is open around it, a fail weighs its walk first. Each node made pays for walking four.
-A branch with surviving notes charges three shares per node because an outer choice can
-visit those nodes again. When more nodes survive such a walk than are freed, the next
-walk draws on fresh allocations. So when nested choices close one
-after the other, what the inner ones kept is not walked once for each, and what a program throws
-away pays for its own giving back. The area
+choice is open around it, a fail weighs its walk first. Each new node pays for visiting
+four nodes. A failed alternative with surviving notes costs three visits per node because
+outer choices may visit the same nodes again. If more nodes survive this walk than are
+freed, further walks wait for fresh allocations. Collecting answers still costs one visit
+per node. The area
 `gives` counts the times nodes were given back and names the choice, the mark and the top of the
 last time (`spec/framebuffer.md`). `ground/gives-back.ck` runs forty thousand outcomes of 64
 lists each, more nodes than the area holds, and ends with a note made in a failed branch, the
