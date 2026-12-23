@@ -1107,13 +1107,17 @@ settled-held: ck binding-continuity
 	  $(WORDS_PLANTED); \
 	  mkdir -p "$(KINDS_KEPT)"; : > "$$kept"; echo "settled: stable references have unique bindings and complete digests"
 
-# Compare all binding and digest rows on every runnable processor.
+# Compare complete environments from the same start, independent of a previous lane's compiled image.
 settled-hosts: ck
-	@set -eu; $(SAID) d=$(scratch_dir); trap 'rm -rf "$$d"' EXIT; work="$$d"; ran=; \
+	@set -eu; $(SAID) $(ends_started); d=$(scratch_dir); trap 'ends $$$$; rm -rf "$$d"' EXIT; work="$$d"; ran=; jobs=; \
 	  [ "$$(uname -s)" = Darwin ] || { echo "settled hosts: one processor on this host, nothing to derive beside it: not run"; exit 0; }; \
-	  for cpu in arm64 x86_64; do arch -$$cpu /usr/bin/true 2>/dev/null || continue; $(darwin_test_runner); \
-	    printf '%s\n' $(SETTLED) | CK_MEMORY_BYTES=2147483648 "$$runner" text lens/derive.ck > "$$d/rows.$$cpu" || { head -3 "$$d/rows.$$cpu"; echo "settled hosts: $$cpu did not derive SETTLED"; exit 1; }; \
-	    "$$runner" text lens/binding-rows.ck < "$$d/rows.$$cpu" > "$$d/view.$$cpu"; test -s "$$d/view.$$cpu"; LC_ALL=C sort "$$d/view.$$cpu" > "$$d/sorted.$$cpu"; ran="$$ran $$cpu"; done; \
+	  for cpu in arm64 x86_64; do arch -$$cpu /usr/bin/true 2>/dev/null || continue; \
+	    ( $(darwin_test_runner); \
+	      export CK_IMAGES="$$d/images.$$cpu"; mkdir "$$CK_IMAGES"; $(call begun,"$$CK_IMAGES"); \
+	      printf '%s\n' $(SETTLED) | CK_MEMORY_BYTES=2147483648 "$$runner" text lens/derive.ck > "$$d/rows.$$cpu" || { head -3 "$$d/rows.$$cpu"; echo "settled hosts: $$cpu did not derive SETTLED"; exit 1; }; \
+	      "$$runner" text lens/binding-rows.ck < "$$d/rows.$$cpu" > "$$d/view.$$cpu"; test -s "$$d/view.$$cpu"; LC_ALL=C sort "$$d/view.$$cpu" > "$$d/sorted.$$cpu") & \
+	    jobs="$$jobs $$!"; ran="$$ran $$cpu"; done; \
+	  for job in $$jobs; do wait "$$job"; done; \
 	  set -- $$ran; [ $$# -gt 1 ] || { echo "settled hosts: one processor runs here, nothing to derive beside it: not run"; exit 0; }; \
 	  differ() { LC_ALL=C join -t "$$(printf '\t')" "$$d/sorted.$$1" "$$d/sorted.$$2" | awk -F'\t' '("e" $$2 != "e" $$6) || $$3 != $$7 || $$4 != $$8 || $$5 != $$9 { print ($$4 == $$7), $$1 " (" $$4 "/" $$7 ")" }' | sort -s -k1,1 | cut -d' ' -f2-; }; \
 	  cmp -s "$$d/sorted.$$1" "$$d/sorted.$$2" || { echo "settled hosts: $$1 and $$2 differ in references or digests for $$(differ "$$1" "$$2" | head -4 | tr '\n' ' ')($$(differ "$$1" "$$2" | wc -l | tr -d ' ') in all)"; exit 1; }; \
