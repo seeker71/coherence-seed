@@ -1052,6 +1052,16 @@ WORDS_PLANTED = mw=$(scratch_dir); trap 'rm -rf "$$mw"' EXIT; \
   delta single.env aliases.env; view "$$mw/delta" | grep -qF '(list (nums.binding-change json.digit? nums.binding-added))' || { echo "alias addition lost"; exit 1; }; \
   delta aliases.env single.env; view "$$mw/delta" | grep -qF '(list (nums.binding-change json.digit? nums.binding-removed))' || { echo "alias removal lost"; exit 1; }; \
   delta aliases.env aliases.env; view "$$mw/delta" | grep -qF '(list))' || { echo "equal environments differ"; exit 1; }; \
+  made through "(seq (step (read (file \"$$mw/outside.ck\"))) (bind json.peek {| (tuple (json.digit?) (quote start.read4))}))"; \
+  printf '%s\n' json.peek json.digit? json.space? > "$$mw/reached"; \
+  for n in 3 4; do \
+    made outside "(seq (bind json.digit? {| (json.space?)}) (bind json.space? {| $$n}))"; \
+    printf '%s\n' "$$mw/through.ck" | ./ck text lens/derive.ck > "$$mw/through.$$n"; \
+    ./ck text lens/binding-rows.ck < "$$mw/through.$$n" | cut -f1 | cmp - "$$mw/reached"; \
+  done; \
+  delta through.3 through.4; view "$$mw/delta" | grep -qF '(list (nums.binding-change json.peek nums.binding-closure) (nums.binding-change json.digit? nums.binding-closure) (nums.binding-change json.space? nums.binding-body))' || { echo "an imported edit did not reach both callers"; exit 1; }; \
+  made dangling "$$(view "$$mw/through.3" | sed 's/(list json.space?)/(list start.read4)/')"; \
+  if delta dangling.ck through.3 || delta through.3 dangling.ck; then echo "an unresolved call passed as a quotation"; exit 1; fi; \
   made duplicate "$$(view "$$mw/aliases.env" | sed 's/json.digit?/json.peek/')"; \
   if delta duplicate.ck empty.ck || delta empty.ck duplicate.ck || delta chain.ck empty.ck; then echo "a duplicate reference or malformed environment passed"; exit 1; fi; \
   words gone "$$a $$c $$d $$g"; words moved "$$a $$b2 $$c $$d $$g"; refused base gone moved '(list "b" "changed two ways'; \
