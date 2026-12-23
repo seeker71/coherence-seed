@@ -1110,24 +1110,22 @@ static void effect_handles(int mark) {
 }
 /* Compiled loops link pending calls from fb->me.active. Each stamp excludes earlier nodes from reclamation.
  * Slots 1 through PEND_MOST+1 head free lists by length. Suspension owns its chain until resumed or dropped. */
-enum { PC_NEXT, PC_NEWER, PC_OLDER, PC_STAMP, PC_GATHERED, PC_N, PC_NOTED, PC_BOUND, PC_OUT, PC_VALUES, PEND_MOST = 127, PEND_FIRST = PEND_MOST + 2 };
+enum { PC_NEXT, PC_NEWER, PC_OLDER, PC_STAMP, PC_N, PC_NOTED, PC_BOUND, PC_OUT, PC_VALUES, PEND_MOST = 127, PEND_FIRST = PEND_MOST + 2 };
 enum { J_NOTE, J_HOLD, J_MARK, J_WORDS = 6 };          /* the journal of a call of code (below) */
 enum { PEND_PUSH, PEND_POP, PEND_MOVE, PEND_DROP };
 static void pend_free(uint32_t c) { uint32_t *f = &pend[1 + pend[c + PC_N]]; pend[c + PC_NEXT] = *f; *f = c; }
 static void pend_list_dropped(uint32_t c) { while (c) { uint32_t older = pend[c + PC_OLDER]; pend_free(c); c = older; } }
 static void pend_taken(uint32_t c) {                  /* out of this call's list and given back */
-  uint32_t newer = pend[c + PC_NEWER], older = pend[c + PC_OLDER];
-  if (newer) pend[newer + PC_OLDER] = older; else fb->me.active = older;
+  uint32_t newer = pend[c + PC_NEWER], older = pend[c + PC_OLDER]; *(newer ? &pend[newer + PC_OLDER] : &fb->me.active) = older;
   if (older) pend[older + PC_NEWER] = newer;
-  pend_free(c);
-}
+  pend_free(c); }
 static uint32_t pend_new(uint32_t n) {
   if (!N(A_PENDING)) { room(A_PENDING, PEND_FIRST); memset(pend, 0, PEND_FIRST * 4); N(A_PENDING) = PEND_FIRST; }
   uint32_t c = pend[1 + n];
   if (c) pend[1 + n] = pend[c + PC_NEXT];
   else { c = (uint32_t)N(A_PENDING); room(A_PENDING, (uint64_t)c + PC_VALUES + n); N(A_PENDING) = c + PC_VALUES + n; }
   pend[c + PC_NEWER] = 0; pend[c + PC_OLDER] = fb->me.active; if (fb->me.active) pend[fb->me.active + PC_NEWER] = c; fb->me.active = c;
-  pend[c + PC_STAMP] = (uint32_t)nn; pend[c + PC_GATHERED] = (uint32_t)ntk; pend[c + PC_N] = n; pend[c + PC_NOTED] = nnoted; pend[c + PC_BOUND] = nbind; pend[c + PC_OUT] = nout; return c;
+  pend[c + PC_STAMP] = (uint32_t)nn; pend[c + PC_N] = n; pend[c + PC_NOTED] = nnoted; pend[c + PC_BOUND] = nbind; pend[c + PC_OUT] = nout; return c;
 }
 /* Push n handles at b onto a (zero is nothing), pop a call into b, move b onto a in reverse order, or drop both. */
 static uint64_t pend_asked(uint64_t *a, uint64_t *b, uint64_t n, uint64_t what) {
@@ -1148,23 +1146,25 @@ static uint64_t pend_asked(uint64_t *a, uint64_t *b, uint64_t n, uint64_t what) 
 }
 /* What code holds that a path left inside it keeps, as roots when marking, else moved down with what it names: what it gathered from code_gathered in the gathering area on, the calls it has not made yet, what its journal names,
  * and the slots the self tail calls of its loops write. A loop links those in its frame while it runs, the newest at the machine's roots: the link before, then the slots' address with their number in its top sixteen bits. */
-static uint32_t code_gathered = UINT32_MAX;
-static void path_left(uint32_t, int);
-static void journal_holds(int marking);
+static uint32_t code_gathered = UINT32_MAX; static uint64_t walked_too;   /* what the last look walked beside nodes */
+static void path_left(uint32_t, int, int); static void journal_holds(int);
+static void journal_scan(uint32_t *b, uint32_t n, int marking) {
+  for (uint32_t *e = b; e + J_WORDS <= b + n; e += J_WORDS) if (e[0] != J_MARK) {
+    if (marking) { root(e[1]); root(e[2]); root(e[3]); }
+    else { held[fwd(e[1])] = fwd(e[3]); e[1] = fwd(e[1]); e[2] = fwd(e[2]); e[3] = fwd(e[3]); if (e[4] > nn) e[4] = (uint32_t)nn; } }
+}
 static void code_holds(int marking) {
-  for (uint32_t i = code_gathered; i < ntk; i++) if (marking) root(tk[i]); else tk[i] = fwd(tk[i]);
+  if (marking) walked_too = ntk - code_gathered; for (uint32_t i = code_gathered; i < ntk; i++) if (marking) root(tk[i]); else tk[i] = fwd(tk[i]);
   uint32_t s = nnoted; while (s && (noted[s - J_WORDS] == J_MARK || noted[s - J_WORDS + 4] > fb->me.low)) s -= J_WORDS;   /* an entry written with fb->me.low nodes or fewer names none that moves */
-  if (marking && nnoted > s + J_WORDS) {   /* a note-only path needs no mark, and so has no restore until it gives back */
-    uint32_t start = nnoted, floor = fb->me.active && pend[fb->me.active + PC_NOTED] > s ? pend[fb->me.active + PC_NOTED] : s;
-    while (start > floor && noted[start - J_WORDS] == J_NOTE) start -= J_WORDS;
-    if (start + J_WORDS < nnoted) path_left(start, 0); }
-  for (uint32_t *e = noted + s; e < noted + nnoted; e += J_WORDS) if (e[0] != J_MARK) { if (marking) { root(e[1]); root(e[2]); root(e[3]); } else { held[fwd(e[1])] = fwd(e[3]); e[1] = fwd(e[1]); e[2] = fwd(e[2]); e[3] = fwd(e[3]); if (e[4] > nn) e[4] = (uint32_t)nn; } }
-  journal_holds(marking);
-  for (uint32_t c = fb->me.active; c && pend[c + PC_STAMP] > fb->me.low; c = pend[c + PC_OLDER]) {
+  uint32_t from = nnoted, aside = fb->me.active ? pend[fb->me.active + PC_NOTED] : 0;   /* what this path wrote again since its last mark, or since a call was put aside, names nothing any more */
+  while (from > s && from > aside && noted[from - J_WORDS] != J_MARK) from -= J_WORDS;
+  if (marking && from + J_WORDS < nnoted) path_left(from, 0, 1);
+  journal_scan(noted + s, nnoted - s, marking); journal_holds(marking);
+  for (uint32_t c = fb->me.active; c && pend[c + PC_STAMP] > fb->me.low; c = pend[c + PC_OLDER]) { walked_too += pend[c + PC_N];
     for (uint32_t j = 0; j < pend[c + PC_N]; j++) { uint32_t *v = &pend[c + PC_VALUES + j]; if (marking) root(*v); else *v = fwd(*v); }
     if (!marking && pend[c + PC_STAMP] > nn) pend[c + PC_STAMP] = (uint32_t)nn;
   }
-  for (const uint64_t *l = (const uint64_t *)(uintptr_t)fb->me.roots; l; l = (const uint64_t *)(uintptr_t)l[0]) {
+  for (const uint64_t *l = (const uint64_t *)(uintptr_t)fb->me.roots; l; l = (const uint64_t *)(uintptr_t)l[0]) { walked_too++;
     uint64_t *slot = (uint64_t *)(uintptr_t)(l[1] & 0xffffffffffffull);
     for (uint64_t j = 0; j < l[1] >> 48; j++) if (!(slot[j] >> 32)) { if (marking) root((H)slot[j]); else slot[j] = fwd((H)slot[j]); }
   }
@@ -1278,22 +1278,28 @@ static void rise(ChoicePoint *q) {
   q->mnode = (uint32_t)nn; q->mkids = nkids; q->mbytes = nbytes; q->mcoll = (uint32_t)ncoll; q->mtrail = (uint32_t)ntrail;
   q->mtake = N(A_ROOMS); q->mids = nids; }
 /* Code gives back as the walker does, from m on, all but what is held as above; a choice point's marks are read from the nodes made since. */
-static void give_since(uint32_t m, uint32_t gathered) {
+static uint64_t give_since(uint32_t m, uint32_t gathered) {   /* answers what stands above m, weighed */
   if (W->handed >= m) { if (W->handed >= nn) W->handed = (H)nn - 1; m = W->handed + 1; }   /* a number given as a handle keeps its node's place, as in live */
-  if (sw > m) return;                                     /* a settled node stays: a member's, made where no choice was open */
+  if (sw > m) return 0;                                     /* a settled node stays: a member's, made where no choice was open */
   ChoicePoint q = {0}; rise(&q); q.node = W->at; q.mnode = m;   /* the oldest node of each kind made since says where its parts began, and the lowest id where the ids did */
   for (H h = (H)nn; h-- > m; ) { *(nd[h].comp ? &q.mkids : &q.mbytes) = nd[h].off; if (nd[h].ida && (uint64_t)nd[h].ida * IDREC < q.mids) q.mids = (uint64_t)nd[h].ida * IDREC; }
-  code_gathered = gathered < ntk ? gathered : (uint32_t)ntk; reclaim(&q); code_gathered = UINT32_MAX;
+  uint64_t below = m + q.mkids + q.mbytes / 4; code_gathered = gathered < ntk ? gathered : (uint32_t)ntk; reclaim(&q); code_gathered = UINT32_MAX; return nn + nkids + nbytes / 4 - below;
 }
-/* A loop of code goes on where a path was left (spec/core-operations.md, ask 252): nothing older than fb->keep is given back. */ static int code_frozen;
+/* A loop of code goes on where a path was left (spec/core-operations.md, ask 252): nothing older than fb->keep is given back. */ static int code_frozen; static struct { uint32_t from, to; uint64_t due, gone; } trust;   /* the last wide look: where it began and ended, the weight made at which it says nothing more, and what looks gave back */
 static void code_dropped(void) {                          /* a run of code that was left by a jump */
   back = NULL; fb->me.roots = 0; fb->keep = 0; code_frozen = 0; code_gathered = UINT32_MAX; pend_list_dropped(fb->me.active); fb->me.active = fb->me.pending = 0;
   while (fb->me.outer) { uint32_t c = fb->me.outer; fb->me.outer = pend[c + PC_NEWER]; pend[c + PC_NEWER] = 0; pend_list_dropped(c); }
 }
-static uint64_t code_gives(uint64_t mark) {
+static uint64_t room_left(void) {   /* the bytes nodes may still take: what is not charged, and what is charged and stands empty since a give-back */
+  uint64_t n = shared ? LD(sub->charged) < sub->allowance ? sub->allowance - LD(sub->charged) : 0 : remaining_memory();
+  for (int a = A_NODES; a <= A_CHILDREN; a++) if (AR(a)->peak > N(a)) n += (AR(a)->peak - N(a)) * AR(a)->size; return n; }
+static Ret code_gives(uint64_t mark) {   /* the weight above the mark and what the look walked beside nodes: from both the loop makes the weight it asks at next, which leaves half of the room */
   if (choosing && !(++code_turns & (gap - 1))) { uint64_t now = host.clock(1); if (!native_since) native_since = now; if (W->step >= choosing || (now - native_since) / choice_ns >= choosing - W->step) siglongjmp(in_code, 4); }
-  if (!code_frozen && coding == 1) { uint32_t m = (uint32_t)mark; give_since(m < fb->keep ? fb->keep : m, (uint32_t)(mark >> 32)); }
-  return (uint64_t)nn | (uint64_t)ntk << 32;
+  uint32_t m = (uint32_t)mark < fb->keep ? fb->keep : (uint32_t)mark; if (code_frozen || coding != 1) return (Ret){ 0, 0 };
+  uint64_t made = trust.gone + nn + nkids + nbytes / 4, left = trust.due > made ? trust.due - made : 0; if (trust.to > nn) trust.to = (uint32_t)nn;   /* what a loop inside has just looked at is let past: no more stands than twice what that look left */
+  uint32_t f = trust.from > m ? trust.from : m; if (left && f < trust.to && 2 * (uint64_t)(trust.to - f) > nn - m && 64 * (nn - m) < room_left()) return (Ret){ (int64_t)(nn - m), 0 };
+  uint64_t above = give_since(m, (uint32_t)(mark >> 32)); trust.gone = made - nn - nkids - nbytes / 4; if (m <= trust.from || 2 * left < above) { trust.from = m; trust.to = (uint32_t)nn; trust.due = made + above / 2; }
+  uint64_t fits = room_left() / 32; if (fits < above / 16) fits = above / 16; return (Ret){ (int64_t)(above < fits ? above : fits), (int64_t)(walked_too < fits / 4 ? walked_too : fits / 4) };
 }
 /* A store bounded by what is live: spec/core-operations.md, What is live, says when nodes are given back, and when a number or a leaf collects first. */
 static int lifted; static H collected;   /* collected: where the last collection ended */
@@ -1483,12 +1489,6 @@ static uint64_t suspended, resuming;      /* the record code just made, its plac
 static int journal_keep(int64_t mark, int64_t token) { return mark == 1 && token == 19089; }   /* suspend-kept asks this; a chain that does not keep its journal leaves both zero */
 static Suspended *suspended_top(void) {
   uint64_t at; if (!N(A_SUSPENDED)) return 0; memcpy(&at, susp + N(A_SUSPENDED) - 8, 8); return (Suspended *)(susp + at); }
-static void journal_scan(uint32_t *b, uint32_t n, int marking) {
-  if (!b || !n) return;
-  for (uint32_t *e = b; e + J_WORDS <= b + n; e += J_WORDS) if (e[0] != J_MARK) {
-    if (marking) { root(e[1]); root(e[2]); root(e[3]); }
-    else { held[fwd(e[1])] = fwd(e[3]); e[1] = fwd(e[1]); e[2] = fwd(e[2]); e[3] = fwd(e[3]); if (e[4] > nn) e[4] = (uint32_t)nn; } }
-}
 static void journal_holds(int marking) {
   for (uint64_t at = 0; at < N(A_SUSPENDED); ) { Suspended *s = (Suspended *)(susp + at); uint64_t head = (sizeof *s + 7) & ~7ull, n = head + 8ull * s->words + 8;
     if (s->jcow) journal_scan(s->jpark, s->kept, marking); at += n; } }
@@ -1531,14 +1531,12 @@ static void unjournal(uint32_t from) {    /* latest first: the cells as they wer
     if (e[0] != J_MARK) held[e[1]] = e[2];
     else { Stood s = { e[1], e[2], e[3], 0, e[4] }; restood(&s); } }
 }
-static void path_left(uint32_t m, int marked) {       /* to the mark at m, which stays for the next path; or to where a call not made yet was put aside */
-  uint32_t end = nnoted, w = m + (marked ? J_WORDS : 0), old = who ? who->kept : 0;
-  uint64_t took = N(A_ROOMS), stay = took; unjournal(m); if (marked) fb->keep = noted[m + 5]; ChoicePoint q = {0}; if (N(A_ROOMS) < took) stay = q.mtake = N(A_ROOMS), N(A_ROOMS) = took;   /* a note keeps the rooms it names, as at a fail of the walker */
-  for (uint32_t j = end; j > w; ) { uint32_t *e = noted + (j -= J_WORDS); if (e[0] == J_NOTE) {
-    if (held[e[1]] == TOMB) e[0] = J_HOLD; else { e[2] = held[e[1]]; held[e[1]] = TOMB; } } }   /* only the last note needs the original cell */
-  for (uint32_t j = w; j < end; j += J_WORDS) {
-    if (noted[j] == J_NOTE) { memmove(noted + w, noted + j, J_WORDS * 4); held[noted[w+1]] = noted[w+3]; if (stay < took) { kept_room(noted[w+1], &q, &stay, 0); kept_room(noted[w+3], &q, &stay, 0); } w += J_WORDS; }
-    if (j < old) who->kept = w; } nnoted = w; N(A_ROOMS) = stay;   /* what an earlier answer wrote is counted where it now lies: a later note taken for one of those would not reach the trail, and be lost */
+static void path_left(uint32_t w, int marked, int goes_on) {   /* to the mark at w, which stays for the next path; or to where a call not made yet was put aside, or where a path that goes on began */
+  uint32_t old = who ? who->kept : 0; uint64_t took = N(A_ROOMS), stay; unjournal(w); if (marked) fb->keep = noted[w + 5], w += J_WORDS;
+  for (uint32_t j = nnoted; j > w; ) { uint32_t *e = noted + (j -= J_WORDS); if (e[0] == J_MARK) continue;      /* of each cell its last note stays, and on a path that goes on its last hold after that */
+    H *c = &held[e[1]]; if (*c == TOMB || (e[0] == J_HOLD && (!goes_on || *c == TOMB - 1))) e[0] = J_WORDS; else *c = e[0] == J_NOTE ? TOMB : TOMB - 1; }
+  ChoicePoint q = {0}; q.mtake = stay = N(A_ROOMS); unjournal(w); N(A_ROOMS) = took; uint32_t end = nnoted; nnoted = w;   /* the marks inside put no room back over what the outer one said, and a note keeps the rooms it names, as at a fail of the walker */
+  for (uint32_t j = w; j < end; j += J_WORDS) { if (noted[j] < J_MARK) { uint32_t *e = noted + nnoted; memmove(e, noted + j, J_WORDS * 4); e[2] = held[e[1]]; held[e[1]] = e[3]; nnoted += J_WORDS; if (stay < took) { kept_room(e[1], &q, &stay, 0); kept_room(e[3], &q, &stay, 0); } } if (j < old) who->kept = nnoted; } N(A_ROOMS) = stay;   /* what an earlier answer wrote is counted where it now lies: a later note taken for one of those would not reach the trail, and be lost */
 }
 static void stay(int made, int suspends) {   /* what a call that stays did, written in its order */
   uint32_t from = who && who->preserve && who->kept <= nnoted ? who->kept : 0;   /* notes already committed stay; this answer walks only what it added */
@@ -1593,6 +1591,8 @@ static Status landed(void *fn, int64_t *arg, H leaf, int own, uint64_t base) {
   left = ntk; making = made; Ret r = called(fn, arg, who->impl != 0, who->argn); making = was; ntk = left;   /* what code gathered and left is given back */
   pend_list_dropped(fb->me.active); fb->me.active = around; if (around) { fb->me.outer = pend[around + PC_NEWER]; pend[around + PC_NEWER] = 0; }
   fb->me.roots = chain; fb->keep = floor ? (uint32_t)nn : 0;
+  if (!coding && !fc && nn > began + 16 && (!r.k || r.k == 1 || r.k == 4) && !declined(r) && ntrail == trailed && nbind + nout == bindings && nafter == held_back) {   /* what the loops put off is settled when the outermost call ends */
+    H v = W->v; W->v = r.k == 4 ? (H)r.v : 0; give_since(began, gathering); if (r.k == 4) r.v = W->v; W->v = v; }
   int failed = r.k == 7 && r.v == 4 && !W->loose; W->loose |= loose; owned = was_owned;
   H v = 0; if (fc && ((v = answered(r)) || failed || (r.k == 5 && NOTHING_WHY(r.v) != S_DECLINED) || r.k == 9)) {   /* a call tried keeps its first answer */ if ((tried_more = r.k == 9)) v = suspended_top()->v, unsuspended((suspended - 1) * 8); journal_cow(); room(A_NOTED, (uint64_t)nnoted + 1); noted[nnoted] = nrtrail > stands.rtrail || nbind + nout > bindings || N(A_ROOMS) > rooms_n ? J_HOLD : J_WORDS; tried = v ? seen_as(S_NODE, v) : seen_as(failed ? S_NO_PATH : S_NOTHING, !failed && NOTHING_WHY(r.v) ? notice(NOTHING_WHY(r.v)) : W->reason ? W->reason : notice(S_NO_PATH)); r.k = 3; }
   if (declined(r) || (r.k == 7 && !failed)) {   /* a note stands, so no walk can redo what follows one: code that noted answers more than once only where it has no recipe */
@@ -2066,7 +2066,7 @@ static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64
     if (!a0) { uint32_t m = nnoted, *e = journal(J_MARK); e[1] = nbind; e[2] = nout; e[3] = (uint32_t)nrtrail; e[4] = (uint32_t)N(A_ROOMS);
       W->fresh = UINT32_MAX; return (Ret){ (int64_t)m + 1, 0 }; }          /* a room it took is put back by a path left as the walker does */
     if (a0 < 1 || (uint64_t)a0 - 1 + J_WORDS > nnoted || (a0 - 1) % J_WORDS || noted[a0 - 1] != J_MARK) { fault(S_KIND); faulted(); }
-    path_left((uint32_t)(a0 - 1), 1); return (Ret){ a0, 0 };
+    path_left((uint32_t)(a0 - 1), 1, 0); return (Ret){ a0, 0 };
   }
   if ((op & 255) == ASK_RESUME) return (Ret){ resume_frame((uint8_t *)(intptr_t)a0), 4 };
   if (op == (RECOVER | 512) && !c && who && who->given && who->gathered <= ncoll) { ncoll = who->gathered; return (Ret){ E(YES), 4 }; }
@@ -2115,12 +2115,12 @@ static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64
  * answer of nothing leaves its reason, as the operation walked would: code that answers that nothing hands back that reason. */
 static Ret CK_LEAF_ABI serve(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64_t a5, int64_t op, int64_t cm) {
   if (op == NODE && cm == 1) { catalogue_ids(); H h = constant((const uint8_t *)(uintptr_t)a0); if (h) return (Ret){ h, 4 }; fault(S_NO_NODE); faulted(); }
-  if ((op & 255) == ASK_GIVE) return (Ret){ (int64_t)code_gives((uint64_t)a0), 0 };   /* the machine's value and reason move with what is kept */
+  if ((op & 255) == ASK_GIVE) return code_gives((uint64_t)a0);   /* the machine's value and reason move with what is kept */
   if ((op & 255) == ASK_ROOM_TRAIL) {   /* code's room store grows the trail the way the walker does, and declines only when that growth cannot stand */
     uint64_t need = (uint64_t)a0; const Area *rt = &fb->a[A_ROOM_TRAIL];
     if (need > rt->peak && (need > rt->cap || !fits_growth(area_extent(rt, rt->peak), area_extent(rt, need)))) return (Ret){ 0, 3 };
     room(A_ROOM_TRAIL, need); return (Ret){ 0, 0 }; }
-  if ((op & 255) == ASK_PEND) { if ((a3 & 3) == PEND_POP) { const uint32_t *p = pend + *(uint64_t *)(intptr_t)a0; Stood s = { p[PC_BOUND], p[PC_OUT], (uint32_t)nrtrail, 0, (uint32_t)N(A_ROOMS) }; if (nnoted > p[PC_NOTED]) path_left(p[PC_NOTED], 0); restood(&s); }   /* a call taken up begins where it was put aside, as at a fail: holds and bindings put back, notes standing */ if (a3 & 4) { const uint32_t *p = pend + *(uint64_t *)(intptr_t)a0; code_gives((uint64_t)p[PC_GATHERED] << 32 | p[PC_STAMP]); } return (Ret){ (int64_t)pend_asked((uint64_t *)(intptr_t)a0, (uint64_t *)(intptr_t)a1, (uint64_t)a2, (uint64_t)a3 & 3), 0 }; }
+  if ((op & 255) == ASK_PEND) { if ((a3 & 3) == PEND_POP) { const uint32_t *p = pend + *(uint64_t *)(intptr_t)a0; Stood s = { p[PC_BOUND], p[PC_OUT], (uint32_t)nrtrail, 0, (uint32_t)N(A_ROOMS) }; if (nnoted > p[PC_NOTED]) path_left(p[PC_NOTED], 0, 0); restood(&s); }   /* a call taken up begins where it was put aside, as at a fail: holds and bindings put back, notes standing */ return (Ret){ (int64_t)pend_asked((uint64_t *)(intptr_t)a0, (uint64_t *)(intptr_t)a1, (uint64_t)a2, (uint64_t)a3 & 3), 0 }; }
   H v = W->v, why = W->reason; Ret r = ask(a0, a1, a2, a3, a4, a5, op, cm); W->v = v;
   if (!(r.k == 2 || (r.k == 4 && !r.v))) W->reason = why;
   return r;

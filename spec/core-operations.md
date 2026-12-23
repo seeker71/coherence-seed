@@ -393,14 +393,26 @@ holds the operation's number.
   its count needed, then joined) is compiled to this ask, where the walker makes the list.
 - 252 gives back the nodes code made where it leaves a path, with the walker's own giving back
   (What a fail gives back, below). Its value is a mark, the nodes' count and above it where the
-  gathering of answers stood, and it answers the mark as things stand. Beside what a fail keeps it
+  gathering of answers stood, which the loop takes once, where it begins, and never moves. x0 answers what
+  stands above the mark, as a weight (nodes, children and a quarter of the bytes of leaves), and x1 what
+  the look walked beside nodes; neither lets the loop wait for more than half of the bytes left, or, where
+  that is less, for a thirty-second of what stands above the mark: close to a limit the looks stay few. From both the loop
+  makes the weight at which it asks again: what stands now, half of what stands above the mark, what
+  was walked beside it, and one allowance (`emit.turn-more`). So a look is paid by what was made since the last one, and
+  a loop leaves no more than one allowance and that half, however many turns it takes. Where a loop inside has just looked at
+  most of what stands above the mark, the outer one does not look at it again: the last wide look keeps its range and
+  is trusted for half of the weight it left standing, spent by whatever is made after it. A look inside that range
+  neither stretches it nor renews that trust, and close to a limit nothing is let past. Beside what a fail keeps it
   keeps what was gathered, the values of the calls code has not made yet (ask 253) and the places
   of its frames that a running self tail call holds, which the loop links at the member part's
   `roots`, and they move with their nodes; nothing older than where this call of code began, or last noted, is given back.
   Code asks it at the next alternative of a choice, the next integer of a range, the end of an
-  `all` and the next round of such a loop, and 253 gives back the same way at the next call taken. Where
-  the path is also marked it is left first (ask 248), so what it bound goes with its nodes. A function that fits its frame only without the places
-  for the marks gives nothing back, nor does a suspended function entered again, nor code a member
+  `all`, the next round of such a loop and before the next call taken (ask 253). x86_64 code asks it at the next
+  round of a self tail call and the next integer of a range it gathers. Of what a path that goes on
+  wrote again, each cell keeps its last note and its last hold after that. What the loops of the outermost call of code still
+  leave is given back when it answers. Where
+  the path is also marked it is left first (ask 248), so what it bound goes with its nodes. A function that fits even the
+  widest frame only without the places for the marks gives nothing back, nor does a suspended function entered again, nor code a member
   of a named substrate runs where no choice is open and nothing it holds is working, since what
   code makes there is settled at once. A call
   that declines and leaves no note, binding or hold behind has its nodes given back before the
@@ -410,10 +422,7 @@ holds the operation's number.
   chain of blocks (0 for none), x2 counts values and x3 says what: 0 writes the x2 values from x1
   on as a block on the chain at x0, and answers 1 where it cannot (more than 127 values, a value
   that is none or no handle); 1 takes the top block of the chain at x0 into the places from x1 on;
-  2 puts the chain at x1 onto the chain at x0, the last written first; 3 gives both chains up; 5 is
-  1 after giving back, as 252 does, the nodes made since the top block was written, from the count of
-  nodes and of gathered answers the block noted then. So a recipe's failed branches are given back as
-  it takes its next call. Code asks 5 where neither the recipe's body nor what follows it marks. A
+  2 puts the chain at x1 onto the chain at x0, the last written first; 3 gives both chains up. A
   walker's recipe that makes such calls makes no node for them either. The blocks of a call of code
   are given up when it returns, declines or faults; a suspended function keeps its own with it.
 - Any operation that works on values alone is itself: the parts of a node, building one,
