@@ -203,8 +203,8 @@ branch names, refs, `HEAD` or first-parent suffixes such as `~2`.
 
 ### Standalone Git and source queries
 
-`nums/git-image.ck` links a stored recipe with Git, the BMF source grammars,
-document selectors, links, field reflection and query steps. Build once
+`nums/git-image.ck` links a stored recipe with Git, the structural editor,
+BMF source grammars, document selectors, links, field reflection and query steps. Build once
 in the checkout. The resulting CKNODES image includes its input data.
 Use a binary-safe shell such as the repository's Cygwin shell on Windows.
 
@@ -222,6 +222,9 @@ document. It also reads a Unicode identifier in Python.
 Use `ground/git.ck` as the input to exercise status, diff, log and show
 against the same in-memory repository as the native test. It checks
 untracked paths and the reflected field and node IDs of a changed method.
+It applies the changed value to the indexed method, checks that the
+result equals the working copy and undoes the edit. The standalone image
+edits nodes in memory. Language previews use the checkout's writer.
 The builder decodes valid loose objects in literal `git.input` records
 under `.git/objects/` once and stores the result alongside the original
 bytes. This trades image size for fewer steps in the browser. A lookup
