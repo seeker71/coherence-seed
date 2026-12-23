@@ -1371,6 +1371,10 @@ none; for an e that is not bound, nothing with `unbound`. The choice of what wal
 The last word of the walked ledger header (offset 16) accumulates the steps of evicted rows modulo 2⁶⁴. A replacement starts at zero. This preserves the aggregate across evictions, without retaining individual keys.
 A full ledger gives up its coolest row: a recipe weighed by its walked steps, a start by the steps of its whole life, so a
 claim, which sets a start's steps back to zero, does not throw out the row that holds its claims and costs.
+The row of a recipe also holds, in its last eight bytes, one bit for each start that walked it, a place taken from the
+start's name, which is its image's: programs that load the same files are one start, whatever they are asked. A choice
+gathers a recipe not compiled yet when its own start walked it, and a compiled group when its own start walked one of the
+group. A row without a bit, and one whose entry has more than 56 bytes, is every start's.
 
 `(fast e no)` takes that binding's faster form away and answers the code it took, or no when it had none: from then on
 the recipe runs wherever the binding runs, and no fail gives the code back. The fence heals with
