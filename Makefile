@@ -2720,6 +2720,7 @@ define native_cpus
     echo "word programs on $$cpu passed operand swaps, emitter disagreement, matching wrong emitters and byte mutations"; \
     expect 'node (#16 [#14 000000000000f8bf] [#1 34322f312e352f6f6b] #33 #33 #33 #33)' ground/host-parameters.ck; \
     if [ "$$runner" != ./ck ]; then expect 'node (#16 #33 #33 (#16) ^1 ^1 ^1 ^1 ^1 ^1 ^1 ^1 (#16 [#4 fc] ^3 [#4 fd] [#4 ff] ^3 [#4 03] [#4 05] ^5 [#4 fa] #33 #32 #32) (#16 ^3 [#4 7c] [#4 07] ^4 [#4 f8] [#4 01]) (#16 [#2 6661756c74] (#16 #1153484467445170467 #144678189568884741)) (#16 ^15 #1153484467445170191))' ground/operations-as-described.ck; \
+      CK_NO_BOOT=1 CK_IMAGES= CK_MEMORY_BYTES=67108864 expect '$(STORE_BOUNDED_WANT)' ground/store-bounded.ck; \
       CK_MEMORY_BYTES=67108864 expect '$(STORE_BOUNDED_WANT)' ground/store-bounded.ck; fi; \
     if [ -n "$${CK_DEEP:-}" ]; then printf pinned | ./ck text ground/independent-deep.ck > "$$work/recursion.expected"; \
       (ulimit -s 65520; printf walk | CK_MEMORY_BYTES=$(DEEP_MEMORY) "$$runner" text ground/independent-deep.ck > "$$work/recursion.$$cpu"); \

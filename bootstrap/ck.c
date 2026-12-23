@@ -1231,7 +1231,7 @@ static void reclaim(ChoicePoint *q) {
     if (!fw[h - fb->me.low]) { if (later(A_CELLS, h)) held[h] = 0; if (later(A_FOREIGN_CELLS, h)) fcell[h] = 0; }
     if (!(fb->me.forwarding && fw[h - fb->me.low]) && later(A_BOUND_BY_NODE, h)) { bykey[h] = 0; bound_gen++; } if (later(A_PRINT_NUMBERS, h)) pnum[h] = 0;   /* fb->me.forwarding, a binding stays with its entry */
   }
-  *gives = (Give){ gives->count + 1, fnode, fb->me.low, fb->me.top, gives->crest, gives->returning }; N(A_GIVES) = 1;
+  *gives = (Give){ gives->count + 1, fnode, fb->me.low, fb->me.top, gives->crest, gives->returning, gives->visited + (q->bp ? fb->me.top - fb->me.low : 0) }; N(A_GIVES) = 1;
   nn = fb->me.low; if (shared) ST(ln->n, fb->me.low);     /* a watcher sees that places were given back, and none half moved */
   for (H h = fb->me.low; h < fb->me.top; h++) {         /* each kept node moves down, its parts and cell with it */
     H n = fw[h - fb->me.low]; if (!n) continue;
@@ -1341,7 +1341,7 @@ COLD void commit(void) {
     uint64_t s = hash(x.comp, x.bp, payload_of(to), x.n); if (shared) o = publish(to, s); else if (found(stab, scap, &s, x.comp, x.bp, payload_of(to), x.n, 0)) die("a commit met content already settled"); else { nd[to].settled = 1; stab[s] = to; }
     if (o == to) *c = x.off + x.n; else ln->forwarded++;
     if (o != h) {
-      if (!any) { any = 1; room(A_GIVES, 1); *gives = (Give){ gives->count + 1, 0, fb->me.low, fb->me.top, gives->crest, gives->returning }; N(A_GIVES) = 1; nn = to; ST(ln->n, to); }   /* a watcher sees places given back */
+      if (!any) { any = 1; room(A_GIVES, 1); *gives = (Give){ gives->count + 1, 0, fb->me.low, fb->me.top, gives->crest, gives->returning, gives->visited }; N(A_GIVES) = 1; nn = to; ST(ln->n, to); }   /* a watcher sees places given back */
       fw[h - fb->me.low] = o;
       if (in_cell(h)) { over |= moved(A_CELLS, o); held[o] = held[h]; held[h] = 0;
         if (USED(A_FOREIGN_CELLS, h) && fcell[h]) { over |= moved(A_FOREIGN_CELLS, o); fcell[o] = fcell[h]; fcell[h] = 0; }

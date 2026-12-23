@@ -793,9 +793,10 @@ choice is open around it, a fail weighs its walk first. Each new node pays for v
 four nodes. A failed alternative with surviving notes costs three visits per node because
 outer choices may visit the same nodes again. If more nodes survive this walk than are
 freed, further walks wait for fresh allocations. Collecting answers still costs one visit
-per node. The area
-`gives` counts the times nodes were given back and names the choice, the mark and the top of the
-last time (`spec/framebuffer.md`). `ground/gives-back.ck` runs forty thousand outcomes of 64
+per node. The `gives` area records the last reclamation and counts node visits across
+all choice reclamations (`spec/framebuffer.md`). The nested-choice check measures the
+difference in this counter. An intervening live collection can replace the last record
+without changing the counter. `ground/gives-back.ck` runs forty thousand outcomes of 64
 lists each, more nodes than the area holds, and ends with a note made in a failed branch, the
 answers gathered, an outcome's answer, a node made before the outcomes at its own handle and the
 lane's settled watermark where it stood before them while they ran. Once they close, the watermark
