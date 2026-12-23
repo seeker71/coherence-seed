@@ -781,9 +781,14 @@ backtracking language gives back its heap, except what no fail undoes and what t
 
 - what an `all` around it has gathered, the answer and the reason in hand, an outcome's answer
   and a range's numbers;
-- what notes hold and the cells they hold it in, a faster form, code that was born and the nodes
-  its bytes name by id, and bindings made from outside;
+- what notes hold and the cells they hold it in, a binding with its faster form and the nodes its
+  bytes name by id, and the blueprint of a room that stands;
 - the blueprint, the parts and the room of anything kept.
+
+What stands outside the nodes and names one, the bindings, the rooms and the code that was born, is
+followed in one place (`outside` in `bootstrap/ck.c`), for a fail, for a loop of code and for the live
+collection alike. A leaf is not kept for having run: its runnable copy ends with it, and the place of
+the newest copy is taken again.
 
 A range that gathers older nodes can give back temporary indices by the page. The latest
 answer guides when to collect. Every gathered value still participates in marking and forwarding.
@@ -843,7 +848,8 @@ and collects temporary nodes while loading each new file, normally when the node
 population grows by an eighth. The program keeps the completed start below its collection floor.
 `handle` lifts the floor above the node it is asked of, so a handle kept as a number names the same
 node afterwards: the head keeps the highest handle given, by the walker or by code, and each giving
-back starts above it. So that the floor lifts over nothing but what the run holds, a lone process asked a
+back starts above it. A loop of code gives back from above that handle too, so one that
+takes a handle of a node it made in each turn gives nothing back. So that the floor lifts over nothing but what the run holds, a lone process asked a
 handle with no choice open gives back first what was made since the floor or the last giving back
 when the requested node can still move. A node below the floor or at or below a handle already handed
 out can be numbered immediately. Ordinary collection still runs as the working store grows. A handle asked under a choice lifts the floor past
