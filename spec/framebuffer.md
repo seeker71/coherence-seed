@@ -727,7 +727,8 @@ On arm64 the stage installs `walked.rule`. The ledger records the implementation
 replacement recipe starts with its own count. A run that enters an image claims a due rebuild
 under the ledger lock only when the entire start matches. A longer start walks first and
 earns its own handoffs. The chooser gets the steps recorded at the claim plus the cost of
-the compiler tiers, its final build and the check of the build it reads back. The walker
+the compiler tiers, the compiler build and its readback check. On arm64 the claim also covers
+the compiler reproducing itself before the requested recipes run. The walker
 checks that work at sampling points. While compiled code runs between samples, it checks
 processor time as it returns temporary nodes.
 The chooser checks that the start can be saved and restores its checkpoint if it runs out
