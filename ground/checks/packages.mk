@@ -426,7 +426,7 @@ define verify_packages
     echo "packages: Form agrees with the arm64 assembler on $$(wc -l < "$$work/assembled") encodings"; \
   fi; \
   ./ck text ground/independent-encoder.ck > "$$work/encoder.reference" 2> "$$work/encoder.said" || { echo "independent-encoder.ck did not answer; it said:"; tail -c 512 "$$work/encoder.said"; echo "and its answer ended:"; tail -c 512 "$$work/encoder.reference"; $(or $(HOST_SAID),:); exit 1; }; \
-  CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/independent-resolver.ck > "$$work/resolver.reference" || { tail -c 512 "$$work/resolver.reference"; exit 1; }; \
+  CK_MEMORY_BYTES=268435456 CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/independent-resolver.ck > "$$work/resolver.reference" || { tail -c 512 "$$work/resolver.reference"; exit 1; }; \
   test "$$(wc -l < "$$work/encoder.reference" | tr -d ' ')" -gt 1000 || { echo "the encoder's reference answers are too few"; exit 1; }; \
   test "$$(grep -c '^\["resolved"' "$$work/resolver.reference")" -gt 100 || { echo "the resolver's reference answers are too few"; exit 1; }; \
   grep '^\["package"' "$$work/resolver.reference" | sed 's/^\["package"/["X"/' > "$$work/given"; grep '^\["resolved"' "$$work/resolver.reference" | sed 's/^\["resolved"/["X"/' > "$$work/back"; \
