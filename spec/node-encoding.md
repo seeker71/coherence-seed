@@ -122,6 +122,13 @@ audit requires the same packages and body counts as the incremental run
 and no new compilations on the second installation. Installation timings
 include checking and binding the declarations.
 
+The runtime comparison captures the outcome of each batch before consuming
+answers. A negative fixture names the expected fault and its payload and
+checks every invocation. Missing dependencies and unlisted faults fail the
+comparison. The audit tracks the original fixture cohort separately from
+the Git and document lenses and checks every package against the incremental
+inventory.
+
 `make bench-revision-edits` edits each function and method separately.
 It wraps the original return value in a true branch with a distinct unreachable
 fault, preserving the signature. For each installation it checks the published
