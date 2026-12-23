@@ -107,15 +107,21 @@ called. It is handed octets and answers octets, and opens no socket itself, so a
 
 | It speaks | |
 | --- | --- |
-| Cipher suite | `TLS_CHACHA20_POLY1305_SHA256`, and no other |
+| Cipher suites | `TLS_AES_128_GCM_SHA256`, `TLS_AES_256_GCM_SHA384` and `TLS_CHACHA20_POLY1305_SHA256` |
 | Groups | X25519, then P-256. A side that starts with another group is asked again (HelloRetryRequest) |
 | Signatures it checks | ECDSA with P-256 and SHA-256 or P-384 and SHA-384; RSA-PSS with SHA-256, SHA-384 or SHA-512 |
 | Signature it makes | ECDSA with P-256 and SHA-256 |
 | Beside them | the host's name (SNI), the protocol above (`http/1.1`), key updates, padding, and the records older machines between the two wait for |
 
-**AES-GCM is missing**, though RFC 8446 asks every implementation to have it. A server or client that takes only AES
-suites, as one held to FIPS rules does, is not reached: the greeting ends with `handshake_failure`. So does TLS 1.2, with
-`protocol_version`. Tickets for a later connection are read past, early data is not taken, and a client certificate is
+The suites stand in the order of the table where the processor has instructions for AES, since AES-GCM then takes about a
+quarter of the time of ChaCha20-Poly1305. Where it has none, ChaCha20-Poly1305 comes first, being the faster
+one there (`tls.suites-wanted`, [`spec/cipher.md`](cipher.md)). A server takes the first suite of its own order that the
+client names. After a question for another group the suite stays the one the question named.
+
+One key seals at most 2^24 records with AES-GCM, which is below the limit of RFC 8446, section 5.5. A side that has sent
+that many changes its key before it sends more. When the other side goes on past it, this side asks it for a new key.
+
+TLS 1.2 is not spoken: the greeting ends with `protocol_version`. Tickets for a later connection are read past, early data is not taken, and a client certificate is
 never sent: a server that insists on one ends the connection.
 
 What may come next is a table, `tls.turns`. A message that is not waited for, one that goes on past a change of keys, a
@@ -154,11 +160,13 @@ reading a request does.
 ### How it is held
 
 `ground/network-form.ck` replays two greetings recorded once with OpenSSL, a server's and a client's, each with a question for
-another group: whole, and octet by octet, with the end of the line judged after every octet. RFC 8448 has no trace with
-ChaCha20, so its key schedules and end-of-greeting values are compared, and its records are not. Octets of every message are altered one
+another group and with `TLS_AES_256_GCM_SHA384`: whole, and octet by octet, with the end of the line judged after every
+octet. The two traces of RFC 8448 with a full greeting, sections 3 and 5, use AES-128: their key schedules and end-of-greeting
+values are compared, and every protected record is written and opened as it stands there. With each suite, data passes before and after a change of
+keys, and over the limit on records. Octets of every message are altered one
 at a time and refused; the version in the head of an open record is the one thing the standard says to ignore.
 Every kind of message is offered in every state, under the right keys, and only the awaited ones pass. The
-rest are fragments, padding, an empty list of protocols, limits, wrong hosts, roots, times and signatures, and data after a change of keys.
+rest are fragments, padding, an empty list of protocols, limits, wrong hosts, roots, times and signatures, and a suite that was not offered or is another than the question named.
 
 ## The workers
 
