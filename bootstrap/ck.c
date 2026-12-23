@@ -1242,7 +1242,7 @@ static void reclaim(ChoicePoint *q) {
     rekey(A_CELLS, held, h, n, !fb->me.forwarding); rekey(A_FOREIGN_CELLS, fcell, h, n, 0); if (fb->me.forwarding) rekey(A_BOUND_BY_NODE, bykey, h, n, 0);
   }
   nn = to; nkids = k; nbytes = b; if (shared) ST(ln->n, to); ended_keys(to);
-  look = (look < q->mnode ? q->mnode : look) + (fb->me.top - q->mnode) / 4 + (int64_t)to - fb->me.top; if (look > to) look = to;
+  look = (q->all != 2 && look < q->mnode ? q->mnode : look) + (fb->me.top - q->mnode) / 4 + (int64_t)to - fb->me.top; if (look > to) look = to;
   uint64_t w = q->mids; if (w < idstop) idstop = 0;   /* ids made since stay for the nodes that stay, moved down with them */
   for (uint64_t r = q->mids; r < nids; r += IDREC) {
     H o; memcpy(&o, ids + r, 4); H n = fwd(o); if (!n) continue;

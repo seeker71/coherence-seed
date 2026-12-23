@@ -790,8 +790,9 @@ last open choice closed, is settled (`spec/framebuffer.md`, The substrate): it l
 choice point's mark, so no fail gives it back or moves it; what does is said below (What is live). A kept node whose writer was given back is written by the choice that
 kept it. A choice that stays open begins again from where things stand after the fail. While another
 choice is open around it, a fail weighs its walk first. Each node made pays for walking four, a
-walk costs the nodes between the choice's mark and the top. After a walk only unspent growth
-above that mark carries over. Loading a large start cannot pay for repeated walks of a later choice. A
+walk costs the nodes between the choice's mark and the top. After a choice's walk only unspent
+growth above its mark carries over. An outcome always walks its own span and leaves the enclosing
+choice's earlier growth available to that choice. Loading a large start cannot pay for repeated walks of a later choice. A
 walk nothing has paid for yet waits. So when nested choices close one
 after the other, what the inner ones kept is not walked once for each, and what a program throws
 away pays for its own giving back. The area
