@@ -189,6 +189,70 @@ token. Apply it with `edit.apply` and render the resulting root to obtain
 the new buffer. Language editing requires the writer. The standalone Git
 image provides the underlying node edits.
 
+### Writing a new implementation with a local model
+
+Set `EDIT_TARGET` to a NUMS function or method name. For a method, also
+set `EDIT_CLASS`. The local model writes a new return expression. NUMS
+resolves the inputs and builds a replacement block. No plan is needed.
+
+Try this on a copy of the query engine. Each example gives the inputs
+followed by the expected result. Drop `EDIT_SAVE=1` to preview the
+replacement function and run the examples without changing the file.
+
+```sh
+d=$(mktemp -d)
+cp nums/query.ck "$d/query.ck"
+printf %s 'Triple x and add 5.' |
+  make -s local-edit EDIT_PACKAGE="$d/query.ck" EDIT_TARGET=q.nibble \
+    EDIT_TESTS='[[0,5],[4,17],[-1,2]]' EDIT_SAVE=1
+```
+
+Use `make -s local-inputs` with the same package and target to see how the
+model's variables map to nodes. Instance fields come first in declaration
+order, then arguments. In this class, `x` reads the receiver's
+`projection.answer2` field and `y` reads the method argument.
+
+```sh
+cp ground/search-package.ck "$d/example.ck"
+make -s local-inputs EDIT_PACKAGE="$d/example.ck" \
+  EDIT_CLASS=projection.reference EDIT_TARGET=projection.mark
+printf %s 'Multiply x by y, then add 7.' |
+  make -s local-edit EDIT_PACKAGE="$d/example.ck" \
+    EDIT_CLASS=projection.reference EDIT_TARGET=projection.mark \
+    EDIT_SCOPE=class EDIT_TESTS='[[4,3,19],[2,6,19],[-1,2,5]]' EDIT_SAVE=1
+```
+
+`EDIT_SCOPE` selects the node the revision replaces. The default is
+`body`. Use `method` or `function` for the implementation, or `class` for
+its enclosing object. Each edit changes one return block. The signature,
+local declarations, fields and sibling methods stay intact. The whole
+previous body is replaced, including any effects it contained.
+
+The BMF cursor and source lexer read up to six inputs (`x y z a b c`),
+decimal integers, parentheses, unary minus, integer `+ - *`, integer
+comparisons, `len` (NUMS count) and `id` (raw bytes). A short
+`(defn f (x y) (add (mul x y) 7))` reply also works. Only the named
+inputs and supported operations can become code. The model cannot submit
+an arbitrary Form program or choose where to save.
+
+For a save, provide nonempty `EDIT_TESTS` using integers, booleans or
+strings, or an independent `EDIT_VERIFY` recipe. If both are supplied,
+both must pass. Examples check the decoded implementation on those
+inputs only. A custom verifier can check other values such as raw bytes.
+For example, use the unmodified query package with `EDIT_CLASS=q.id`,
+`EDIT_TARGET=q.run`, `EDIT_SCOPE=method`, `EDIT_VERIFY=ground/edit-verify.ck`
+and the task `Return id(x).`
+
+Recipes load `nums/view-edit-libs.ck` and call
+`(edit.author-request tree owner name task)` for the request. Use `no`
+for a free function's owner. Consume the reply with
+`(edit.author-answer tree current owner name "body" reply)`. To work
+directly from an expression, apply
+`(edit.author-change tree owner name "body" source)`. Run
+`(edit.author-check candidate owner name cases)` with native lists of
+examples and pass its verdict to `edit.verified`. The caller retains the
+original tree throughout. See `ground/edit.ck` for the round trip and undo.
+
 ### Choosing an edit with a small local model
 
 With the local `llama-q4` worker installed, try
@@ -273,7 +337,7 @@ original and the candidate decoded from its proposed storage bytes.
 It must answer exactly one `yes`. Plan and verifier files are executable
 Form and run with the caller's permissions.
 
-A save requires `EDIT_SAVE=1` and `EDIT_VERIFY`. NUMS checks the revision
+A menu-based save requires `EDIT_SAVE=1` and `EDIT_VERIFY`. NUMS checks the revision
 against its proposal and checks the storage round trip. The launcher
 compares the original bytes again under a per-file lock and renames a
 sibling file into place. The lock coordinates other `local-edit` saves.
