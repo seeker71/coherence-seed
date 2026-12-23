@@ -1472,7 +1472,7 @@ static int vouches(H w, uint32_t env) {   /* a writer's (pack code ..) node, in 
 /* ASK_SUSPEND keeps the frame and return address under CHOICE_RESUME. Kind 9 gives one answer.
  * Backtracking supplies RESUMED so ASK_RESUME can restore that frame. A cut leaves it for the next suspension.
  * A root recover can revoke gathered answers on re-entry, just as F_RECOVER restores f.vals. */
-enum { ASK_MKI = 247, ASK_MARKS = 248, ASK_MADE = 249, ASK_SUSPEND = 250, ASK_RESUME = 251, ASK_GIVE = 252, ASK_PEND = 253, LEAF_ARGS = 31, ASIDE_UP = 8, ASIDE_COMPARE = 7, ASIDE_PASS = 4, ASIDE_DURING = 5, ASIDE_HAND = 6, CHOICE_RESUME = 4, CHOICE_PASS = 5, CHOICE_COUNT = 6 };
+enum { ASK_ROOM_TRAIL = 246, ASK_MKI = 247, ASK_MARKS = 248, ASK_MADE = 249, ASK_SUSPEND = 250, ASK_RESUME = 251, ASK_GIVE = 252, ASK_PEND = 253, LEAF_ARGS = 31, ASIDE_UP = 8, ASIDE_COMPARE = 7, ASIDE_PASS = 4, ASIDE_DURING = 5, ASIDE_HAND = 6, CHOICE_RESUME = 4, CHOICE_PASS = 5, CHOICE_COUNT = 6 };
 /* Where marks stand: the bindings, those made from outside, the room trail, the cells' trail and the rooms. */
 typedef struct { uint32_t bind, out, rtrail, trail, rooms; } Stood;
 typedef struct { H bp; H by; H impl; H leaf; H v; uint32_t cp, given, argn, b, up, cut, since, own, words, pend, kept; uint64_t sees; H a[LEAF_ARGS]; int64_t told, pc; Stood began; uint32_t gathered; uint32_t preserve, gap, jcow, jpark_cap; uint32_t *jpark; } Suspended;
@@ -2117,6 +2117,10 @@ static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64
 static Ret CK_LEAF_ABI serve(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64_t a5, int64_t op, int64_t cm) {
   if (op == NODE && cm == 1) { catalogue_ids(); H h = constant((const uint8_t *)(uintptr_t)a0); if (h) return (Ret){ h, 4 }; fault(S_NO_NODE); faulted(); }
   if ((op & 255) == ASK_GIVE) return (Ret){ (int64_t)code_gives((uint64_t)a0), 0 };   /* the machine's value and reason move with what is kept */
+  if ((op & 255) == ASK_ROOM_TRAIL) {   /* code's room store grows the trail the way the walker does, and declines only when that growth cannot stand */
+    uint64_t need = (uint64_t)a0; const Area *rt = &fb->a[A_ROOM_TRAIL];
+    if (need > rt->peak && (need > rt->cap || !fits_growth(area_extent(rt, rt->peak), area_extent(rt, need)))) return (Ret){ 0, 3 };
+    room(A_ROOM_TRAIL, need); return (Ret){ 0, 0 }; }
   if ((op & 255) == ASK_PEND) { if ((a3 & 3) == PEND_POP) { const uint32_t *p = pend + *(uint64_t *)(intptr_t)a0; Stood s = { p[PC_BOUND], p[PC_OUT], (uint32_t)nrtrail, 0, (uint32_t)N(A_ROOMS) }; if (nnoted > p[PC_NOTED]) path_left(p[PC_NOTED], 0); restood(&s); }   /* a call taken up begins where it was put aside, as at a fail: holds and bindings put back, notes standing */ if (a3 & 4) { const uint32_t *p = pend + *(uint64_t *)(intptr_t)a0; code_gives((uint64_t)p[PC_GATHERED] << 32 | p[PC_STAMP]); } return (Ret){ (int64_t)pend_asked((uint64_t *)(intptr_t)a0, (uint64_t *)(intptr_t)a1, (uint64_t)a2, (uint64_t)a3 & 3), 0 }; }
   H v = W->v, why = W->reason; Ret r = ask(a0, a1, a2, a3, a4, a5, op, cm); W->v = v;
   if (!(r.k == 2 || (r.k == 4 && !r.v))) W->reason = why;
