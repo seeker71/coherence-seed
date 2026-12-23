@@ -345,6 +345,34 @@ LOCAL_COLD ?= 1
 LOCAL_REPLAY_ONLY ?= 0
 export LOCAL_ROUTER_DIR LOCAL_COLD LOCAL_REPLAY_ONLY
 
+# NUMS holds the offers across inference. Only an explicitly verified save publishes a package.
+.PHONY: local-edit local-tool
+local-edit local-tool: export EDIT_PACKAGE ?= ground/search-package.ck
+local-edit local-tool: export TOOL_FILE ?= README.md
+local-edit local-tool: export TOOL_GROUP ?= file
+export EDIT_SAVE EDIT_PLAN EDIT_VERIFY TOOL_ARG
+local-edit local-tool: ck nums/kinds.ck
+	@set -eu; umask 077; mode=preview; path="$$EDIT_PACKAGE"; lock=; \
+	  if test "$@" = local-tool; then mode=tool; path="$$TOOL_FILE"; \
+	  elif test "$${EDIT_SAVE:-0}" = 1; then mode=save; \
+	    test -n "$${EDIT_VERIFY:-}" || { echo "Saving needs an EDIT_VERIFY recipe" >&2; exit 1; }; \
+	    test -f "$$path" && test ! -L "$$path" || { echo "Expected a regular package" >&2; exit 1; }; fi; \
+	  case "$path" in -*) path="./$path";; esac; \
+	  if test "$$mode" = save; then t=$$(mktemp -d "$$(dirname "$$path")/.ck-edit.XXXXXXXX"); else t=$$(mktemp -d); fi; \
+	  trap 'if test -n "$$lock"; then rmdir "$$lock"; fi; rm -rf "$$t"' EXIT; \
+	  printf %s "$$t" >"$$t/root"; printf %s "$$path" >"$$t/path"; printf %s "$$mode" >"$$t/mode"; \
+	  if test "$$mode" = tool; then printf %s "$$TOOL_GROUP" >"$$t/group"; printf %s "$${TOOL_ARG:-}" >"$$t/arg"; \
+	  else cat <"$$path" >"$$t/original"; cat <"$${EDIT_PLAN:-/dev/null}" >"$$t/plan"; \
+	    if test "$$mode" = save; then cat <"$$EDIT_VERIFY" >"$$t/verify"; cp -p "$$path" "$$t/candidate.tmp"; fi; fi; \
+	  phase() { printf %s "$$1" >"$$t/phase"; $(QWEN_CK) model/edit-preview.ck 3<"$$t/root"; }; \
+	  phase ask >"$$t/request" || { cat "$$t/request" >&2; exit 1; }; \
+	  $(MAKE) -s local-ask <"$$t/request" >"$$t/reply"; test -s "$$t/reply"; \
+	  phase answer </dev/null >"$$t/result" || { cat "$$t/result" >&2; exit 1; }; \
+	  if test "$$mode" = save && test -s "$$t/candidate"; then \
+	    cat "$$t/candidate" >"$$t/candidate.tmp"; mkdir "$$path.edit-lock"; lock="$$path.edit-lock"; \
+	    test ! -L "$$path" && cmp -s "$$path" "$$t/original" || { echo "stale-root" >&2; exit 1; }; \
+	    mv -f "$$t/candidate.tmp" "$$path"; printf 'saved %s ' "$$path"; fi; cat "$$t/result"; echo
+
 .PHONY: local-route local-ask local-rate local-rate-locked
 local-rate local-fit local-refit: ck
 	@set -eu; umask 077; mkdir -p "$$LOCAL_ROUTER_DIR"; \
