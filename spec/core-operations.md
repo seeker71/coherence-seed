@@ -739,9 +739,9 @@ bootstrap once did as commands is written in form:
 | 90 | held | k | the node the cell k holds; nothing with the reason `empty` when it holds none |
 | 91 | trail | | data: the kind of a trail record |
 
-A cell is where a program keeps something it will change. Any node is a cell, and what tells one
-use from another is the shape of the node: `(lens.find "add")`, built with `join`, is the cell
-the lens keeps the entry for that word in. Holding costs one write.
+A cell is where a program keeps something it will change. Any node is a cell. Its shape distinguishes
+one use from another. The lens stores the lexicon row for `add` in the cell `(tuple lens.find "add")`.
+Holding costs one write.
 
 **A change to a cell is undone like everything else.** While a choice is open, what a cell held
 before each change goes on the trail, and a fail that returns to that choice puts it back; so do

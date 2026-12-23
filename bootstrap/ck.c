@@ -2512,9 +2512,10 @@ static H notice(Status status) { if (!numeric_io) return txt(SAYS(status));
   uint8_t ordinal[8] = { (uint8_t)status, 0, 0, 0, 3, 0, 2, 16 }; Status why;
   return mk(0, ROOT, ordinal, sizeof ordinal, &why);
 }
-static H file_node(const char *path) {      /* a node file: its records */
-  size_t len; Status why; uint8_t *b = load(path, &len);
-  H x = read_nodes(b, len, &why, 0);
+static H file_records(const char *path, int seed, Status *why) {      /* a node file: its records */ size_t len; uint8_t *b = load(path, &len);
+  H x = read_nodes(b, len, why, seed); ntext = (uint64_t)(b - text); return x;  /* decoded nodes own their bytes */
+}
+static H file_node(const char *path) { Status why; H x = file_records(path, 0, &why);
   if (!x) { say("refused ", SAYS(why)); exit(1); }
   read_seen(path, 0, 0, 0, x); return x;                  /* a start file is checked by the node it reads to */
 }
@@ -2646,9 +2647,8 @@ static H told(int n, char **paths) {
  * nothing it held back for later runs; the machine then shows the program's end again. */
 static void show(int fd, const char *word, H v) {
   answering = 1; Status why; if (v && v == full_at[full]) { H p[3] = { KID(v, 0), KID(v, 1), mki((int64_t)AR(full)->n) }; v = mk(1, E(LIST), p, 3, &why); }   /* full: the area and how much it held */
-  char path[PATH_MAX]; size_t len; Machine m = *W; uint64_t later = nafter, was = top; H q[2] = { 0, v ? mk(1, E(QUOTE), &v, 1, &why) : 0 }, t;
-  beside(path, "form/print.ck"); uint8_t *b = load(path, &len);
-  nafter = 0; top = 0; if ((q[0] = read_nodes(b, len, &why, 0))) run(q[0]);
+  char path[PATH_MAX]; Machine m = *W; uint64_t later = nafter, was = top; H q[2] = { 0, v ? mk(1, E(QUOTE), &v, 1, &why) : 0 }, t;
+  beside(path, "form/print.ck"); nafter = 0; top = 0; if ((q[0] = file_records(path, 0, &why))) run(q[0]);
   if (q[0] && q[1] && W->outcome == 'n') { q[0] = W->v; run(mk(1, E(CALL), q, 2, &why)); }
   t = q[0] && q[1] && W->outcome == 'n' && !nd[W->v].comp ? W->v : 0; m.ncode = W->ncode; m.ids = W->ids; *W = m; nafter = later; top = was; answering = 0;
   if (!t) die("form/print.ck beside the executable did not print the answer");
@@ -2676,11 +2676,11 @@ static H rest_call(H v, int w, H *a, uint32_t n) {        /* recipe w of them, c
 static int spent(void) { return W->outcome != 'n' && W->reason == full_at[full]; }   /* a region that is full takes no more */
 /* The run that takes the mark away is the one that trims; what is written after that marks again. A trim that dies waits for the next mark. */
 static void kept_trimmed(void) {
-  char path[PATH_MAX]; size_t len; Status why; struct stat mark; unsigned due = 0; const char *dirs[] = { kept_at, kept_code[0], kept_code[1] };
+  char path[PATH_MAX]; Status why; struct stat mark; unsigned due = 0; const char *dirs[] = { kept_at, kept_code[0], kept_code[1] };
   for (int i = 0; i < 3; i++) if (trim_path(path, dirs[i]) && !lstat(path, &mark) && S_ISDIR(mark.st_mode)) due |= 1u << i;
   if (!due || spent() || !rest_path || snprintf(path, sizeof path, "%sregion/trim.ck", home) >= (int)sizeof path || access(path, R_OK)) return;
   Machine m = *W; hidden = nbind; top = OWN | PM; H seed = facts(), v = rest_load(), h = v ? rest_call(v, 2, &seed, 1) : 0;
-  uint8_t *data = h ? load(path, &len) : NULL; H t = h ? read_nodes(data, len, &why, 0) : 0;
+  H t = h ? file_records(path, 0, &why) : 0;
   if (t) run(t);
   t = t && W->outcome == 'n' && nd[W->v].comp && nd[W->v].n == 1 ? W->v : 0;
   for (int i = 0; t && i < 3; i++) if ((due & (1u << i)) && trim_path(path, dirs[i]) && !rmdir(path)) {
@@ -2839,8 +2839,8 @@ static int64_t ck_freeze(int64_t value, int64_t status, uint8_t *out, int64_t ca
  * request before (a status and what to say, or nothing) and then reads the next, which it answers as a list of the node to run,
  * or answers the number the process leaves with. A request is run here, alone, since a choice open under it refuses the host. */
 static int port(int status, H why) {
-  char path[PATH_MAX]; size_t len; Status w; int64_t rc = 2; beside(path, "ice/port.ck");
-  uint8_t *data = load(path, &len); H code = read_nodes(data, len, &w, 0), r = code ? turn((H[]){ code, why ? mki(status) : E(NO), why ? why : E(NO), E(NO) }, 4) : 0;
+  char path[PATH_MAX]; Status w; int64_t rc = 2; beside(path, "ice/port.ck");
+  H code = file_records(path, 0, &w), r = code ? turn((H[]){ code, why ? mki(status) : E(NO), why ? why : E(NO), E(NO) }, 4) : 0;
   if (!code) die("the port beside the executable, ice/port.ck, is not records");
   while (r && nd[r].comp && nd[r].bp == E(LIST) && !why) {
     run(KID(r, 0)); H v = W->outcome == 'n' ? W->v : W->reason;
@@ -2865,9 +2865,9 @@ static void fulls(void) { for (int i = 0; i < A_COUNT + S_COUNT; i++) full_at[i]
  * and, before them, the layout's facts that region/rest.ck is told, held in a cell that an image keeps with its nodes. */
 static char seed_path[PATH_MAX];
 static void sow(int seen) {
-  size_t len; Status why; beside(seed_path, "ice/seed.ck");   /* read_seen keeps it */
+  Status why; beside(seed_path, "ice/seed.ck");   /* read_seen keeps it */
   if (!*home || access(seed_path, R_OK)) die("no seed beside the executable, ice/seed.ck");
-  uint8_t *b = load(seed_path, &len); H x = read_nodes(b, len, &why, 1), k = catalogue(REST_TOLD); int64_t v = 0;   /* the seed is what make header wrote from the writers: each node it holds is theirs */
+  H x = file_records(seed_path, 1, &why), k = catalogue(REST_TOLD); int64_t v = 0;   /* the seed is what make header wrote from the writers: each node it holds is theirs */
   if (!x || !nd[x].comp || nd[x].bp != E(LIST) || nd[x].n < 2 || !geti(KID(x, 0), &v) || v != FB_VERSION || !nd[KID(x, 1)].comp) die("the seed beside the executable, ice/seed.ck, is not records of its rows, or was made for another layout");
   int was = reading; reading = seen; read_seen(seed_path, 0, 0, 0, x); reading = was; touch(A_CELLS, k); held[k] = KID(x, 1);
   for (uint32_t i = 2; i < nd[x].n; i++) { H r = KID(x, i);      /* each row: a cell and the leaf it holds */
