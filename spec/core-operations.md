@@ -401,7 +401,8 @@ holds the operation's number.
   of its frames that a running self tail call holds, which the loop links at the member part's
   `roots`, and they move with their nodes; nothing older than where this call of code began, or last noted, is given back.
   Code asks it at the next alternative of a choice, the next integer of a range, the end of an
-  `all`, the next round of such a loop and before the next call taken (ask 253). Of what a path that goes on
+  `all`, the next round of such a loop and before the next call taken (ask 253). x86_64 code asks it at the next
+  round of a self tail call and the next integer of a range it gathers. Of what a path that goes on
   wrote again, each cell keeps its last note and its last hold after that. What the loops of the outermost call of code still
   leave is given back when it answers. Where
   the path is also marked it is left first (ask 248), so what it bound goes with its nodes. A function that fits its frame only without the places
