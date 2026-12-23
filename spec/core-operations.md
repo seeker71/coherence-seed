@@ -788,7 +788,12 @@ number across a fail back past where its node was made may name another node aft
 its id stays the same. A node made while no choice was open, and every node that stood when the
 last open choice closed, is settled (`spec/framebuffer.md`, The substrate): it lies below every
 choice point's mark, so no fail gives it back or moves it; what does is said below (What is live). A kept node whose writer was given back is written by the choice that
-kept it. A choice that stays open begins again from where things stand after the fail. The area
+kept it. A choice that stays open begins again from where things stand after the fail. While another
+choice is open around it, a fail weighs its walk first. Each node made pays for walking four, a
+walk costs the nodes between the choice's mark and the top, and what is not spent is carried over. A
+walk nothing has paid for yet waits. So when nested choices close one
+after the other, what the inner ones kept is not walked once for each, and what a program throws
+away pays for its own giving back. The area
 `gives` counts the times nodes were given back and names the choice, the mark and the top of the
 last time (`spec/framebuffer.md`). `ground/gives-back.ck` runs forty thousand outcomes of 64
 lists each, more nodes than the area holds, and ends with a note made in a failed branch, the
@@ -1343,6 +1348,9 @@ it (`form/fence.ck`, FLOOR.md).
 The fence compares an answer by closing the recipe over its arguments. A missing argument
 has no node to capture. That call keeps the native result directly. A native decline still
 records its reason and returns the call to the walker.
+When the code or the walk wrote a cell or a room, the walk is the call's one run and goes on to
+its end, as one answer or as a choice. Stopped at the step limit it would lose the writes the
+code journaled before it had made the same ones itself.
 
 The code steps aside while something bound from outside sits on an operation of the bootstrap or
 on an entry the program defines: a counter put on `add` from outside sees every addition, the
@@ -1420,6 +1428,15 @@ stores undone by a fail and is refused outside a room and for a width of three, 
 and swaps words of areas. Both CPU emitters read and write the same owned room at each word width
 and the walker supplies the reference. The AArch64 lowering and register-allocation sweep also checks
 its emitted code against the walker in `ground/rooms-aarch64.ck`.
+The register path sets a constant that takes two instructions just before the outermost loop that
+holds it, so every way to its use passes the place that set it; one outside a loop stays where it is.
+The same sweep has loops in both arms of a choice, one after another and one inside another.
+A let's value, an argument or an earlier part of a `seq` that gives nothing leaves the answer as it is
+when nothing asks for it. Compiled code finds out before it is written whether the answer would miss such a
+part. Where it would not and the part gives nothing, the code declines and the walker answers. It never takes the
+other arm of an `if` for it. The sweep holds this too, and `ground/code-or-walker.ck` holds it for `base.floor`.
+A node that is not there equals no node, itself included: `base.floor` and `x64.floor` take the else arm for it where the comparison
+is the condition, and `x64.floor` declines elsewhere. `ground/x64-gather.ck` holds this on x86_64.
 
 `load`, `store` and `cas` also take, in place of a room, an integer naming an area of the region:
 its number in the layout's rows (`region/layout.ck`: the process's own areas, then the

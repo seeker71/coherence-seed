@@ -423,3 +423,153 @@ local-exam: ck
 local-score: ck
 	@set -eu; empty=$$(mktemp); trap 'rm -f "$$empty"' EXIT; printf '{}' >"$$empty"; \
 	  $(QWEN_CK) model/score.ck 4<"$$empty" 5</dev/null; echo
+
+# A model chooses a probe order and a predicate. Only Form builds executable nodes.
+LOCAL_WORK_TREE ?= .
+LOCAL_WORK_RESUME ?=
+LOCAL_WORK_REVIEW ?= verify
+LOCAL_WORK_REPLAY ?= 0
+export LOCAL_WORK_TREE LOCAL_WORK_RESUME LOCAL_WORK_REVIEW LOCAL_WORK_REPLAY
+.PHONY: local-work local-work-offline
+local-work: ck
+	@sandbox-exec -p '(version 1)(allow default)(deny network*)' $(MAKE) -s local-work-offline
+
+local-work-offline: ck
+	@set -eu; umask 077; d=$$(mktemp -d); echo "Repository work receipts $$d"; \
+	  printf %s "$$d" >"$$d/root"; cp "$$LOCAL_WORK_TREE/form/base.aarch64.ck" "$$d/original"; \
+	  cp "$$LOCAL_WORK_TREE/floor/records.ck" "$$d/tracker"; \
+	  phase() { printf %s "$$1" | $(QWEN_CK) model/work.ck 3<"$$d/root" >"$$d/$$2" || { cat "$$d/$$2" >&2; return 1; }; }; \
+	  ask() { mode="$$1"; if test "$$1" = verify; then case "$$LOCAL_WORK_REVIEW" in compact|verify) mode="$$LOCAL_WORK_REVIEW";; *) exit 1;; esac; fi; phase "$$mode" "$$1.request"; \
+	    old="$$LOCAL_WORK_RESUME"; if test -n "$$old" && test -s "$$old/$$1" && cmp -s "$$old/$$1.request" "$$d/$$1.request" && \
+	      $(QWEN_CK) qwen/served.ck <"$$old/$$1" >/dev/null; then \
+	      printf '%s\n' "$$old" >"$$d/$$1.reused"; cp "$$old/$$1" "$$d/$$1"; \
+	    else test "$$LOCAL_WORK_REPLAY" = 0 || { echo "No matching $$1 receipt" >&2; exit 1; }; phase reserve "$$1.memory"; \
+	    /usr/bin/time -l $(MAKE) -s local-ask QWEN_DIR="$$d/spool" <"$$d/$$1.request" >"$$d/$$1" 2>"$$d/$$1.log" || { cat "$$d/$$1.log" "$$d/$$1" >&2; exit 1; }; fi; cat "$$d/$$1"; }; \
+	  probe() { $(QWEN_CK) model/work-check.ck 3<"$$d/$$1" >"$$d/$$2" || { cat "$$d/$$2" >&2; exit 1; }; cat "$$d/$$2"; echo; \
+	    if test "$$LOCAL_WORK_REPLAY" = 1; then mv "$$d/$$2" "$$d/$$2.fresh"; cp "$$LOCAL_WORK_RESUME/$$2" "$$d/$$2"; phase "$$2" "$$2.match"; fi; }; \
+	  ask plan; phase order order; for action in $$(cat "$$d/order"); do \
+	    case "$$action" in probe) probe original before;; inspect) phase inspect inspect;; *) exit 1;; esac; done; \
+	  ask diagnose; ask edit; if phase apply applied; then printf edit >"$$d/selected"; \
+	  else mv "$$d/applied" "$$d/rejected"; ask retry; phase reapply applied; printf retry >"$$d/selected"; fi; \
+	  probe candidate after; ask verify; phase gate verdict; \
+	  cmp "$$LOCAL_WORK_TREE/form/base.aarch64.ck" "$$d/original"; cat "$$d/verdict"; echo " candidate in $$d"
+
+.PHONY: local-work-check
+local-work-check: ck
+	@set -eu; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; printf %s "$$d" >"$$d/root"; \
+	  $(QWEN_CK) model/work-check.ck 3<form/base.aarch64.ck >"$$d/after" || { cat "$$d/after" >&2; exit 1; }; \
+	  cat "$$d/after"; echo; printf check | $(QWEN_CK) model/work.ck 3<"$$d/root"; echo; \
+	  cp floor/records.ck "$$d/tracker"; printf coverage | $(QWEN_CK) model/work-open.ck 3<"$$d/root"; echo
+
+.PHONY: local-work-next local-work-next-offline
+LOCAL_WORK_COMPACT ?= 0
+export LOCAL_WORK_COMPACT
+# Inference has no network. The suite also needs local loopback fixtures.
+LOCAL_WORK_APPLY ?= 0
+LOCAL_WORK_SCOPE ?= open
+export LOCAL_WORK_APPLY LOCAL_WORK_SCOPE LOCAL_WORK_DIR
+local-work-next: ck
+	@set -eu; umask 077; d=$$(mktemp -d); echo "Repository work receipts $$d"; \
+	  mkdir "$$d/digests"; export CK_DIGESTS="$$d/digests"; \
+	  printf %s "$$LOCAL_WORK_SCOPE" >"$$d/scope"; \
+	  : >"$$d/previous"; if test -n "$$LOCAL_WORK_RESUME" && test -f "$$LOCAL_WORK_RESUME/previous"; then cp "$$LOCAL_WORK_RESUME/previous" "$$d/previous"; fi; \
+	  if ! $(MAKE) -s local-work-next-offline LOCAL_WORK_DIR="$$d"; then \
+	    test "$$LOCAL_WORK_REPLAY" = 0 && test -s "$$d/replan" || exit 1; \
+	    mkdir "$$d/next"; cp "$$d/selected" "$$d/next/previous"; echo "Repository work receipts $$d/next"; \
+	    prior="$$d"; d="$$d/next"; $(MAKE) -s local-work-next-offline LOCAL_WORK_DIR="$$d" LOCAL_WORK_RESUME="$$prior"; fi; \
+	  if test "$$LOCAL_WORK_APPLY" = 1; then \
+	    test "$$LOCAL_WORK_TREE" = . && test "$$LOCAL_WORK_SCOPE" = open && test "$$LOCAL_WORK_REPLAY" = 0 || exit 1; \
+	    sandbox-exec -p '(version 1)(allow default)(deny network-outbound (remote ip "*:*"))(allow network-outbound (remote ip "localhost:*"))' \
+	      $(MAKE) -s local-work-publish LOCAL_WORK_DIR="$$d"; fi
+
+.PHONY: local-work-publish
+local-work-publish: ck
+	@set -eu; d="$$LOCAL_WORK_DIR"; test -n "$$d"; t="$$d/tree"; test "$$(cat "$$d/verdict")" = verified; \
+	  source_file=$$(cat "$$d/target"); git ls-files 'form/*.ck' 'nums/*.ck' | grep -Fxq "$$source_file"; \
+	  cmp "$$source_file" "$$d/original"; cmp floor/records.ck "$$d/tracker"; \
+	  git ls-files >"$$d/files"; git hash-object --stdin-paths <"$$d/files" >"$$d/inputs"; \
+	  git clone -q --local --shared --no-checkout . "$$t"; git -C "$$t" reset --quiet --mixed HEAD; \
+	  tar -cf "$$d/snapshot.tar" -T "$$d/files"; tar -xf "$$d/snapshot.tar" -C "$$t"; rm "$$d/snapshot.tar"; \
+	  git -C "$$t" add -N -- .; git -C "$$t" ls-files | cmp - "$$d/files"; \
+	  (cd "$$t" && git hash-object --stdin-paths <"$$d/files") | cmp - "$$d/inputs"; \
+	  cp "$$d/candidate" "$$t/$$source_file"; cp "$$d/resolved" "$$t/floor/records.ck"; \
+	  echo "Checking staged compiler in $$t"; \
+	  for goal in header local-work-check check-full kg; do \
+	    $(MAKE) -s -C "$$t" COLD=1 "$$goal" >"$$d/$$goal.log" 2>&1 || { tail -n 35 "$$d/$$goal.log" >&2; exit 1; }; \
+	    echo "$$goal passed"; done; \
+	  cmp "$$d/candidate" "$$t/$$source_file"; cmp "$$d/resolved" "$$t/floor/records.ck"; \
+	  git ls-files | cmp - "$$d/files"; git hash-object --stdin-paths <"$$d/files" | cmp - "$$d/inputs"; \
+	  grep -vxF -e "$$source_file" -e ice/seed.ck -e floor/records.ck "$$d/files" >"$$d/unchanged"; \
+	  (cd "$$t" && git hash-object --stdin-paths <"$$d/unchanged") >"$$d/tested"; \
+	  git hash-object --stdin-paths <"$$d/unchanged" | cmp - "$$d/tested"; \
+	  files="$$source_file ice/seed.ck floor/records.ck"; mkdir -p "$$d/prior/$$(dirname "$$source_file")" "$$d/prior/ice" "$$d/prior/floor"; \
+	  rollback() { for f in $$files; do if cmp -s "$$f" "$$t/$$f"; then cp "$$d/prior/$$f" "$$f"; fi; rm -f "$$f.new.$$$$"; done; }; \
+	  for f in $$files; do cp "$$f" "$$d/prior/$$f"; done; \
+	  trap rollback EXIT; trap 'exit 1' HUP INT TERM; \
+	  for f in $$files; do cp "$$t/$$f" "$$f.new.$$$$"; cmp "$$f" "$$d/prior/$$f"; mv "$$f.new.$$$$" "$$f"; done; \
+	  for f in $$files; do cmp "$$f" "$$t/$$f"; done; trap - EXIT HUP INT TERM; \
+	  printf '%s\n' $$files >"$$d/applied"; echo "Applied verified compiler, seed and tracker"
+
+local-work-next-offline: ck
+	@set -eu; umask 077; d="$$LOCAL_WORK_DIR"; test -n "$$d"; \
+	  printf %s "$$d" >"$$d/root"; engine=work-next; source_file=form/base.aarch64.ck; \
+	  if test "$$LOCAL_WORK_SCOPE" = open; then engine=work-open; else cp "$$LOCAL_WORK_TREE/$$source_file" "$$d/original"; fi; cp "$$LOCAL_WORK_TREE/floor/records.ck" "$$d/tracker"; \
+	  phase() { printf %s "$$1" | sandbox-exec -p '(version 1)(allow default)(deny network*)' env $(QWEN_CK) "model/$$3.ck" 3<"$$d/root" >"$$d/$$2" || { cat "$$d/$$2" >&2; return 1; }; }; \
+	  ask() { mode="$$1"; if test "$$LOCAL_WORK_COMPACT" = 1 && test "$$engine" = work-open && test "$$1" != review; then mode=small-$$1; elif test "$$LOCAL_WORK_COMPACT" = 1; then case "$$1" in edit|revise|clarify) mode=small-$$1;; esac; fi; \
+	    if test -n "$$LOCAL_WORK_RESUME" && test -f "$$LOCAL_WORK_RESUME/$$1.compact" && test "$$1" != review; then mode=small-$$1; fi; \
+	    phase "$$mode" "$$1.request" "$$engine" || exit 1; if test "$$LOCAL_WORK_REPLAY" = 1 || { test -n "$$LOCAL_WORK_RESUME" && test -s "$$LOCAL_WORK_RESUME/$$1.reply" && cmp -s "$$d/$$1.request" "$$LOCAL_WORK_RESUME/$$1.request"; }; then \
+	    cmp "$$d/$$1.request" "$$LOCAL_WORK_RESUME/$$1.request"; \
+	    $(QWEN_CK) qwen/served.ck <"$$LOCAL_WORK_RESUME/$$1.reply" >/dev/null; \
+	    cp "$$LOCAL_WORK_RESUME/$$1.reply" "$$d/$$2"; echo "replayed $$1"; \
+	    else if test "$$LOCAL_WORK_SCOPE" != proposal && test "$$1" != review && test "$$mode" = "$$1"; then \
+	      phase choose-reserve "$$1.memory" work; if test "$$(cat "$$d/$$1.memory")" = compact; then \
+	        mv "$$d/$$1.memory" "$$d/$$1.placement"; mode=small-$$1; phase "$$mode" "$$1.request" "$$engine"; fi; \
+	    elif test "$$1" != review && test "$$mode" = "$$1"; then phase q4-reserve "$$1.memory" work; fi; \
+	    if test "$$1" = review || test "$$mode" != "$$1"; then phase compact-reserve "$$1.memory" work; fi; \
+	    /usr/bin/time -l sandbox-exec -p '(version 1)(allow default)(deny network*)' $(MAKE) -s local-ask QWEN_DIR="$$d/spool" <"$$d/$$1.request" >"$$d/$$2" 2>"$$d/$$1.log" || { cat "$$d/$$1.log" "$$d/$$2" >&2; exit 1; }; fi; if test "$$mode" != "$$1"; then printf compact >"$$d/$$1.compact"; fi; cp "$$d/$$2" "$$d/$$1.reply"; cat "$$d/$$2"; }; \
+	  probe() { rc=0; (ulimit -t 15; export CK_NO_BOOT=1 CK_IMAGES= CK_DIGESTS= CK_MEMORY_BYTES=536870912; \
+	      sandbox-exec -p '(version 1)(allow default)(deny network*)(deny file-write*)(deny process-fork)(deny process-exec)(allow process-exec (literal (param "CK")))' \
+	        -D CK="$$(pwd -P)/ck" ./ck run "$$d/$$2.ck" "$$d/$$1") >"$$d/$$1.$$2" 2>&1 || rc=$$?; \
+	    if test "$$3" = entered; then \
+	      if test "$$rc" = 1 && test "$$(cat "$$d/$$1.$$2")" = "fault #33"; then return 0; fi; \
+	      echo "$$2 did not reach the selected recipe" >&2; head -c200 "$$d/$$1.$$2" >&2; return 1; fi; \
+	    test "$$rc" = 0 || { head -c200 "$$d/$$1.$$2" >&2; return 1; }; \
+	    test "$$(cat "$$d/$$1.$$2")" = "node #$$3" || { echo "$$1 $$2 expected #$$3" >&2; head -c200 "$$d/$$1.$$2" >&2; return 1; }; }; \
+	  exercise() { probe original "$$1" "$$2" && probe witness "$$1" entered; }; \
+	  diagnostic() { cat "$$d/$$1-error" >&2; \
+	    sed 's/^fault //' "$$d/$$1-error" | $(QWEN_CK) lens/show-canonical.ck lens/all.ck >"$$d/$$1-diagnostic" 2>/dev/null || cp "$$d/$$1-error" "$$d/$$1-diagnostic"; }; \
+	  holdout() { phase holdout hidden work-open && exercise fresh 32; }; \
+	  baseline() { phase tests spec work-open && exercise regression 32 && exercise control 33; }; \
+	  prepare() { ask group group; ask pick pick; phase selected selected work-open; ask source source; phase target target work-open || { echo 'Unknown source' >"$$d/replan"; return 1; }; \
+	    source_file=$$(cat "$$d/target"); grep -Fxq "$$source_file" "$$d/files" && cp "$$LOCAL_WORK_TREE/$$source_file" "$$d/original" || return 1; \
+	  phase index names work-open; \
+	    ask locate locate; phase inspect binding work-open && probe witness neutral 33 || { echo 'No matching binding' >"$$d/replan"; return 1; }; ask test test; printf test >"$$d/plan"; \
+	    if ! baseline 2>"$$d/test-error"; then diagnostic test; mkdir "$$d/failed-test"; \
+	      for f in spec regression.ck control.ck regression.expr control.expr original.regression original.control witness.regression witness.control; do if test -f "$$d/$$f"; then mv "$$d/$$f" "$$d/failed-test/"; fi; done; \
+	      ask retest retest || return 1; printf retest >"$$d/plan"; baseline || { echo 'No reproducible test after revision' >"$$d/replan"; return 1; }; fi; \
+	    ask fresh fresh; if ! holdout 2>"$$d/fresh-error"; then diagnostic fresh; mkdir "$$d/failed-fresh"; \
+	      for f in hidden fresh.ck fresh.expr original.fresh witness.fresh; do if test -f "$$d/$$f"; then mv "$$d/$$f" "$$d/failed-fresh/"; fi; done; \
+	      ask refocus fresh; holdout || { echo 'No fresh regression after revision' >"$$d/replan"; return 1; }; fi; }; \
+	  trial() { $(QWEN_CK) model/work-trial.ck 3<"$$d/$$1" 4<"$$d/$$2.ck" 5<"$$d/$$3" >"$$d/$$4" || { cat "$$d/$$4" >&2; return 1; }; cat "$$d/$$4"; echo; }; \
+	  family() { if test "$$LOCAL_WORK_SCOPE" = next; then phase matrix cases work-next || return 1; \
+	    for m in $$(cat "$$d/cases"); do phase "$$m" matrix work-next && trial candidate matrix matrix observed && \
+	      cp "$$d/matrix" "$$d/$$m.spec" && cp "$$d/observed" "$$d/$$m.result" && phase verify-family verified-family work-next || return 1; done; fi; }; \
+	  attempt() { phase apply diagnosis "$$engine" || return 1; \
+	    checkfile="$$d/candidate"; if test "$$engine" = work-open; then \
+	      probe candidate regression 33 && probe candidate control 33 && probe candidate fresh 33 || return 1; \
+	      if test "$$source_file" != form/base.aarch64.ck; then checkfile=form/base.aarch64.ck; fi; \
+	    else phase holdout hidden work-next && \
+	    trial candidate test spec result && trial candidate hidden hidden held && phase validate validation work-next && family || return 1; fi; \
+	    sandbox-exec -p '(version 1)(allow default)(deny network*)(deny file-write*)(deny process-fork)' env $(QWEN_CK) model/work-check.ck 3<"$$checkfile" >"$$d/after" && phase check comparison work; }; \
+	  phase inventory inventory.tsv "$$engine"; if test "$$engine" = work-open; then \
+	    { echo; git ls-files 'form/*.ck' 'nums/*.ck'; } >"$$d/files"; \
+	    sed -n 's@^form/\(.*\)\.ck$$@\1@p' "$$d/files" | tr '\n' ' ' >"$$d/stems"; prepare; \
+	  else ask pick pick; printf pick >"$$d/plan"; if ! phase test spec work-next; then mv "$$d/spec" "$$d/invalid"; \
+	    ask pick-again pick-again; printf pick-again >"$$d/plan"; phase test spec work-next; fi; \
+	  trial original test spec before; phase control reference work-next; trial original control reference control; phase reproduce reproduced work-next; fi; ask edit edit; printf edit >"$$d/editor"; \
+	  if ! attempt 2>"$$d/failure"; then cat "$$d/failure" >&2; mkdir "$$d/rejected"; \
+	    for f in candidate diagnosis hidden hidden.ck result held validation after comparison; do if test -f "$$d/$$f"; then mv "$$d/$$f" "$$d/rejected/"; fi; done; \
+	    test -s "$$d/reason" || echo 'Candidate failed validation.' >"$$d/reason"; ask revise revise; printf revise >"$$d/editor"; attempt || exit 1; fi; \
+	  ask review verify; phase verdict decision work; if test "$$(cat "$$d/decision")" = unstructured; then \
+	    mv "$$d/verify" "$$d/unstructured"; ask clarify verify; phase verdict clarified work; test "$$(cat "$$d/clarified")" = decided || { echo "Missing clean review verdict" >&2; exit 1; }; fi; phase gate verdict work; if test "$$LOCAL_WORK_SCOPE" != proposal; then phase resolve resolution "$$engine"; fi; cmp "$$LOCAL_WORK_TREE/$$source_file" "$$d/original"; \
+	  cmp "$$LOCAL_WORK_TREE/floor/records.ck" "$$d/tracker"; cat "$$d/verdict"; echo " candidate in $$d"

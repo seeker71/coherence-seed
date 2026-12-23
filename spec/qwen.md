@@ -261,3 +261,104 @@ matching caps and no reused prefixes. The seed's `prefill_ms` includes the first
 prediction. `decode_ms` covers subsequent passes, including the end marker if
 reached. `wall_ms` covers both and excludes tokenization, queueing and client
 startup. Measure the client separately for end-to-end latency.
+
+## Offline compiler work on Apple silicon
+
+`make -s local-work-check` compiles signed and unsigned quotient expressions
+and compares native answers and dynamic fault outcomes with the walker. It
+also checks signed divide instructions so a correct delegated answer cannot
+pass for native lowering. This comparison needs no model weights.
+
+`make -s local-work` runs one bounded repair under a macOS network denial.
+It expects a trusted tree with the open tail-only quotient item in
+`compiler-coverage` and the matching AArch64 emitter. To reproduce it after
+the change, point `LOCAL_WORK_TREE` at a trusted pre-fix checkout containing
+`floor/records.ck` and `form/base.aarch64.ck`. The compiler input executes
+locally. The network restriction does not isolate the filesystem.
+
+Form routes planning and review as reasoning, diagnosis and editing as code.
+The plan chooses the probe order. The editor proposes a disjunction of
+conjunctions over tail position, numerator shape and divisor ranges. Form
+checks the scope and allowed conditions, builds the guard as nodes and
+compiles the candidate in a separate process. A rejected edit gets one
+retry. Review and native comparisons must both pass. The printed directory
+retains requests, routing scores, replies, timing logs, failed attempts and
+the candidate. Inspect the candidate through the lens before adoption.
+The job leaves the checkout untouched.
+
+Set `LOCAL_WORK_RESUME` to a trusted receipts directory to reuse a completed
+reply when the request bytes match. A `.reused` file points to its source.
+The job recompiles both inputs and repeats the comparison. The cold load
+reserve and live memory guard still apply to new requests.
+
+Use `LOCAL_WORK_REVIEW=compact` to request the smaller Llama reviewer
+when memory is constrained. With `LOCAL_WORK_REPLAY=1`, all requests must
+match saved replies. No model is loaded. Both compilations run again and
+must reproduce every reported field except elapsed time. The original
+timings remain in the prompts and the new timings go into the fresh reports.
+
+### Choosing a compiler repair
+
+On Apple silicon, run `make -s local-work-next` with local Qwen Q4 and
+Llama Q4 installed. Form lists every open compiler part in `inventory.tsv`.
+The model chooses a group and an item, then a tracked file under `form/`
+or `nums/` and a named binding. It can use a short file name when it
+identifies one file. The menus and source excerpts fit a bounded prompt.
+`make -s local-work-check` checks selection against the live tracker.
+
+The model writes a regression and a control in Form. A separate request
+supplies another failing case before the model edits the recipe. Probes
+run with a CPU limit and without network, writes or child processes.
+The two regressions must change from no to yes and the control must stay
+yes. A fault cannot stand in for a failing assertion.
+Each probe runs again against a private copy with the selected recipe
+replaced by a deliberate fault. A neutral expression checks that loading
+the copy alone succeeds. A probe that skips the recipe or reuses the same
+call under a different assertion is rejected. Form replaces one
+unique span supplied by the model, preserves the recipe signature and
+checks the stored nodes by reading them back. The worker also exercises
+the existing quotient checks. A second model reviews the proposed change
+against the tracker text. Review and generated tests can miss a partial
+fix. Inspect the receipts before relying on a proposal.
+
+Selection covers more than the editor can change. A repair must fit one
+named recipe and pass the effect checks. Changes spanning files or the C
+bootstrap need further work. The worker allows one revision each for
+the test pair, the fresh case and the edit. A fresh case that fails gets
+its own diagnostic and a new request. If the source or binding cannot be
+located or the probes
+cannot reproduce the issue, a second attempt omits that item. The first
+directory retains the failure. Memory stops end the job.
+
+Inference runs with networking denied. Each call checks available memory
+before loading a model. Qwen needs twelve quiet samples above 80 GiB of
+free plus inactive memory with at most 5.5 GiB wired. Llama can take the
+call when its own reserve holds. `LOCAL_WORK_COMPACT=1` requests Llama.
+The runtime also watches memory pressure during inference.
+
+`LOCAL_WORK_RESUME` points to a receipt directory. The worker reuses
+replies only for identical requests. Add `LOCAL_WORK_REPLAY=1` to require
+recorded replies throughout and rerun verification without inference.
+
+### Publishing a checked repair
+
+The default run leaves a proposal in the printed directory.
+`make -s local-work-next LOCAL_WORK_APPLY=1` stages a reviewed edit and
+removes just the selected part from a copy of its group. The group stays
+open for any remaining work.
+
+The worker stages the compiler and tracker in a private copy of the tracked
+working files, regenerates the seed and runs `local-work-check`,
+`check-full COLD=1` and `kg`. Cold mode runs every full target without
+reusing verdicts. It uses the normal timing calibration and budget. The
+engine and host fixtures run independently under one native check.
+Inference denies network access. The checks permit local fixtures and
+deny external IP connections. The worker verifies source hashes before
+replacing the compiler, seed and tracker. A failed check leaves them
+unchanged. Publication neither commits nor pushes.
+
+For replay after installation, point `LOCAL_WORK_TREE` at the saved
+`prior` directory and `LOCAL_WORK_RESUME` at the receipts, and set
+`LOCAL_WORK_REPLAY=1`. Historical loop and quotient proposals use
+`LOCAL_WORK_SCOPE=apply` and `LOCAL_WORK_SCOPE=proposal` respectively.
+Replay cannot publish.
