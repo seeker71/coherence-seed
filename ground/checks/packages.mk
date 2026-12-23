@@ -575,8 +575,8 @@ define verify_packages
     touch "$$work/goplant/0a/1-d"; gotrim "$$work/goplant" 8; test "$$(ls "$$work/goplant/0a" | tr '\n' ' ')" = '1-d 3-d ' && test -f "$$work/goplant/trim.txt" || { echo "the bound of the Go cache did not keep the two entries used last"; exit 1; }; \
     if test -n "$(TURN)"; then for trim in gotrim gounlocked; do \
       for k in 1 2 3; do printf 1234 > "$$work/goplant/0a/$$k-d"; done; rm -f "$$work/goplant/reading" "$$work/goplant/trimming"; \
-      gorun "$$work/goplant" sh -c 'touch "$$0/reading"; n=0; until test -e "$$0/trimming" || test $$n -gt 500; do n=$$((n+1)); sleep 0.01; done; sleep 0.3; ls "$$0/0a" | wc -l | tr -d " " > "$$0/seen"' "$$work/goplant" & reader=$$!; \
-      n=0; until test -e "$$work/goplant/reading" || test $$n -gt 500; do n=$$((n+1)); sleep 0.01; done; touch "$$work/goplant/trimming"; $$trim "$$work/goplant" 0; wait $$reader; \
+      gorun "$$work/goplant" sh -c 'touch "$$0/reading"; n=0; until test -e "$$0/trimming" || test $$n -gt 500; do n=$$((n+1)); sleep 0.01; done; n=0; until test -e "$$0/trimmed.$$1" || test $$n -ge $$2; do n=$$((n+1)); sleep 0.01; done; ls "$$0/0a" | wc -l | tr -d " " > "$$0/seen"' "$$work/goplant" $$trim $$([ $$trim = gotrim ] && echo 30 || echo 3000) & reader=$$!; \
+      n=0; until test -e "$$work/goplant/reading" || test $$n -gt 500; do n=$$((n+1)); sleep 0.01; done; touch "$$work/goplant/trimming"; $$trim "$$work/goplant" 0; touch "$$work/goplant/trimmed.$$trim"; wait $$reader; \
       test -z "$$(ls "$$work/goplant/0a")" || { echo "a trim of the Go cache to nothing left an entry"; exit 1; }; \
       case "$$trim/$$(cat "$$work/goplant/seen")" in gotrim/3|gounlocked/0) :;; *) echo "a trim of the Go cache during a build ($$trim) was not seen as it is: $$(cat "$$work/goplant/seen") entries left under the build"; exit 1;; esac; done; fi; \
     gotrim "$(GO_CACHE)" $(GO_CACHE_BYTES); echo "packages: the Go cache is held to $(GO_CACHE_BYTES) bytes by last use, under the lock every go build holds (a trim during a planted build waited for it; without the lock it took the entries under it), $$(du -sk "$(GO_CACHE)" | cut -f1) KB now"; \
