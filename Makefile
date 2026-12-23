@@ -380,6 +380,8 @@ identity-audit: ck
 	  observe replay $(MAKE) -s identity-replay; \
 	  observe continuity $(MAKE) -s binding-continuity; \
 	  observe restart $(MAKE) -s identity-restart; \
+	  observe bounded env CK_NO_BOOT=1 CK_IMAGES= CK_MEMORY_BYTES=67108864 ./ck run ground/store-bounded.ck; \
+	  observe bounded-check grep -Fx '$(STORE_BOUNDED_WANT)' "$$d/bounded"; \
 	  hosts() { $(MAKE) -s settled-hosts > "$$d/processors" && cat "$$d/processors" && grep -q 'reconstruct matching' "$$d/processors"; }; \
 	  observe environments hosts; \
 	  observe incremental.csv $(MAKE) -s bench-incremental; \
