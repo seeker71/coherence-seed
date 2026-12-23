@@ -200,7 +200,7 @@ printf %s 'Change mark to multiply instead of add.' | make -s local-edit
 The default package is `ground/search-package.ck`. Set `EDIT_PACKAGE` to
 another registered package path to preview it. The command keeps the
 original package during inference, checks the current root on return and
-prints a Python preview or `unchanged`. It never saves the candidate.
+prints a Python preview or `unchanged`. The default mode leaves the package unchanged.
 
 In a recipe, load `nums/view-edit-libs.ck` and retain the menu while the
 model answers. For example, these bindings produce a local router request
@@ -236,6 +236,88 @@ location `ten` for an integer operand in `tree`, use
 digit with optional surrounding whitespace is accepted. Use `outcome` to
 inspect malformed replies. Check the revision status, semantic diff and
 behavior before saving. A valid digit can still select the wrong edit.
+
+### Choosing implementations and saving a verified package
+
+`make -s local-edit` previews by default. A trusted `EDIT_PLAN` recipe
+receives the original package and returns a list of proposals. Begin
+with `(edit.keep tree)` and wrap each change in `(edit.offer label change)`.
+The model sees the labels. NUMS retains the actual proposals across
+inference. A recipe may build replacements from other stored nodes.
+
+| Proposal | What changes |
+| --- | --- |
+| `(edit.class-change tree owner object)` | The named class's `b.object` shape |
+| `(edit.function-change tree owner name function)` | A method or function's `r.function` with the same signature |
+| `(edit.body-change tree owner name block)` | Its `r.block`, keeping the signature and local declarations |
+
+Use `no` as the owner for a free function. `edit.function-path` takes
+the same first three arguments and returns the implementation's path.
+The recipe decides which replacements make sense for that package.
+A matching shape alone cannot establish behavior.
+
+To try a save on a disposable copy of the query engine, run
+
+```sh
+d=$(mktemp -d)
+cp nums/query.ck "$d/query.ck"
+printf %s 'Change the q.id class to return raw ID bytes.' |
+  make -s local-edit EDIT_PACKAGE="$d/query.ck" EDIT_SAVE=1 \
+    EDIT_PLAN=ground/edit-options.ck EDIT_VERIFY=ground/edit-verify.ck
+```
+
+The example verifier runs the candidate's `q.id` method against the
+native ID operation. It rejects the other proposed implementations.
+Supply your own trusted verifier for a different task. It receives the
+original and the candidate decoded from its proposed storage bytes.
+It must answer exactly one `yes`. Plan and verifier files are executable
+Form and run with the caller's permissions.
+
+A save requires `EDIT_SAVE=1` and `EDIT_VERIFY`. NUMS checks the revision
+against its proposal and checks the storage round trip. The launcher
+compares the original bytes again under a per-file lock and renames a
+sibling file into place. The lock coordinates other `local-edit` saves.
+An unrelated writer can still race the final comparison and rename.
+A declined choice, stale snapshot or failed verification leaves the
+package alone. Recipes working in memory can use
+`(edit.verified revision verdict)` to obtain the checked root.
+
+### Choosing native tools
+
+```sh
+printf %s 'Count the words' | make -s local-tool TOOL_FILE=README.md
+printf %s 'Read text values at path' |
+  make -s local-tool TOOL_GROUP=document TOOL_FILE=README.md TOOL_ARG='//paragraph[2]'
+printf %s 'Show git status' | make -s local-tool TOOL_GROUP=git TOOL_FILE=nums/query.ck
+```
+
+| Group | Choices and arguments |
+| --- | --- |
+| `file` (default) | Word counts, literal grep with `TOOL_ARG`, first or last ten lines, lines or bytes |
+| `query` | JSON field or values, compact JSON, field on each JSON value, NUMS ID, reflected field or `rq`. Pass the field as `TOOL_ARG`. |
+| `document` | Select parts, values or links with `TOOL_ARG` as the selector, parse the document or list formats |
+| `git` | Status, working or staged diff, recent log, show a revision from `TOOL_ARG`, semantic changes or index entries. Supply the index path for the last choice. |
+
+For recipes, load `nums/view-edit-libs.ck`. The menu builder in
+`model/native-tools.ck` takes group, path and argument. Each choice
+holds a delayed call. Only the selected call reads its input. For example,
+this runs the same word count with a raw model reply of `"1"`.
+
+```
+(let
+  tools (step (read (file "model/native-tools.ck")))
+  options (call tools "file" "README.md" "")
+  action (edit.route options "1")
+  (all (call action)))
+```
+
+Use `edit.request` with these menus too. For a custom menu, pair a
+description and any held value with `edit.action`. For query steps use
+`(edit.run-query options digit subject)` to stream the answers directly
+from `q.go`. Query steps can include a complete pipeline. Paths, arguments
+and code come from the caller. The only model input to dispatch is the
+single digit.
+
 
 ## Git in recipes
 
