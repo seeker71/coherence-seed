@@ -78,6 +78,247 @@ index leaf calls `(q.go (quote (q.git-index)) index)` directly. The Git object I
 staged content. Opening `.path` reads the working copy, which may differ. The query steps
 are a subset of the familiar tools. They use the NUMS query language throughout.
 
+## Editing a NUMS program
+
+An occurrence is one route from a program root to a node. Two operands
+can share the same node ID and still have different routes. This recipe
+changes only the right operand and returns the resulting program.
+
+```
+(seq
+  (step (read (file "nums/edit-libs.ck")))
+  (let
+    tree (quote (r.plus (r.literal 2) (r.literal 2)))
+    change (edit.set tree (list "right" "value") 3)
+    revision (edit.apply tree change)
+    (q.go (quote (q.part "root")) revision)))
+```
+
+`edit.find tree value` yields a location for every equal occurrence.
+`edit.locate tree path` selects one. A location carries `root-id`, `path`,
+`target-id` and `value`. IDs use the same hexadecimal form as `q.id`.
+The empty path selects the root. Each step selects a direct child.
+
+| Step | Selection |
+| --- | --- |
+| `"body"` | A single reflected field |
+| `(edit.entry projection.mark)` | The unique declaration, method or member with that entry |
+| `(edit.item "statements" 0)` | The first child in the named variadic field |
+| `1` | The second child of the current node |
+
+Positions are zero-based. Invalid paths, ambiguous entries, incompatible
+operations and out-of-range splices fault before a change is applied.
+Use `outcome` to inspect those faults. These calls produce change records.
+
+| Call | Proposed change |
+| --- | --- |
+| `(edit.replace location value)` | Substitute one subtree |
+| `(edit.set tree path value)` | Locate and replace in one call |
+| `(edit.operation location r.multiply)` | Keep the operands when the reflected fields agree |
+| `(edit.splice location "arguments" 1 2 values)` | Replace two arguments starting at the second with the children of a list |
+
+Use an empty field name for a plain list. Removing zero items inserts,
+and supplying an empty list deletes. A replacement can wrap the selected
+value in a new node. These operations check structure. The caller still
+needs to check binding, kinds and behavior before publishing the result.
+
+`edit.apply` returns `status`, `prior`, `root` and `change`. Only `"applied"`
+changes the root. `"stale-root"`, `"stale-target"` and `"unchanged"` keep the
+supplied root. Even an unrelated change to the root requires a fresh
+location. `(edit.undo current revision)` and `(edit.redo current revision)`
+check the corresponding endpoint of the original revision. A rejected
+revision gives `"not-applied"`. No call writes a file.
+
+For a preview, load `nums/write-load.ck` and `nums/render.ck` before
+`nums/edit-libs.ck`. Pass the original registered path and the candidate
+root to `(write.render-node path candidate "nums/lang-csharp.ck" (list))`.
+The path supplies package metadata and dependencies. The candidate
+supplies the program. Use `nums/lang-python.ck` or `nums/lang-bml.ck`
+for the other views.
+
+Run `./ck run ground/edit.ck` for a complete example. It selects
+`projection.mark` in a stored package, changes addition to multiplication,
+runs both versions, asks `git.changes` which method changed, previews the
+candidate and checks that undo restores every view.
+
+### Editing a language view
+
+Load `nums/view-edit-libs.ck` in the checkout to work with a rendered
+package. `edit.project` takes the registered package path, the NUMS root,
+the language file and a scope path. It returns a snapshot with fields
+`file`, `root`, `language`, `scope` and `text`. An empty scope searches the
+whole package. Use a class, method or expression path to narrow the
+search. The text always shows the full package.
+
+This recipe returns two functions for opening a Python view and accepting
+an edited buffer. Keep the snapshot while the user types. Pass the latest
+NUMS root to the second function so a competing change gives `"stale-root"`.
+
+```
+(seq
+  (step (read (file "nums/view-edit-libs.ck")))
+  (tuple
+    {tree |
+      (edit.project "ground/search-package.ck" tree "nums/lang-python.ck" (list))}
+    {current snapshot buffer |
+      (edit.apply current (edit.read-view snapshot buffer))}))
+```
+
+Get the buffer with `(q.go (quote (q.part "text")) snapshot)`.
+In the example, change `return wadd(self.answer2, marker)` to
+`return wmul(self.answer2, marker)`. The generated runtime import can stay
+as it was. Render the returned root again to refresh it. In
+`nums/lang-bml.ck` or `nums/lang-csharp.ck`, the equivalent edit changes
+`+` to `*`. All three produce the same NUMS operation and preserve its
+operands.
+
+`edit.read-view` accepts one change to addition, subtraction or
+multiplication, or to a nonnegative decimal integer in an expression.
+It uses BMF tokens and the active writer's spelling rows to find candidate
+occurrences. It renders each candidate and requires exactly one match to
+the submitted text, allowing the original generated Python import header.
+An unchanged buffer produces a no-op. Use `outcome` around the read to
+keep an incomplete, ambiguous or unsupported buffer as a draft. Other
+changes, including extra formatting or comments, are rejected. No text
+from the buffer is executed.
+
+When the scope already selects the exact operator or an explicit
+`r.literal` integer, `(edit.token-change snapshot "wmul")` or
+`(edit.token-change snapshot "29")` builds a proposal from just that
+token. Apply it with `edit.apply` and render the resulting root to obtain
+the new buffer. Language editing requires the writer. The standalone Git
+image provides the underlying node edits.
+
+### Choosing an edit with a small local model
+
+With the local `llama-q4` worker installed, try
+
+```
+printf %s 'Change mark to multiply instead of add.' | make -s local-edit
+```
+
+The default package is `ground/search-package.ck`. Set `EDIT_PACKAGE` to
+another registered package path to preview it. The command keeps the
+original package during inference, checks the current root on return and
+prints a Python preview or `unchanged`. The default mode leaves the package unchanged.
+
+In a recipe, load `nums/view-edit-libs.ck` and retain the menu while the
+model answers. For example, these bindings produce a local router request
+and a function to consume its JSON response.
+
+```
+(seq
+  (step (read (file "nums/view-edit-libs.ck")))
+  (let
+    tree (read (file "ground/search-package.ck"))
+    options (edit.menu tree (list))
+    (tuple
+      (edit.request options "Change mark to multiply instead of add.")
+      {current reply | (edit.answer current options reply)})))
+```
+
+`edit.menu` offers zero to keep the original and two alternatives for
+each addition, subtraction or multiplication. Quoted data stays opaque.
+If labels repeat or the menu would need more than one digit, narrow the
+scope from `(list)` to a class, method or expression path. For other
+changes, supply a list of proposals yourself. For example, with a
+location `ten` for an integer operand in `tree`, use
+
+```
+(tuple
+  (edit.offer "Keep unchanged" (edit.set tree (list) tree))
+  (edit.offer "Use 29" (edit.replace ten 29)))
+```
+
+`edit.prompt` shows only the task and numbered labels. With a raw reply,
+`(edit.pick options "2")` returns the held proposal and
+`(edit.choose current options "2")` applies it in memory. Only one offered
+digit with optional surrounding whitespace is accepted. Use `outcome` to
+inspect malformed replies. Check the revision status, semantic diff and
+behavior before saving. A valid digit can still select the wrong edit.
+
+### Choosing implementations and saving a verified package
+
+`make -s local-edit` previews by default. A trusted `EDIT_PLAN` recipe
+receives the original package and returns a list of proposals. Begin
+with `(edit.keep tree)` and wrap each change in `(edit.offer label change)`.
+The model sees the labels. NUMS retains the actual proposals across
+inference. A recipe may build replacements from other stored nodes.
+
+| Proposal | What changes |
+| --- | --- |
+| `(edit.class-change tree owner object)` | The named class's `b.object` shape |
+| `(edit.function-change tree owner name function)` | A method or function's `r.function` with the same signature |
+| `(edit.body-change tree owner name block)` | Its `r.block`, keeping the signature and local declarations |
+
+Use `no` as the owner for a free function. `edit.function-path` takes
+the same first three arguments and returns the implementation's path.
+The recipe decides which replacements make sense for that package.
+A matching shape alone cannot establish behavior.
+
+To try a save on a disposable copy of the query engine, run
+
+```sh
+d=$(mktemp -d)
+cp nums/query.ck "$d/query.ck"
+printf %s 'Change the q.id class to return raw ID bytes.' |
+  make -s local-edit EDIT_PACKAGE="$d/query.ck" EDIT_SAVE=1 \
+    EDIT_PLAN=ground/edit-options.ck EDIT_VERIFY=ground/edit-verify.ck
+```
+
+The example verifier runs the candidate's `q.id` method against the
+native ID operation. It rejects the other proposed implementations.
+Supply your own trusted verifier for a different task. It receives the
+original and the candidate decoded from its proposed storage bytes.
+It must answer exactly one `yes`. Plan and verifier files are executable
+Form and run with the caller's permissions.
+
+A save requires `EDIT_SAVE=1` and `EDIT_VERIFY`. NUMS checks the revision
+against its proposal and checks the storage round trip. The launcher
+compares the original bytes again under a per-file lock and renames a
+sibling file into place. The lock coordinates other `local-edit` saves.
+An unrelated writer can still race the final comparison and rename.
+A declined choice, stale snapshot or failed verification leaves the
+package alone. Recipes working in memory can use
+`(edit.verified revision verdict)` to obtain the checked root.
+
+### Choosing native tools
+
+```sh
+printf %s 'Count the words' | make -s local-tool TOOL_FILE=README.md
+printf %s 'Read text values at path' |
+  make -s local-tool TOOL_GROUP=document TOOL_FILE=README.md TOOL_ARG='//paragraph[2]'
+printf %s 'Show git status' | make -s local-tool TOOL_GROUP=git TOOL_FILE=nums/query.ck
+```
+
+| Group | Choices and arguments |
+| --- | --- |
+| `file` (default) | Word counts, literal grep with `TOOL_ARG`, first or last ten lines, lines or bytes |
+| `query` | JSON field or values, compact JSON, field on each JSON value, NUMS ID, reflected field or `rq`. Pass the field as `TOOL_ARG`. |
+| `document` | Select parts, values or links with `TOOL_ARG` as the selector, parse the document or list formats |
+| `git` | Status, working or staged diff, recent log, show a revision from `TOOL_ARG`, semantic changes or index entries. Supply the index path for the last choice. |
+
+For recipes, load `nums/view-edit-libs.ck`. The menu builder in
+`model/native-tools.ck` takes group, path and argument. Each choice
+holds a delayed call. Only the selected call reads its input. For example,
+this runs the same word count with a raw model reply of `"1"`.
+
+```
+(let
+  tools (step (read (file "model/native-tools.ck")))
+  options (call tools "file" "README.md" "")
+  action (edit.route options "1")
+  (all (call action)))
+```
+
+Use `edit.request` with these menus too. For a custom menu, pair a
+description and any held value with `edit.action`. For query steps use
+`(edit.run-query options digit subject)` to stream the answers directly
+from `q.go`. Query steps can include a complete pipeline. Paths, arguments
+and code come from the caller. The only model input to dispatch is the
+single digit.
+
+
 ## Git in recipes
 
 Load `nums/git-libs.ck` once. This recipe collects the changed methods in a
@@ -140,8 +381,8 @@ branch names, refs, `HEAD` or first-parent suffixes such as `~2`.
 
 ### Standalone Git and source queries
 
-`nums/git-image.ck` links a stored recipe with Git, the BMF source grammars,
-document selectors, links, field reflection and query steps. Build once
+`nums/git-image.ck` links a stored recipe with Git, the structural editor,
+BMF source grammars, document selectors, links, field reflection and query steps. Build once
 in the checkout. The resulting CKNODES image includes its input data.
 Use a binary-safe shell such as the repository's Cygwin shell on Windows.
 
@@ -159,6 +400,9 @@ document. It also reads a Unicode identifier in Python.
 Use `ground/git.ck` as the input to exercise status, diff, log and show
 against the same in-memory repository as the native test. It checks
 untracked paths and the reflected field and node IDs of a changed method.
+It applies the changed value to the indexed method, checks that the
+result equals the working copy and undoes the edit. The standalone image
+edits nodes in memory. Language previews use the checkout's writer.
 The builder decodes valid loose objects in literal `git.input` records
 under `.git/objects/` once and stores the result alongside the original
 bytes. This trades image size for fewer steps in the browser. A lookup
