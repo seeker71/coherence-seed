@@ -2198,7 +2198,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
   case 1: code_dropped(); W->in_native = 0; coding = making = 0; ntk = left; unjournal(0); nnoted = 0; fb->me.taken += reading; fault(S_CRASH); break;              /* the processor faulted inside code a program gave */
   case 4: case 2: code_dropped(); if (answering == 2) answering = 0; printing_dropped(0);
     unjournal(0); nnoted = 0; coding = making = 0; ntb = 0; ntext = text_base;
-    if (choosing) { W->v = 0; W->outcome = 'f'; W->mode = M_DONE; return; } W->reason = full_at[full]; W->mode = M_FAULT; break;
+    if (choosing) { W->v = W->reason = 0; W->outcome = 'f'; W->mode = M_DONE; return; } W->reason = full_at[full]; W->mode = M_FAULT; break;
   case 3: code_dropped(); coding = making = 0; ntk = left; stay(0, 0); break;                              /* an operation code asked for faulted: the fault is the program's */
   }
   uint32_t during = 0; int declined = 0, ready = 0;           /* a replacement left this step to the seed; C did its step's preamble */
@@ -2947,11 +2947,11 @@ static int walked_choose(uint64_t *per, int starts) {
   if (!snapshot(&before, 0)) { let_go(&before); return 0; }
   q[1] = mk(0, E(BYTES), ledger + 24, (uint64_t)n * 128, &why); q[2] = mki(c.ns); q[3] = mki(c.sum); q[4] = mki(c.fresh);
   native_since = code_turns = 0; choice_ns = c.v[1]; choosing = W->step + (uint64_t)c.spare + (uint64_t)(repay > 0 ? repay : c.v[3]) / choice_ns; c.ns = host.clock(1); run(mk(1, E(CALL), q, 5, &why)); choosing = 0; c.ns = host.clock(1) - c.ns; a = W->v;
+  if (W->outcome == 'f' && W->reason) { char fell[64] = "a reason without a word"; H r = W->reason; while (nd[r].comp && nd[r].n) { uint32_t i = nd[r].n - 1; while (i && (nd[KID(r, i)].comp || nd[KID(r, i)].bp != E(TEXT))) i--; r = KID(r, i); } if (!nd[r].comp && nd[r].n < sizeof fell) cstr(fell, r); fb->me.faulted++; put(2, "ck: the rule that chooses for a start ended in a fault: "); put(2, fell); put(2, "\n"); }   /* said by a word of its reason, and counted: a start without code still answers right */
   c.op = 7; c.n = can_rest() && W->outcome == 'n' && !nd[a].comp ? nd[a].n : 0; c.walks = c.n ? (int64_t)(intptr_t)(bytes + nd[a].off) : 0; c.sum = (int64_t)(fb->me.trodden - from);
   if (!c.n) { put_back(&before); nreads = reads_n; } n = ledger_call(&c);   /* each row it compiled keeps its share of the steps */
   fb->me.chosen += n & 1; fb->me.unchosen += n >> 2; fb->me.choosing += (uint64_t)c.sum * (n & 1);   /* the chooser's runs and steps are the region's */
-  if ((n = n >> 1 & 1)) { settle(); image_rest(starts); } if (c.n && (!n || rested.later)) { put_back(&before); nreads = reads_n; n = 0; }
-  let_go(&before); *per = (uint64_t)c.ns; return (int)n;
+  if ((n = n >> 1 & 1)) { settle(); image_rest(starts); } if (c.n && (!n || rested.later)) { put_back(&before); nreads = reads_n; n = 0; } let_go(&before); *per = (uint64_t)c.ns; return (int)n;
 }
 static int command(int argc, char **argv) {
   char *as_port[3] = { argv[0], (char *)"execute", argc == 2 ? argv[1] : NULL };   /* the image alone (seed-run IMAGE) is the numeric port: */

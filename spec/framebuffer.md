@@ -781,7 +781,7 @@ For numeric fields, `make -s fb DO='tallies NAME pid steps missed'` reads publis
 It takes column offsets and widths from the tally layout and writes tab-separated values.
 `region("/ck.run.N") saved("run-processes")` lists published rows while other processes
 are still running. Each row holds the process group, PID, steps, uses, runs, falls,
-coding time, timed work, CPU time, total steps, program, start entry, miss reason and the four resource readings. The release report gives the number of processes with readings alongside the total. It sums traffic and instructions and takes the largest individual peak. Two processes in one
+coding time, timed work, CPU time, total steps, program, start entry, miss reason, the four resource readings, how often code was turned away because its writer was not vouched for, and how often the rule that chooses for a start ended in a fault. `make ground-isolated` and `make ground-files-form` stop at such a fault and name the member. The start itself says the word of the reason on the error output. The release report gives the number of processes with readings alongside the total. It sums traffic and instructions and takes the largest individual peak. Two processes in one
 group retain separate rows. The release report uses this same query and groups
 the finished processes by target. The region name is in `.ck-run`.
 It is there for what a region cannot be asked of, the many processes of a target that are gone: `make check-deep`
