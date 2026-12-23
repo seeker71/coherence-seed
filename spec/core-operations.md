@@ -802,6 +802,11 @@ lane's settled watermark where it stood before them while they ran. Once they cl
 is past their answer, which keeps its handle through the fails after it, and a note made after a
 hold on a key that the fail moves onto a page of cells not used before still stands.
 
+The store comparison counts nested choices on their own and inside a shared search.
+The standalone run checks the walk against the nodes the choices keep. Under the shared
+fence, the count includes work from the enclosing search. The deeper case must walk
+fewer nodes than there are distinct pairs of levels.
+
 ### What is live
 
 A run with no choice open has no fail to give its nodes back, and one under a choice may make far
