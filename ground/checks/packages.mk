@@ -656,7 +656,7 @@ define verify_packages
     pooled rustmutate count '/if let Val::Bool(_) = value {/{n;s/Val::Int(1)/Val::Int(2)/;}'; \
     pooled rustmutate holds 's/Val::Bool(yes) => yes,/Val::Bool(yes) => true,/'; \
     pooled rustmutate bytes 's/return Val::Int(bytes\.len() as i64);/return Val::Int(String::from_utf8_lossy(\&bytes).chars().count() as i64);/'; \
-    pooled rustmutate pack 's/\.map(|one| int(one) as u8)\.collect();/.map(|one| int(one) as u8).skip(1).collect();/'; \
+    pooled rustmutate pack 's/held\.push(\*n as u8)/held.push(0)/'; \
     pooled rustmutate shape 's/None => fault(Val::List(Rc::new(vec!\[entry("e\.member-shape"), text(name\.as_bytes()), entry(tree\.blueprint)\]))),/None => Val::Nothing,/'; \
     pooled rustmutate shift 's/Val::Int(((a as u64) >> n) as i64)/Val::Int(a >> n)/'; \
     pooled rustmutate join 's/Val::Entry("list") => Val::List(Rc::new(parts)),/Val::Entry("list") => node_of(entry("list"), parts),/'; \

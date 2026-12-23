@@ -32,7 +32,7 @@ A part that may answer nothing is not a kind. That is the effect kind the writer
 (`write.kind`: exactly once, may fail, may repeat), and a language that needs it reads it there.
 
 The order is `b.void` below every kind, `(list K)` below `list`, every kind below `b.any`. The join of two kinds
-is the one both fit: the same kind, `list` for two lists of different parts, `node` for two kinds of the catalogue, the union of the two (flattened, in the order met) for two other kinds a test can tell apart (`kinds.entry-checkable?`: not `b.any`, `b.anything`, `b.void` or an interface), `b.any` otherwise; a union fits a kind when each of its members does. A list is not a
+is the one both fit: the same kind, `list` for two lists of different parts, `node` for two kinds of the catalogue, the union of the two (flattened, in the order met, a member that fits another left out, though a declared object beside `node` stays named, since a language writes the two apart) for two other kinds a test can tell apart (`kinds.entry-checkable?`: not `b.any`, `b.anything`, `b.void` or an interface), `b.any` otherwise; a union fits a kind when each of its members does. A list is not a
 node and a number is not a node. A declared `node` is this `node`, and it is tested where a function is entered and
 where it answers; a value of a `b.anything` slot keeps that kind in the solver, so a local bound to it is *declared* too; no language is given it as a row.
 
@@ -178,13 +178,15 @@ them. These give facts:
   `(blueprint x)` with a written blueprint; and a part that is itself yes or no, asked as the condition;
 - `r.not` turns the arms round. Both sides hold where an `r.and` holds, and both fail where an `r.or` fails. Where an
   `r.or` holds, or an `r.and` fails, a part is of the kind either side leaves it;
-- both arms of an `r.if-else`, the arm of an `r.if`, and the options after one of a committed choice that answered nothing;
+- both arms of an `r.if-else`, the arm of an `r.if`, and the options after one of a committed choice whose test did not hold.
+  A test that itself can fail shows nothing to the options after it: they are also reached when it gave no answer;
 - a local bound to a part shares its facts, and a local bound to a test, or to a call of a function that answers one,
   gives what the test gives;
 - after a statement whose one arm returns, faults or fails, the other arm holds. After a call of a function that faults
   unless its test holds, the test holds. After an `r.while` its condition fails.
 
-A fact ends where its local is bound again, and a loop that binds a local ends what was known of it before the body.
+A fact ends where its local is bound again, also inside a condition or an operand that is reached before, and a loop that
+binds a local ends what was known of it before the body.
 A failed comparison with one number or text leaves the other values of that kind. A part whose blueprint is a shape
 that no package declares is an entry or a node, and is said to be no more than that. A call of a function that declares
 no more than `b.any` or a `list` is also read with the kinds and the written blueprints of its own arguments, so a
