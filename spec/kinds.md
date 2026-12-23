@@ -178,13 +178,15 @@ them. These give facts:
   `(blueprint x)` with a written blueprint; and a part that is itself yes or no, asked as the condition;
 - `r.not` turns the arms round. Both sides hold where an `r.and` holds, and both fail where an `r.or` fails. Where an
   `r.or` holds, or an `r.and` fails, a part is of the kind either side leaves it;
-- both arms of an `r.if-else`, the arm of an `r.if`, and the options after one of a committed choice that answered nothing;
+- both arms of an `r.if-else`, the arm of an `r.if`, and the options after one of a committed choice whose test did not hold.
+  A test that itself can fail shows nothing to the options after it: they are also reached when it gave no answer;
 - a local bound to a part shares its facts, and a local bound to a test, or to a call of a function that answers one,
   gives what the test gives;
 - after a statement whose one arm returns, faults or fails, the other arm holds. After a call of a function that faults
   unless its test holds, the test holds. After an `r.while` its condition fails.
 
-A fact ends where its local is bound again, and a loop that binds a local ends what was known of it before the body.
+A fact ends where its local is bound again, also inside a condition or an operand that is reached before, and a loop that
+binds a local ends what was known of it before the body.
 A failed comparison with one number or text leaves the other values of that kind. A part whose blueprint is a shape
 that no package declares is an entry or a node, and is said to be no more than that. A call of a function that declares
 no more than `b.any` or a `list` is also read with the kinds and the written blueprints of its own arguments, so a
