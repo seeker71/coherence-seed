@@ -781,9 +781,21 @@ backtracking language gives back its heap, except what no fail undoes and what t
 
 - what an `all` around it has gathered, the answer and the reason in hand, an outcome's answer
   and a range's numbers;
-- what notes hold and the cells they hold it in, a faster form, code that was born and the nodes
-  its bytes name by id, and bindings made from outside;
+- what notes hold and the cells they hold it in, a binding with its faster form and the nodes its
+  bytes name by id, and the blueprint of a room that stands;
 - the blueprint, the parts and the room of anything kept.
+
+What stands outside the nodes and names one, the bindings, the rooms and the code that was born, is
+followed in one place (`outside` in `bootstrap/ck.c`), for a fail, for a loop of code and for the live
+collection alike. A collection and a commit read all of these rows. A fail and a loop of code read
+those that can name a node made since the mark: for each kind of row the process knows places before
+which none names a node newer than one it keeps beside them, and a row written, or a writer the room
+trail puts back, moves them before itself. A leaf is not kept for having run: its runnable copy ends
+with it, the next one takes the first place it fits, and the process claims the memory of born code
+once, up to the farthest place it reached. An address kept beside a handle, as for the leaf in the
+cell of node, is forgotten there, since the handle can come to name another leaf. So a program that gives
+the address of its code to the host, for a signal, a callback or a thread, holds the leaf as long as
+the address is in use (`thread.door` in `host/thread.ck`).
 
 A nested range can gather several answers before walking the store again. It defers a walk
 while the trail stays unchanged, the new nodes and child handles each number fewer than a
@@ -822,9 +834,9 @@ A run with no choice open has no fail to give its nodes back, and one under a ch
 more than the fail will find, so the store gives back what is not live. Between two steps of the
 program's own run, with no code running, a node
 can be reached only by what the run holds: the node being evaluated, the answer and the reason, the
-frames, links, activations and arguments, every binding and its entry, every cell that holds a
-node and the cell's key, born code and the nodes its bytes name by id, the calls `after` holds
-back, the rooms' blueprints and the files read. A node whose id was asked for is not held for it:
+frames, links, activations and arguments, every binding with its entry, its faster form and the
+nodes that form's bytes name by id, every cell that holds a node and the cell's key, the calls
+`after` holds back, the rooms' blueprints and the files read. A node whose id was asked for is not held for it:
 an id names a node while something else holds it (`spec/node-encoding.md`, section 3). When this lane reaches its reclamation threshold, the
 walker gives back unreachable nodes as it would on a fail: what stays moves
 down in the order it was made, with its parts, its cell, its bindings and its id, everything the
@@ -847,7 +859,8 @@ and collects temporary nodes while loading each new file, normally when the node
 population grows by an eighth. The program keeps the completed start below its collection floor.
 `handle` lifts the floor above the node it is asked of, so a handle kept as a number names the same
 node afterwards: the head keeps the highest handle given, by the walker or by code, and each giving
-back starts above it. So that the floor lifts over nothing but what the run holds, a lone process asked a
+back starts above it. A loop of code gives back from above that handle too, so one that
+takes a handle of a node it made in each turn gives nothing back. So that the floor lifts over nothing but what the run holds, a lone process asked a
 handle with no choice open gives back first what was made since the floor or the last giving back
 when the requested node can still move. A node below the floor or at or below a handle already handed
 out can be numbered immediately. Ordinary collection still runs as the working store grows. A handle asked under a choice lifts the floor past
@@ -1358,6 +1371,10 @@ none; for an e that is not bound, nothing with `unbound`. The choice of what wal
 The last word of the walked ledger header (offset 16) accumulates the steps of evicted rows modulo 2⁶⁴. A replacement starts at zero. This preserves the aggregate across evictions, without retaining individual keys.
 A full ledger gives up its coolest row: a recipe weighed by its walked steps, a start by the steps of its whole life, so a
 claim, which sets a start's steps back to zero, does not throw out the row that holds its claims and costs.
+The row of a recipe also holds, in its last eight bytes, one bit for each start that walked it, a place taken from the
+start's name, which is its image's: programs that load the same files are one start, whatever they are asked. A choice
+gathers a recipe not compiled yet when its own start walked it, and a compiled group when its own start walked one of the
+group. A row without a bit, and one whose entry has more than 56 bytes, is every start's.
 
 `(fast e no)` takes that binding's faster form away and answers the code it took, or no when it had none: from then on
 the recipe runs wherever the binding runs, and no fail gives the code back. The fence heals with
@@ -1732,8 +1749,8 @@ it was compiled from, the leaf declines and the walker runs the definition.
 - Where emitted code declines, the work is done twice: once until it declines, then on the
   walker. It goes on computing while it unwinds, so a recursion that branches can spend long on
   answers it will discard.
-- Finding a leaf's runnable copy reads the born code from the oldest up, so it grows with how
-  many leaves have been run. What runs a node is found through an index and does not.
+- Finding a leaf's runnable copy reads the born code from the first place up, so it grows with how
+  many leaves that ran still stand. What runs a node is found through an index and does not.
 - What is not an operation has no binding: the store's own making of nodes and the host
   functions that reserve memory and make code runnable. A raw call passes eight arguments in
   the registers AArch64 has for them, so a host function that takes a varying number of them,

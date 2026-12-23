@@ -299,7 +299,7 @@ table, by the layout's rows, and the member part after them.
 | bound-by-node | words | for each node, its newest binding of the program in the low 18 bits and its newest from outside above them, each one's `prev` the one before; it can be rebuilt from the bindings |
 | outside | binding | what was bound from outside the run: seen by every layer of the program, and not undone by a fail |
 | cells | words | for each node used as a cell, the node it holds |
-| trail | trail | while a choice is open, what a cell held before each change, so a fail puts it back; and, kept, the last note per cell on a restored path, faster forms and born code, so a fail leaves them and keeps what they hold |
+| trail | trail | while a choice is open, what a cell held before each change, so a fail puts it back; and, kept, the last note per cell on a restored path, so a fail leaves it and keeps what it holds |
 | reader-opened, gathering-children, gathering-bytes, print-numbers, text | words, bytes | working lists of the reader of records and of the store, and every file read |
 | stack | bytes | the machine stack of the C code and of code leaves |
 | asked, answered | bytes | the records of a node another process asks the run to evaluate, and the records of its outcome |
@@ -781,7 +781,7 @@ For numeric fields, `make -s fb DO='tallies NAME pid steps missed'` reads publis
 It takes column offsets and widths from the tally layout and writes tab-separated values.
 `region("/ck.run.N") saved("run-processes")` lists published rows while other processes
 are still running. Each row holds the process group, PID, steps, uses, runs, falls,
-coding time, timed work, CPU time, total steps, program, start entry, miss reason and the four resource readings. The release report gives the number of processes with readings alongside the total. It sums traffic and instructions and takes the largest individual peak. Two processes in one
+coding time, timed work, CPU time, total steps, program, start entry, miss reason, the four resource readings, how often code was turned away because its writer was not vouched for, and how often the rule that chooses for a start ended in a fault. `make ground-isolated` and `make ground-files-form` stop at such a fault and name the member. The start itself says the word of the reason on the error output. The release report gives the number of processes with readings alongside the total. It sums traffic and instructions and takes the largest individual peak. Two processes in one
 group retain separate rows. The release report uses this same query and groups
 the finished processes by target. The region name is in `.ck-run`.
 It is there for what a region cannot be asked of, the many processes of a target that are gone: `make check-deep`
