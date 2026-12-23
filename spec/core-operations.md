@@ -1277,7 +1277,10 @@ the signed terms offline. Those control signatures identify what was authorized.
 attest to a specific arrival, including the ticket, control revisions and observed time.
 The sender can check that separate receipt on reconnection. [Mesh receipts](mesh-receipts.md)
 
-`host/ed25519.ck` uses a locally installed libsodium provider. Malformed inputs, invalid
+`host/ed25519.ck` and participant signing use the system corecrypto symbols on macOS.
+These are private OS interfaces. A missing operation fails closed. Linux and Windows
+use locally installed libsodium. The system signer can randomize signatures, so the
+participant checks verify each proof against the expected public key. Malformed inputs, invalid
 signatures and an unavailable or failing provider have distinct outcomes. The maintained
 comparison covers published vectors, including empty and binary messages, and exercises
 provider cleanup. [libsodium detached signatures](https://doc.libsodium.org/public-key_cryptography/public-key_signatures) · [RFC 8032 test vectors](https://www.rfc-editor.org/rfc/rfc8032#section-7.1)
