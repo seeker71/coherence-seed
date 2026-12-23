@@ -1631,6 +1631,7 @@ LAYOUT_PLANT = (seq (step (read (file "form/compile.aarch64.ck"))) (let fib {n |
 LAYOUT_SED = -e '/^      (bind form.values$$/,/})$$/s/(tuple$$/(tuple planted/' -e 's/{same-as last-use /{planted same-as last-use /' \
   -e '/^      (bind form.places$$/,/})$$/s/(tuple$$/(tuple planted/' -e 's/{bounds-moved source /{planted bounds-moved source /'
 
+# The change planted in the baseline writes a checked add as adds with LSR #0 for LSL #0: other bytes with the same meaning, so the walker's leaf it makes still runs.
 # A stage folder is made first, in a folder of its own under STAGE_BYTES, and what the line asks through the stage is asked of it.
 check-header: STAGED = env CK_IMAGES="$$staged" ./ck text
 check-header: ck
@@ -1664,7 +1665,7 @@ check-header: ck
 	  cp -R form region lens ice nums bmf "$$work"/; cp ck "$$work/ck"; \
 	  ./ck text lens/to-words.ck lens/all.ck <form/baseline.aarch64.ck >"$$work/baseline.txt"; \
 	  ./ck text lens/to-words.ck lens/all.ck <form/compile.aarch64.ck >"$$work/emitter.txt"; \
-	  sed 's/(a64.word 0x9b407c10 (list (a64.to 5 5 0) (a64.to 16 5 1)))/(a64.word 0x9b407c10 (list (a64.to 5 5 1) (a64.to 16 5 0)))/' "$$work/baseline.txt" >"$$work/baseline.planted"; \
+	  sed 's/(a64.word 0xab000000 /(a64.word 0xab400000 /' "$$work/baseline.txt" >"$$work/baseline.planted"; \
 	  sed 's/(a64.slot 1 49)/(a64.slot 1 48)/' "$$work/emitter.txt" >"$$work/emitter.planted"; \
 	  if cmp -s "$$work/baseline.txt" "$$work/baseline.planted" || cmp -s "$$work/emitter.txt" "$$work/emitter.planted"; then echo "header: a planted change is not a change"; exit 1; fi; \
 	  printf '(held frame)' | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/leaf.ck"; \
