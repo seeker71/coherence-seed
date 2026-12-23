@@ -471,6 +471,66 @@ table.data th {
   margin-top: 0.4rem;
 }
 
+.quick-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.75rem;
+}
+
+.quick-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.34rem 0.72rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.quick-pill:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.spark-box {
+  margin-block: 0.65rem;
+  padding: 0.55rem 0.65rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--code-bg);
+  color-scheme: dark;
+}
+
+.spark-box svg {
+  display: block;
+  width: 100%;
+  height: 92px;
+  cursor: pointer;
+}
+
+.spark-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+  font-size: 0.76rem;
+  color: #cbd5e1;
+  margin-top: 0.35rem;
+}
+
+.tour-log {
+  margin-top: 0.45rem;
+  font-size: 0.82rem;
+  color: var(--ok);
+  font-weight: 600;
+  min-height: 1.25em;
+}
+
 .doc-link {
   display: inline-block;
   margin-top: 0.75rem;

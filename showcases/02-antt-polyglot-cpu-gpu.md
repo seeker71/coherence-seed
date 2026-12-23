@@ -166,7 +166,16 @@ func (self TieredPlan) NetTotal(quantity int64, discountPct int64) int64 {
 
 </details>
 
-### 1. One Node Package Viewed Through Four Interactive Lenses
+### 1. Structural Multi-Language View Editing, Pure-Form Git & DocLens (`ground/edit.ck`, `ground/git.ck`, `ground/doclens.ck`)
+
+Because every language view projects from one content-addressed NUMS graph, edits and repository tooling operate directly on the nodes themselves in pure Form:
+
+- **Structural view editing (`nums/edit.ck`, `nums/view-edit.ck`, `model/edit-preview.ck`):** modifies a NUMS package through its projected language view while keeping every node invariant intact (`./ck run ground/edit.ck` → `node #33`).
+- **Pure-Form Git & image reader (`nums/git.ck`, `nums/git-image.ck`):** reads Git objects, commits, trees, and packed `.ice` images directly from Form (`./ck run ground/git.ck` → `node #33`).
+- **Pure-Form DocLens (`nums/doclens.ck`):** extracts and checks structured documentation directly from node records (`./ck run ground/doclens.ck` → `node #33`).
+- **Counted AArch64 loop lowering (`form/base.aarch64.ck`):** self-hosted compiler lowers carried integer chains and 16-byte taking streams into one counted register loop that suspends once per answer.
+
+### 2. One Node Package Viewed Through Four Interactive Lenses
 
 Passing `ground/package-operations.ck` through `nums/write-text.ck` renders the exact same content-addressed functions into nine target lenses without editing a single node. Expand any lens below:
 
