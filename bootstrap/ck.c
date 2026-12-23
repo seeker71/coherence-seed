@@ -1194,13 +1194,13 @@ static void ended_keys(H to) { int a[] = { A_CELLS, A_BOUND_BY_NODE, A_PRINT_NUM
     if (PAGE_KEY(a[i],dense) > N(a[i])) PAGE_KEY(a[i],dense) = N(a[i]); } machine_takes(was * FB_PAGE, fb->me.charged * FB_PAGE); }
 static void reclaim(ChoicePoint *q) {
   fb->me.low = q->mnode; fb->me.top = nn; fnode = q->node; if (sw > fb->me.low) die("a fail would give back settled nodes");
-  uint64_t rtop = q->mtake, pending = ncoll - q->mcoll, page = FB_PAGE / sizeof(Node);  /* the rooms a note's cell keeps stand though no node was made since: its leaf may be a lane's */
+  uint64_t rtop = q->mtake, pending = ncoll - q->mcoll, page = FB_PAGE / sizeof(Node), span = fb->me.top - fb->me.low, need = ntext + span * 4 + 64;
   for (uint32_t i = q->mtrail; i < ntrail; i++) if (trail[i].bp == E(NOTE)) { kept_room(trail[i].key, q, &rtop, 0); kept_room(trail[i].old, q, &rtop, 0); }
   if (q->all == 3 && ncoll > q->mcoll && pending > page && coll[ncoll-1].v < q->mnode) pending = page;  /* a range over old nodes gives indices back by the page */
-  if (fb->me.top <= fb->me.low || (q->bp && q->all != 2 && ncp > 1 && (int64_t)fb->me.top + q->mnode < 2 * look + (int64_t)pending)) { N(A_ROOMS) = rtop; fb->me.top = 0; return; }
-  uint64_t need = ntext + (uint64_t)(fb->me.top - fb->me.low) * 4 + 64;
+  int batch = q->all == 3 && ncoll > q->mcoll && ntrail == q->mtrail && span < page && nbytes - q->mbytes < FB_PAGE && nkids - q->mkids < page;
+  if (fb->me.top <= fb->me.low || (q->bp && q->all != 2 && ncp > 1 && (batch || (int64_t)fb->me.top + q->mnode < 2 * look + (int64_t)pending))) { N(A_ROOMS) = rtop; fb->me.top = 0; return; }
   if (need > fb->a[A_TEXT].peak && (need > fb->a[A_TEXT].cap || !fits_growth(area_extent(&fb->a[A_TEXT], fb->a[A_TEXT].peak), area_extent(&fb->a[A_TEXT], need)))) return;
-  uint64_t mark = ntext, k = q->mkids, b = q->mbytes; fw = talloc((size_t)(fb->me.top - fb->me.low) * 4);
+  uint64_t mark = ntext, k = q->mkids, b = q->mbytes; fw = talloc(span * 4);
   if (q->all == 2 || q->all == 3) { root(q->coll); } if (q->all == 3) root(q->i);
   root(W->v); root(W->reason); if (code_gathered != UINT32_MAX) code_holds(1); if (fb->me.forwarding) forwarded(); else effect_handles(1);
   for (uint32_t i = q->mcoll; i < ncoll; i++) root(coll[i].v);

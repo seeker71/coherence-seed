@@ -785,8 +785,11 @@ backtracking language gives back its heap, except what no fail undoes and what t
   its bytes name by id, and bindings made from outside;
 - the blueprint, the parts and the room of anything kept.
 
-A range that gathers older nodes can give back temporary indices by the page. The latest
-answer guides when to collect. Every gathered value still participates in marking and forwarding.
+A nested range can gather several answers before walking the store again. It defers a walk
+while the trail stays unchanged, the new nodes and child handles each number fewer than a
+page of nodes, and the new leaf bytes occupy less than a page. A range that gathers older
+nodes can give back temporary indices by the page. Every gathered value still participates
+in marking and forwarding. Even when a walk is deferred, notes keep the rooms they name.
 
 What stays moves down in the order it was made, so its handle can change: a handle kept as a
 number across a fail back past where its node was made may name another node afterwards, while
