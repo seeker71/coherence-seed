@@ -15,8 +15,9 @@ written to the database: the catalogue is read in one transaction that only read
 
 ## What is made
 
-For a table `orders` the package `shop` has the class `shop.orders` with a member such as `shop.total` for each column, and the
-function `shop.orders-table`. A column that can be left empty has a kind that can be missing, `(b.union text b.missing)`; any other is
+For a table `orders` the package `shop` has the class `shop.order` with a member such as `shop.total` for each column, and the
+function `shop.orders-table`. A class has the singular of its table: `graph_nodes` gives `graph-node`, `statuses` gives `status`. The
+endings are rows, `types.plurals`. Where another table or a column of its own has that word, the class keeps the word of the table. A column that can be left empty has a kind that can be missing, `(b.union text b.missing)`; any other is
 always there. The names the database uses stay in the description, so `Unit Price` is asked for as it is spelled there while its member
 is `unit-price`. Any name the database takes is asked for as it stands, also one with a line end in it. The sentences beside the classes carry the comments of the database.
 
@@ -31,7 +32,7 @@ A query over the classes is a package of its own:
           (r.return
             (r.call table.where
               (r.call table.rows-of (r.call shop.orders-table))
-              (r.call table.above (r.literal (b.member-ref shop.orders shop.total)) (r.parameter "from")))))))))
+              (r.call table.above (r.literal (b.member-ref shop.order shop.total)) (r.parameter "from")))))))))
 ```
 
 It becomes nodes with the file beside it, which gives its words: `printf 'large.txt\nshop.ck\n' | ./ck text nums/resolved.ck > large.ck`. A
@@ -73,9 +74,10 @@ A foreign key into a table that is left out stays a plain column, and the report
 compared, is left out of the class with a note.
 
 A type that no kind stands for is carried as `table.as-written`: the words the database writes for it. It can be read and shown, and not
-compared. In PostgreSQL these are `uuid`, `date`, `timestamp` without a zone, `bytea`, arrays and others without a row in `postgres.known-types`.
+compared. In PostgreSQL these are `bytea`, `time`, `interval`, arrays and others without a row in `postgres.known-types`.
 
-Two names that would become one word are refused, all of them at once. `NAMED=orders.note=remark` gives a table or a column another word.
+Two names that would become one word are refused, all of them at once. `NAMED=orders.note=remark` gives a table or a column another word, and the class of
+a table named so has that word as it stands.
 
 ## When the database moves on
 

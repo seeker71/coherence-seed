@@ -103,7 +103,7 @@ RowsOf(GraphNodes()).Where(Equals(GraphNode.Type, Asks("type")))
   is `Nullable`. A class and a column that say different things about it are refused.
 - **Order**: a text is ordered by its octets, unless `as-database-orders` leaves it to the database. The routes that
   Coherence Network orders by the rules of its database do so.
-- **Kinds**: text, whole number of 64 bits, fraction, truth, time and JSON. A fraction, a
+- **Kinds**: text, whole number of 64 bits, fraction, truth, time, date, time without a zone, uuid and JSON. A fraction, a
   time and a JSON value keep the text the database wrote, so no digit is lost.
 - **Queries**: `where`, `order-by`, `limit` and `offset` on a select; `extended` adds columns worked out from a
   query's rows, `gathered` groups or counts them, `drawn` makes rows of another class, `paired` joins two queries and
