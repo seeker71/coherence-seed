@@ -97,7 +97,7 @@ The mesh learns reachability from offers of passage. Lark learns the finite gram
 
 The public rehearsal is one reviewer-signed Form node. A second process verifies the roster endorsements, repeats both routes, checks the recorded pull and absence of an Observer reply, reconstructs the signed dialogue branches, and independently fits all three models. This establishes consistency with the recorded exchange. The reviewer attests what it observed about the mesh. Each dialogue participant signs its own turns.
 
-Replay uses this revision of the seed, the public fixtures, Make and OpenSSL. Supply a separately retained 64-digit hexadecimal `EXPECTED_ID` to pin a particular rehearsal. To inspect the evidence or routing program through a lens:
+Replay uses this revision of the seed, the public fixtures, Make and the [participant signing provider](participant-circle.md). Supply a separately retained 64-digit hexadecimal `EXPECTED_ID` to pin a particular rehearsal. To inspect the evidence or routing program through a lens:
 
 ```sh
 ./ck text lens/to-words.ck lens/all.ck < "$run/public.ck"

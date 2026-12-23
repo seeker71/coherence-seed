@@ -444,7 +444,7 @@ define verify_packages
     gd="$$work/go"; mkdir "$$gd" "$$gd/drive" "$$gd/broken"; \
     ./ck text nums/runtime-go.ck > "$$gd/form.go"; printf 'module form\n\ngo 1.23\n' > "$$gd/go.mod"; \
     ! grep -q '{ return nil }' "$$gd/form.go" || { echo "the Go runtime has a function that answers nothing"; exit 1; }; \
-    grep -q '^func Count(' "$$gd/form.go" && grep -q '^func Shr(' "$$gd/form.go" && grep -q '^func Load(' "$$gd/form.go" && grep -q 'panic(Fault{"load"})' "$$gd/form.go" || { echo "the Go runtime writer did not write the operations, or an operation it does not run does not fault with its name"; exit 1; }; \
+    grep -q '^func Count(' "$$gd/form.go" && grep -q '^func Shr(' "$$gd/form.go" && grep -q '^func Load(' "$$gd/form.go" && grep -q 'return ported("load", ' "$$gd/form.go" && grep -q 'panic(Fault{"cas"})' "$$gd/form.go" || { echo "the Go runtime writer did not write the operations, or an operation it does not run does not fault with its name"; exit 1; }; \
     for pair in $$(modules go); do p=$${pair%%:*}; d=$${pair##*:}; mkdir "$$gd/$$d"; \
       cp "$$work/$$(named "$$p").go" "$$gd/$$d/a.go"; \
       if test -s "$$gd/$$d/a.go" && ! grep -q '^fault ' "$$gd/$$d/a.go"; then :; else echo "the Go of $$p did not answer text"; exit 1; fi; done; \
@@ -534,7 +534,7 @@ define verify_packages
     pooled gomutate closeswaps 's/return Call(recipe, append(append(\[\]any{}, values...), args...)...)/return Call(recipe, append(append([]any{}, args...), values...)...)/'; \
     pooled gomutate closeforgets 's/return Call(recipe, append(append(\[\]any{}, values...), args...)...)/return Call(recipe, args...)/'; \
     pooled gomutate closeaccepts 's/recipe == nil || reflect.ValueOf(recipe).Kind() != reflect.Func/false/'; \
-    pooled gomutate takeplaces 's/(24+n+7)\/8\*8/(n+7)\/8*8/'; \
+    pooled gomutate takeplaces 's/(roomHead+n+7)\/8\*8/(n+7)\/8*8/'; \
     pooled gomutate takenegative '/^func Take(/,/^}/ s/if n < 0 {/if false {/'; \
     pooled gomutate takefull 's/if end > 1<<32 {/if false {/'; \
     pooled gomutate stepfirst 's/return engine.run(engine.state, program)/return engine.run(engine.state, program)[:1]/'; \
@@ -575,8 +575,8 @@ define verify_packages
     touch "$$work/goplant/0a/1-d"; gotrim "$$work/goplant" 8; test "$$(ls "$$work/goplant/0a" | tr '\n' ' ')" = '1-d 3-d ' && test -f "$$work/goplant/trim.txt" || { echo "the bound of the Go cache did not keep the two entries used last"; exit 1; }; \
     if test -n "$(TURN)"; then for trim in gotrim gounlocked; do \
       for k in 1 2 3; do printf 1234 > "$$work/goplant/0a/$$k-d"; done; rm -f "$$work/goplant/reading" "$$work/goplant/trimming"; \
-      gorun "$$work/goplant" sh -c 'touch "$$0/reading"; n=0; until test -e "$$0/trimming" || test $$n -gt 500; do n=$$((n+1)); sleep 0.01; done; sleep 0.3; ls "$$0/0a" | wc -l | tr -d " " > "$$0/seen"' "$$work/goplant" & reader=$$!; \
-      n=0; until test -e "$$work/goplant/reading" || test $$n -gt 500; do n=$$((n+1)); sleep 0.01; done; touch "$$work/goplant/trimming"; $$trim "$$work/goplant" 0; wait $$reader; \
+      gorun "$$work/goplant" sh -c 'touch "$$0/reading"; n=0; until test -e "$$0/trimming" || test $$n -gt 500; do n=$$((n+1)); sleep 0.01; done; n=0; until test -e "$$0/trimmed.$$1" || test $$n -ge $$2; do n=$$((n+1)); sleep 0.01; done; ls "$$0/0a" | wc -l | tr -d " " > "$$0/seen"' "$$work/goplant" $$trim $$([ $$trim = gotrim ] && echo 30 || echo 3000) & reader=$$!; \
+      n=0; until test -e "$$work/goplant/reading" || test $$n -gt 500; do n=$$((n+1)); sleep 0.01; done; touch "$$work/goplant/trimming"; $$trim "$$work/goplant" 0; touch "$$work/goplant/trimmed.$$trim"; wait $$reader; \
       test -z "$$(ls "$$work/goplant/0a")" || { echo "a trim of the Go cache to nothing left an entry"; exit 1; }; \
       case "$$trim/$$(cat "$$work/goplant/seen")" in gotrim/3|gounlocked/0) :;; *) echo "a trim of the Go cache during a build ($$trim) was not seen as it is: $$(cat "$$work/goplant/seen") entries left under the build"; exit 1;; esac; done; fi; \
     gotrim "$(GO_CACHE)" $(GO_CACHE_BYTES); echo "packages: the Go cache is held to $(GO_CACHE_BYTES) bytes by last use, under the lock every go build holds (a trim during a planted build waited for it; without the lock it took the entries under it), $$(du -sk "$(GO_CACHE)" | cut -f1) KB now"; \
@@ -656,7 +656,7 @@ define verify_packages
     pooled rustmutate count '/if let Val::Bool(_) = value {/{n;s/Val::Int(1)/Val::Int(2)/;}'; \
     pooled rustmutate holds 's/Val::Bool(yes) => yes,/Val::Bool(yes) => true,/'; \
     pooled rustmutate bytes 's/return Val::Int(bytes\.len() as i64);/return Val::Int(String::from_utf8_lossy(\&bytes).chars().count() as i64);/'; \
-    pooled rustmutate pack 's/\.map(|one| int(one) as u8)\.collect();/.map(|one| int(one) as u8).skip(1).collect();/'; \
+    pooled rustmutate pack 's/held\.push(\*n as u8)/held.push(0)/'; \
     pooled rustmutate shape 's/None => fault(Val::List(Rc::new(vec!\[entry("e\.member-shape"), text(name\.as_bytes()), entry(tree\.blueprint)\]))),/None => Val::Nothing,/'; \
     pooled rustmutate shift 's/Val::Int(((a as u64) >> n) as i64)/Val::Int(a >> n)/'; \
     pooled rustmutate join 's/Val::Entry("list") => Val::List(Rc::new(parts)),/Val::Entry("list") => node_of(entry("list"), parts),/'; \
@@ -804,7 +804,7 @@ define verify_packages
     pooled mutate shape 's/if (at < 0) throw new Fault(\[.*\]);/if (at < 0) return undefined;/'; \
     pooled mutate limit 's/return signed as unknown as number;/return Number(signed);/'; \
     pooled mutate slots 's/index < count(arguments_)/index <= count(arguments_)/' nums-substitution.ts; \
-    pooled mutate join 's/return (entry === LIST ? \[\.\.\.parts\] : Node\.of(entry, \.\.\.parts)) as Node;/return Node.of(entry, ...parts);/'; \
+    pooled mutate join 's/return entry === LIST ? \[\.\.\.parts\] : Node\.of(entry, \.\.\.parts);/return Node.of(entry, ...parts);/'; \
     pooled mutate offer 's/return answer === (NOTHING as unknown) ? \[\] : \[answer\];/return [answer];/'; \
     pooled mutate first 's/return fallback === undefined ? (NOTHING as unknown as T) : fallback;/return NOTHING as unknown as T;/'; \
     pooled mutate lazy 's/^  return fallback();$$/  return undefined as unknown as F;/'; \
@@ -834,8 +834,8 @@ define verify_packages
     pooled mutate closeswaps 's/(\.\.\.values, \.\.\.args)/(...args, ...values)/'; \
     pooled mutate closeforgets 's/(\.\.\.values, \.\.\.args)/(...args)/'; \
     pooled mutate closeaccepts 's/typeof recipe !== "function"/false/'; \
-    pooled mutate takeplaces 's/Math.ceil((24 + n) \/ 8)/Math.ceil(n \/ 8)/'; \
-    pooled mutate takenegative 's/if (n < 0) return NOTHING;/void 0;/'; \
+    pooled mutate takeplaces 's/Math.ceil((ROOM_HEAD + n) \/ 8)/Math.ceil(n \/ 8)/'; \
+    pooled mutate takenegative 's/if (n < 0) return NOTHING as unknown as Node;/void 0;/'; \
     pooled mutate takefull 's/if (end > 4294967296) throw/if (false) throw/'; \
     pooled mutate stepfirst 's/yield\* hooks.run(hooks.state, program);/yield* [...hooks.run(hooks.state, program)].slice(0, 1);/'; \
     pooled mutate stepforgets 's/yield\* hooks.run(hooks.state, program);/void hooks.run(hooks.state, program);/'; \

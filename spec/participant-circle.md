@@ -7,8 +7,8 @@ decision by both the owner and listener. The listener sees the author’s label
 and selected words. An account reports what its author said. Health outcomes,
 reasons for a pause and anyone else's experience require their own evidence.
 
-These commands run from a built seed checkout with Make and an Ed25519-capable
-OpenSSL. Commands that accept wording read literal standard input, including
+These commands run from a built seed checkout with Make. Signing uses the system corecrypto symbols on macOS and libsodium on Linux and Windows.
+Commands that accept wording read literal standard input, including
 line breaks. The examples use fictional wording. Run the role commands in each
 participant's own environment. Keep private inputs and outputs in a directory that
 only its owner can access. Set `umask 077` before creating redirected files.
