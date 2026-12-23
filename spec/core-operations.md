@@ -339,7 +339,8 @@ those that answered, and a larger `all` as a generator: each answer of its choic
 goes to the rest of the expression once (the continuation AArch64's `emit.gen` takes) and is added through
 the serve's gathered, which then makes the list. On x86-64, `held` reads the cells table, the
 dense prefix and the page bits, and answers the node the cell holds, nothing with `empty`, or
-nothing with `nothing-in`. A read of a foreign cell does not yet mark the activation. `join`,
+nothing with `nothing-in`. Under `need`, that nothing fails into the open choice, the same way
+the walker does. A read of a foreign cell does not yet mark the activation. `join`,
 `tuple`, `pack`, `fault` and a quoted node are asks of the walker's serve. A recipe whose own answers are more than one stays with the walker:
 x86-64 code keeps its range counters and frames on the machine stack, so it is not suspended. `x64.takes?`
 (`form/floor-x86.ck`) asks whether a recipe and everything it calls are of those kinds before it
