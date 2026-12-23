@@ -47,7 +47,7 @@ and run `pacman -Syu`. If the update asks you to close the shell, reopen it and 
 Use the MSYS compiler for the POSIX headers. From the MSYS shell run
 
 ```bash
-pacman -S --needed gcc make git time diffutils procps-ng openssl openbsd-netcat mingw-w64-ucrt-x86_64-libsodium
+pacman -S --needed gcc make git time diffutils procps-ng openbsd-netcat mingw-w64-ucrt-x86_64-libsodium
 mkdir -p /ck-tmp
 mount | grep -q ' on /ck-tmp ' || mount -o acl,binary "$(cygpath -am /ck-tmp)" /ck-tmp
 export TMPDIR=/ck-tmp
