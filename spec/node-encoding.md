@@ -117,7 +117,9 @@ and translated checks. The environment check compares the entire binary
 snapshot on the two processors, including dependency lists in order. A
 missing runner leaves that comparison incomplete. A successful run seals
 the files with a SHA-256 manifest. `make bench-installations` installs each
-package twice and compares both sets of plans with fresh compilation. The
+package twice and compares both sets of plans with fresh compilation.
+After timing, it derives the first occurrence of each full function content
+ID across the run and checks exactly which positions compiled. The
 audit requires the same packages and body counts as the incremental run
 and no new compilations on the second installation. Installation timings
 include checking and binding the declarations.
