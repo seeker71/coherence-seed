@@ -211,13 +211,31 @@ Beside-the-reader text:
 contraction 0.0 per 100 words, 0 phrases to reword
 ```
 
+### 5. Calibrated Local Model Router & Self-Reflective Knowledge-Graph Learning (`model/router.ck`, `graph/claims.ck`, `learning/gaps.ck`)
+
+Alongside cross-provider offers, Form routes tasks locally across installed Metal checkpoints (`qwen38-q8`, `qwen38-q4`, `ds41flash`, `llama-q4`) using resumable local exams (`make -s local-exam`, `local-score`, `local-fit`) and reads its own claim graph (`graph/claims.ck`, `ground/claim-lookup.ck`) to rank open gaps against provider offers (`learning/gaps.ck`, `learning/routes.ck`, `ground/gap-routes.ck`):
+
+```sh
+printf '%s\n' '{"prompt":"Write a Rust function to parse an integer.","max_tokens":96}' | make -s local-route
+```
+
+Observed live routing matrix on this checkout:
+
+| Candidate Model | Capabilities | Math Exam (Combined) | Exam Time | Selection Role |
+| --- | --- | :---: | ---: | --- |
+| **`Form` (`model/calculate.ck`)** | bounded integer arithmetic | **exact (100%)** | **`39 ms`** | Short-circuits `Calculate`/`Compute` with zero weights loaded |
+| **`qwen38-q8`** (27B Q8 Metal) | `chat`, `learn`, `lens`, `stop`, `raw` | `4 / 5` | `15,150 ms` | Selected for `"code"` tasks (`placement: "cold"`) |
+| **`ds41flash`** (DeepSeek Metal) | `chat`, `learn`, `messages`, `long`, `raw` | `4 / 5` | `22,465 ms` | Favored for long raw prompts and large output budgets |
+| **`qwen38-q4`** (27B Q4 Metal) | `chat`, `learn`, `lens`, `stop`, `raw` | `4 / 5` | `22,962 ms` | Lower-memory 27B Metal fallback |
+| **`llama-q4`** (3B Q4 Metal) | `chat`, `learn` | `1 / 5` | `44,431 ms` | Lightweight local fallback |
+
 ---
 
 ## Relevant Files
 
 - [`spec/cell-mesh.md`](../spec/cell-mesh.md), [`spec/mesh-receipts.md`](../spec/mesh-receipts.md), [`mesh/`](../mesh/) — Five-axiom offer mesh, monotonic witness clocks, and public replay
 - [`spec/field.md`](../spec/field.md), [`field/`](../field/), [`share/channel.ck`](../share/channel.ck) — Shared `/ck.field`, `/fg-roster`, and zero-copy `CK_SHARE` push-ringing
-- [`spec/provider-routing.md`](../spec/provider-routing.md), [`provider/`](../provider/) — Local-first / signed-external provider routing
+- [`spec/provider-routing.md`](../spec/provider-routing.md), [`model/router.ck`](../model/router.ck), [`learning/gaps.ck`](../learning/gaps.ck), [`graph/claims.ck`](../graph/claims.ck) — Calibrated local model router, claim lookup, gap ranking, and signed-external provider routing
 - [`spec/assisted-translation.md`](../spec/assisted-translation.md), [`spec/semantic-meaning.md`](../spec/semantic-meaning.md), [`translation/`](../translation/) — Multilingual assisted translation and semantic discovery
 - [`spec/tone.md`](../spec/tone.md), [`tone/`](../tone/) — 12-band wave tone reader, neural hidden-state tone sensing, and relational tone axes
 

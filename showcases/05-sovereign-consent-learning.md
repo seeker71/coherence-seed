@@ -190,6 +190,24 @@ fault #1801439850948198464
 
 Token `12` is `"runs"`, completing `"small fox"` (`(list 2 6)`) followed by `lm.eos`.
 
+### 3. Crash-Safe Owner Key Recovery (`make -s flow-key-recovery`)
+
+```text
+recovery: pre-enrolled independent and replacement signatures restored control after owner key loss and interruption; stale owner and receipt refused, fresh control and delivery verified
+```
+
+### 4. Voluntary Stewardship Value Ledger (`make -s flow-stewardship`)
+
+```text
+stewardship: metered resource, four protected sources, explicit contribution and two process-interruption boundaries verified
+stewardship: an uncertain occurrence withheld its own retry while unrelated work completed
+stewardship: the collected letter withheld replay; returning the original reconciled accounting once
+```
+
+### 5. Resident 1M-Context DeepSeek V4.1 Flash 1214 & LoRA (`spec/deepseek.md`)
+
+Alongside the owned seed model and caller-bound integer rank adapters, `deepseek/` runs native Apple Silicon Metal inference over the five SHA-256-verified `UD-IQ1_S` shards of DeepSeek V4.1 Flash 1214 (`deepseek/files41.ck`, 1,048,576-position context window with 128-position sliding window and FP4/E8M0 shared-key indexing) and resident LoRA adaptation directly from Form.
+
 ---
 
 ## Relevant Files

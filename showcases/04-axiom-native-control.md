@@ -151,6 +151,14 @@ ground/wait-events.ck → yes
 
 All 52 boundary checks returned `yes`.
 
+### 7. Durable Multi-Job Continuations (`make -s flow-resume`)
+
+```text
+continuation: beta finished before alpha in one store; crossed wakes left both checkpoints unchanged and all four owner-specific letters retained their exact bytes
+continuation: changing only the time woke the exact finite grant at 100; the same signal at the exclusive cutoff 110 left the original checkpoint and destination untouched
+continuation: two intended letters, original consent and caller retained; dropped and stale wakes kept the checkpoint; another receiver reconciled an unacknowledged link
+```
+
 ---
 
 ## Relevant Files

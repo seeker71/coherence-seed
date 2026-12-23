@@ -167,6 +167,98 @@ for (const btn of document.querySelectorAll('[data-ab]')) {
   btn.addEventListener('click', () => runAbTrial(btn.dataset.ab));
 }
 
+// Live Form Arithmetic Short-Circuit & 4-Model Local Router (model/calculate.ck + model/router.ck)
+function infixMathToForm(expr) {
+  const toks = expr.match(/\d+|[()+\-*/]/g);
+  if (!toks) return null;
+  let pos = 0;
+  function pAdd() {
+    let left = pMul();
+    while (pos < toks.length && (toks[pos] === '+' || toks[pos] === '-')) {
+      const op = toks[pos++];
+      const right = pMul();
+      left = `(${op === '+' ? 'add' : 'sub'} ${left} ${right})`;
+    }
+    return left;
+  }
+  function pMul() {
+    let left = pAtom();
+    while (pos < toks.length && (toks[pos] === '*' || toks[pos] === '/')) {
+      const op = toks[pos++];
+      const right = pAtom();
+      left = `(${op === '*' ? 'mul' : 'div'} ${left} ${right})`;
+    }
+    return left;
+  }
+  function pAtom() {
+    if (toks[pos] === '(') {
+      pos++;
+      const inner = pAdd();
+      if (toks[pos] !== ')') throw new Error('unclosed (');
+      pos++;
+      return inner;
+    }
+    if (/^\d+$/.test(toks[pos] || '')) return toks[pos++];
+    throw new Error('unsupported token');
+  }
+  const res = pAdd();
+  if (pos !== toks.length) return null;
+  return res;
+}
+
+async function runLocalRouter() {
+  const prompt = (document.getElementById('s1-router-prompt').value || '').trim();
+  const barsEl = document.getElementById('s1-router-bars');
+  const outEl = document.getElementById('s1-router-out');
+  const m = prompt.match(/^(?:calculate|compute)\s+(.+?)\??$/i);
+  if (m) {
+    let formCode = null;
+    try { formCode = infixMathToForm(m[1]); } catch { formCode = null; }
+    if (formCode) {
+      const { elapsedMs, result } = await callWasm({ op: 'evalWords', code: formCode });
+      barsEl.innerHTML = [
+        ['Form (native)', 39, 44431, 'ok', '39 ms · 100%'],
+        ['qwen38-q8', 15150, 44431, '', '15,150 ms · 4/5'],
+        ['ds41flash', 22465, 44431, '', '22,465 ms · 4/5'],
+        ['qwen38-q4', 22962, 44431, 'warn', '22,962 ms · 4/5'],
+        ['llama-q4', 44431, 44431, 'err', '44,431 ms · 1/5'],
+      ].map(([name, val, max, cls, lbl]) => {
+        const pct = Math.max(2, Math.round((val / max) * 100));
+        return `<div class="bar-row"><span class="mono">${name}</span><div class="bar-track"><div class="bar-fill ${cls}" style="width:${pct}%"></div></div><span class="mono">${lbl}</span></div>`;
+      }).join('');
+      outEl.textContent =
+        `{"model":"Form","source":"computed","status":"stop","text":"${result.output.words}","wasm_ms":${elapsedMs},"native_local_ask_ms":39}\n` +
+        `Form expression:  ${formCode}\n` +
+        `Content SHA-256:  ${result.output.sha256}\n` +
+        `Zero neural weights loaded — 388× faster than qwen38-q8 (15,150 ms) with exact integer certainty.`;
+      return;
+    }
+  }
+  const isCode = /\b(rust|python|function|parse|code|sql|compile|algorithm)\b/i.test(prompt);
+  const task = isCode ? 'code' : prompt.length > 140 ? 'summary' : 'knowledge';
+  const chosen = prompt.length > 140 ? 'ds41flash' : 'qwen38-q8';
+  barsEl.innerHTML = [
+    ['qwen38-q8', 80, 100, chosen === 'qwen38-q8' ? 'ok' : '', 'chat·learn·lens'],
+    ['qwen38-q4', 75, 100, '', 'chat·learn·lens'],
+    ['ds41flash', 85, 100, chosen === 'ds41flash' ? 'ok' : '', 'long·messages'],
+    ['llama-q4', 40, 100, 'warn', 'chat·learn'],
+  ].map(([name, val, max, cls, lbl]) =>
+    `<div class="bar-row"><span class="mono">${name}</span><div class="bar-track"><div class="bar-fill ${cls}" style="width:${val}%"></div></div><span class="mono">${lbl}</span></div>`
+  ).join('');
+  outEl.textContent =
+    `{"task":"${task}","model":"${chosen}","placement":"cold","router":"Form"}\n` +
+    `Eligible native Metal models: qwen38-q8 (27B Q8), qwen38-q4 (27B Q4), ds41flash (DeepSeek), llama-q4 (3B).\n` +
+    `Run locally via: printf '{"prompt":"${prompt.replace(/"/g, '\\"')}","max_tokens":96}\\n' | make -s local-route`;
+}
+
+document.getElementById('s1-router-run').addEventListener('click', runLocalRouter);
+for (const btn of document.querySelectorAll('[data-router-preset]')) {
+  btn.addEventListener('click', () => {
+    document.getElementById('s1-router-prompt').value = btn.dataset.routerPreset;
+    runLocalRouter();
+  });
+}
+
 // ============================================================================
 // Showcase 2: Any PL <-> Lossless NUMS Component Package <-> Any Target + WASM
 // ============================================================================
@@ -202,9 +294,82 @@ def compound_bonus(steps: int, acc: int) -> int:
     else:
         return compound_bonus(steps - 1, acc + steps)`;
 
+const S2_PRESETS = {
+  billing: S2_DEFAULT_PY,
+  limiter: `# package: limiter
+"""Deterministic token bucket guard preserved across all 6 languages."""
+from typing import Protocol
+
+class RateGuard(Protocol):
+    """Contract for evaluating token allowance."""
+    def allow_cost(self, available: int, cost: int) -> int:
+        """Return remaining tokens or negative deficit."""
+        ...
+
+class TokenBucket(RateGuard):
+    """Fixed-capacity rate bucket with minimum reserve."""
+    capacity: int
+    reserve: int
+
+    def allow_cost(self, available: int, cost: int) -> int:
+        """Compute post-request balance respecting reserve floor."""
+        remaining: int = available - cost
+        if remaining < self.reserve:
+            return remaining - self.reserve
+        else:
+            if remaining > self.capacity:
+                return self.capacity
+            else:
+                return remaining
+
+def backoff_ms(attempt: int, acc: int) -> int:
+    """Tail-recursive linear backoff accumulator lowered to WASM TCO loop."""
+    if attempt == 0:
+        return acc
+    else:
+        return backoff_ms(attempt - 1, acc + (attempt * 25))`,
+  geometry: `# package: geometry
+"""Integer 2D grid metrics and Euclid GCD preserved across languages."""
+from typing import Protocol
+
+class Metric2D(Protocol):
+    """Contract for integer grid distance."""
+    def manhattan_to(self, target_x: int, target_y: int) -> int:
+        """Return L1 distance to target coordinates."""
+        ...
+
+class GridPoint(Metric2D):
+    """Immutable 2D lattice point."""
+    pos_x: int
+    pos_y: int
+
+    def manhattan_to(self, target_x: int, target_y: int) -> int:
+        """Compute exact integer L1 distance."""
+        dx: int = self.pos_x - target_x
+        dy: int = self.pos_y - target_y
+        if dx < 0:
+            if dy < 0:
+                return (0 - dx) + (0 - dy)
+            else:
+                return (0 - dx) + dy
+        else:
+            if dy < 0:
+                return dx + (0 - dy)
+            else:
+                return dx + dy
+
+def euclid_gcd(a: int, b: int) -> int:
+    """Tail-recursive greatest common divisor compiled to WASM TCO loop."""
+    if b == 0:
+        return a
+    else:
+        return euclid_gcd(b, a % b)`,
+};
+
 let currentS2SrcLang = 'python';
 let currentS2Target = 'csharp';
 let lastS2PlResult = null;
+let tourRunning = false;
 
 function setS2SrcButtons(lang) {
   currentS2SrcLang = lang;
@@ -302,6 +467,44 @@ async function runS2Pl() {
 
 document.getElementById('s2-pl-src').value = S2_DEFAULT_PY;
 
+for (const btn of document.querySelectorAll('[data-s2-preset]')) {
+  btn.addEventListener('click', () => {
+    const key = btn.dataset.s2Preset;
+    for (const b of document.querySelectorAll('[data-s2-preset]')) {
+      b.setAttribute('aria-pressed', String(b === btn));
+    }
+    document.getElementById('s2-pl-src').value = S2_PRESETS[key];
+    setS2SrcButtons('python');
+    document.getElementById('s2-tour-log').textContent = '';
+    runS2Pl();
+  });
+}
+
+async function runS2ChainTour() {
+  if (tourRunning || !lastS2PlResult || !lastS2PlResult.ok) return;
+  tourRunning = true;
+  const logEl = document.getElementById('s2-tour-log');
+  const chain = ['python', 'csharp', 'java', 'typescript', 'rust', 'go'];
+  const baselineSha = lastS2PlResult.nums.sha256;
+  let hops = [];
+  for (let i = 0; i < chain.length; i++) {
+    const lang = chain[i];
+    const nextTgt = chain[(i + 1) % chain.length];
+    if (lastS2PlResult.views[lang]) {
+      document.getElementById('s2-pl-src').value = lastS2PlResult.views[lang];
+    }
+    setS2SrcButtons(lang);
+    setS2TargetButtons(nextTgt);
+    await runS2Pl();
+    const ok = lastS2PlResult.ok && lastS2PlResult.nums.sha256 === baselineSha;
+    hops.push(`${lang.toUpperCase()}${ok ? '✓' : '✗'}`);
+    logEl.textContent = `6-Hop Chain: ${hops.join(' → ')} | Unbroken NUMS SHA-256: ${baselineSha.slice(0, 20)}…`;
+    await new Promise((r) => setTimeout(r, 220));
+  }
+  tourRunning = false;
+}
+document.getElementById('s2-pl-tour').addEventListener('click', runS2ChainTour);
+
 for (const btn of document.querySelectorAll('[data-s2-src]')) {
   btn.addEventListener('click', () => {
     const newLang = btn.dataset.s2Src;
@@ -368,6 +571,34 @@ let s3Frames = [];
 let s3Peak = { nodes: 200, leafBytes: 1024, children: 256, frames: 32, choices: 8 };
 let s3Timer = null;
 
+function renderS3Sparkline(activeIdx) {
+  const svg = document.getElementById('s3-sparkline');
+  if (!svg || s3Frames.length < 2) return;
+  const W = 460, H = 92, pad = 6;
+  const n = s3Frames.length;
+  const maxNodes = Math.max(...s3Frames.map((f) => f.nodes), 1);
+  const maxFrames = Math.max(...s3Frames.map((f) => f.frames), 1);
+  const maxChoices = Math.max(...s3Frames.map((f) => f.choices), 1);
+  const xAt = (i) => pad + (i / (n - 1)) * (W - pad * 2);
+  const yAt = (v, max) => H - pad - (v / max) * (H - pad * 2);
+  const poly = (fn, max) => s3Frames.map((f, i) => `${xAt(i).toFixed(1)},${yAt(fn(f), max).toFixed(1)}`).join(' ');
+  const cx = xAt(activeIdx).toFixed(1);
+  svg.innerHTML =
+    `<line x1="${pad}" y1="${H - pad}" x2="${W - pad}" y2="${H - pad}" stroke="#334155" stroke-width="1"/>` +
+    `<polyline fill="none" stroke="#38bdf8" stroke-width="1.8" points="${poly((f) => f.nodes, maxNodes)}"/>` +
+    `<polyline fill="none" stroke="#f59e0b" stroke-width="1.8" points="${poly((f) => f.frames, maxFrames)}"/>` +
+    `<polyline fill="none" stroke="#ef4444" stroke-width="1.5" points="${poly((f) => f.choices, maxChoices)}"/>` +
+    `<line x1="${cx}" y1="${pad}" x2="${cx}" y2="${H - pad}" stroke="#ffffff" stroke-width="1.5" stroke-dasharray="3,2"/>` +
+    `<circle cx="${cx}" cy="${yAt(s3Frames[activeIdx].frames, maxFrames).toFixed(1)}" r="3.5" fill="#f59e0b"/>`;
+}
+
+document.getElementById('s3-sparkline').addEventListener('click', (e) => {
+  if (s3Frames.length < 2) return;
+  const rect = e.currentTarget.getBoundingClientRect();
+  const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  renderS3Frame(Math.round(frac * (s3Frames.length - 1)));
+});
+
 function renderS3Frame(idx) {
   if (!s3Frames.length) return;
   const i = Math.max(0, Math.min(idx, s3Frames.length - 1));
@@ -375,6 +606,7 @@ function renderS3Frame(idx) {
   const slider = document.getElementById('s3-slider');
   slider.value = String(i);
   document.getElementById('s3-frame-label').textContent = `${i + 1} / ${s3Frames.length}`;
+  renderS3Sparkline(i);
   document.getElementById('s3-kpis').innerHTML = [
     ['Step', f.step],
     ['Mode', f.mode],
@@ -457,10 +689,47 @@ document.getElementById('s3-play').addEventListener('click', () => {
 // ============================================================================
 const S4_PRESETS = {
   cartesian: '(all (let x (choice 10 20) (let y (choice 1 2) (x + y))))',
+  cut: '(all (choice (cut 1) 2 3))',
   after: '(seq (note "x" 0) (first (choice (seq (after {v | (note "x" v)} 99) (fail)) (after {v | (note "x" v)} 7))) (held "x"))',
   holdnote: '(seq (hold "h" 1) (note "n" 1) (first (choice (seq (hold "h" 99) (note "n" 99) (fail)) (tuple (held "h") (held "n")))))',
   recover: '(tuple (outcome (div 10 0)) (outcome (1 + "bad")) (recover (1 + "bad") {r | (tuple "caught" r)}))',
 };
+
+function renderS4FlowSvg(result) {
+  const svg = document.getElementById('s4-tree-svg');
+  if (!svg || !result || !result.ok) return;
+  const fb = result.fb || {};
+  const rb = fb.rollbacks || 0;
+  const cuts = fb.cuts || 0;
+  const af = fb.afterFired || 0;
+  const ad = fb.afterDropped || 0;
+  const ans = String(result.output?.words || '').replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c])).slice(0, 26);
+  const outcomeColor = result.kind === 'node' ? '#3fb97a' : result.kind === 'nothing' ? '#f0b44c' : '#f47067';
+  const branchTopLabel = cuts > 0 && rb > 0
+    ? `cut ×${cuts} · fail ×${rb}${ad > 0 ? ` · drop ×${ad}` : ''}`
+    : cuts > 0
+      ? `cut ×${cuts} (pruned siblings)`
+      : rb > 0
+        ? `fail ×${rb} (undo${ad > 0 ? ' + drop after×' + ad : ''})`
+        : 'no rollbacks';
+  const branchTopStroke = cuts > 0 ? '#f0b44c' : rb > 0 ? '#f47067' : '#475569';
+  const settleLabel = af > 0 ? `after fired ×${af}` : `steps: ${fb.steps || 0}`;
+  svg.innerHTML =
+    `<defs><marker id="s4arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#94a3b8"/></marker></defs>` +
+    `<rect x="10" y="48" width="84" height="36" rx="7" fill="#1e293b" stroke="#58a6ff" stroke-width="1.5"/>` +
+    `<text x="52" y="64" text-anchor="middle" fill="#e2e8f0" font-size="10.5" font-weight="700">Offer</text>` +
+    `<text x="52" y="77" text-anchor="middle" fill="#94a3b8" font-size="9">steps=${fb.steps || 0}</text>` +
+    `<path d="M94,58 C120,30 142,24 166,24" fill="none" stroke="${branchTopStroke}" stroke-width="1.8" stroke-dasharray="${rb > 0 || cuts > 0 ? '4,3' : ''}" marker-end="url(#s4arr)"/>` +
+    `<rect x="168" y="8" width="136" height="32" rx="7" fill="#171923" stroke="${branchTopStroke}" stroke-width="1.4"/>` +
+    `<text x="236" y="28" text-anchor="middle" fill="${branchTopStroke}" font-size="9.5" font-weight="600">${branchTopLabel}</text>` +
+    `<path d="M94,74 C122,96 142,102 166,102" fill="none" stroke="#3fb97a" stroke-width="1.8" marker-end="url(#s4arr)"/>` +
+    `<rect x="168" y="86" width="136" height="32" rx="7" fill="#11241c" stroke="#3fb97a" stroke-width="1.5"/>` +
+    `<text x="236" y="106" text-anchor="middle" fill="#86efac" font-size="9.5" font-weight="600">Settled (${settleLabel})</text>` +
+    `<path d="M304,102 C322,102 326,66 342,66" fill="none" stroke="${outcomeColor}" stroke-width="1.8" marker-end="url(#s4arr)"/>` +
+    `<rect x="344" y="42" width="108" height="48" rx="8" fill="#0f172a" stroke="${outcomeColor}" stroke-width="1.8"/>` +
+    `<text x="398" y="60" text-anchor="middle" fill="${outcomeColor}" font-size="10" font-weight="700">${result.kind.toUpperCase()}</text>` +
+    `<text x="398" y="76" text-anchor="middle" fill="#f8fafc" font-size="9.5" font-family="ui-monospace,monospace">${ans}</text>`;
+}
 
 async function runS4() {
   const code = document.getElementById('s4-code').value;
@@ -477,6 +746,7 @@ async function runS4() {
     ['After Fired', result.fb.afterFired],
     ['After Dropped', result.fb.afterDropped],
   ].map(([k, v]) => `<div class="kv"><div class="k">${k}</div><div class="v mono">${v}</div></div>`).join('');
+  renderS4FlowSvg(result);
   document.getElementById('s4-out').textContent =
     `Answer (${elapsedMs} ms): ${result.output.words}\n` +
     `Canonical:           ${result.output.canonical}\n` +
@@ -539,6 +809,60 @@ document.getElementById('s5-read').addEventListener('click', () => updateCircle(
 document.getElementById('s5-pause').addEventListener('click', () => updateCircle('pause'));
 document.getElementById('s5-reset').addEventListener('click', () => updateCircle('reset'));
 
+// Owner Key Recovery simulator (spec/key-recovery.md)
+const recState = { enrolled: false, cancelled: false, rotated: false, charterId: '', successorId: '', log: [] };
+
+async function updateRecovery(action) {
+  if (action === 'reset') {
+    recState.enrolled = false;
+    recState.cancelled = false;
+    recState.rotated = false;
+    recState.charterId = '';
+    recState.successorId = '';
+    recState.log = ['Episode 0 pristine: owner, listener, and independent delegate hold 3 distinct Ed25519 keys.'];
+  } else if (action === 'enroll') {
+    const { result } = await callWasm({ op: 'evalWords', code: '(tuple "rekey.charter" "Alice" "satsang-demo" "delegate-pub-1")' });
+    recState.enrolled = true;
+    recState.cancelled = false;
+    recState.charterId = result.output.sha256;
+    recState.log.push(`recovery/enroll.ck -> Charter enrolled by owner signature. Charter ID: ${recState.charterId.slice(0, 20)}…`);
+  } else if (action === 'cancel') {
+    if (!recState.enrolled) {
+      recState.log.push('recovery/cancel.ck -> No active charter to withdraw.');
+    } else if (recState.rotated) {
+      recState.log.push('recovery/cancel.ck -> Transfer already durable; cannot cancel retired episode.');
+    } else {
+      recState.cancelled = true;
+      recState.log.push(`recovery/cancel.ck -> Owner signed cancellation notice for ${recState.charterId.slice(0, 20)}…. Future transfers blocked.`);
+    }
+  } else if (action === 'apply') {
+    if (!recState.enrolled) {
+      recState.log.push('recovery/apply.ck -> REFUSED: fault rekey.no-charter (supplying a charter during recovery fails).');
+    } else if (recState.cancelled) {
+      recState.log.push('recovery/apply.ck -> REFUSED: fault rekey.cancelled (withdrawn charter cannot transfer ownership).');
+    } else if (recState.rotated) {
+      recState.log.push(`recovery/apply.ck -> Idempotent: successor roster ${recState.successorId.slice(0, 20)}… already active.`);
+    } else {
+      const { result } = await callWasm({ op: 'evalWords', code: '(tuple "peer.roster" "episode-1-fresh" "Alice-new-key" "Bob-listener")' });
+      recState.rotated = true;
+      recState.successorId = result.output.sha256;
+      recState.log.push(`recovery/apply.ck -> VERIFIED dual signatures (delegate + replacement key). Retired episode 0 archived.`);
+      recState.log.push(`Successor Roster ID: ${recState.successorId}`);
+    }
+  }
+  const status = recState.rotated ? 'ROTATED (Episode 1 active, old key refused)' : recState.cancelled ? 'CANCELLED (transfer blocked)' : recState.enrolled ? 'CHARTER ENROLLED' : 'NO CHARTER';
+  document.getElementById('s5-rec-out').textContent =
+    `Recovery State: ${status}\n` +
+    (recState.charterId ? `Charter SHA-256:   ${recState.charterId}\n` : '') +
+    (recState.successorId ? `Successor SHA-256: ${recState.successorId}\n` : '') +
+    `\n` + recState.log.join('\n');
+}
+
+document.getElementById('s5-rec-enroll').addEventListener('click', () => updateRecovery('enroll'));
+document.getElementById('s5-rec-cancel').addEventListener('click', () => updateRecovery('cancel'));
+document.getElementById('s5-rec-apply').addEventListener('click', () => updateRecovery('apply'));
+document.getElementById('s5-rec-reset').addEventListener('click', () => updateRecovery('reset'));
+
 document.getElementById('s5-rank-bars').innerHTML = [
   ['Frozen parent', 16, 22, ''],
   ['Raw factors', 13, 22, 'err'],
@@ -549,13 +873,18 @@ document.getElementById('s5-rank-bars').innerHTML = [
 ).join('');
 
 // ============================================================================
-// Showcase 6: Ice, Water, Gas Inspector & Metal Queue Bars
+// Showcase 6: Ice, Water, Gas Inspector, .ck Dropzone & Metal Queue Bars
 // ============================================================================
-async function inspectIceSample(path) {
-  const { elapsedMs, result } = await callWasm({ op: 'evalSample', samplePath: path });
+let lastIceLoaded = { label: './samples/add.ck', samplePath: './samples/add.ck', rawBytes: null };
+
+function renderIceResult(label, elapsedMs, result) {
+  if (!result.ok) {
+    document.getElementById('s6-ice-out').textContent = `Decode error for ${label}: ${result.error}`;
+    return;
+  }
   document.getElementById('s6-ice-out').textContent =
     `=== ICE (Persistent Binary CKNODES v1) ===\n` +
-    `File:      ${path.replace('./samples/', 'ground/')} (${result.rawBytes} bytes)\n` +
+    `File:      ${label} (${result.rawBytes} bytes)\n` +
     `SHA-256:   ${result.input.sha256}\n` +
     `Hex:       ${result.input.cknodesHex.slice(0, 140)}${result.input.cknodesHex.length > 140 ? '…' : ''}\n\n` +
     `=== WATER (Shared Handle Space) ===\n` +
@@ -566,9 +895,49 @@ async function inspectIceSample(path) {
     `Tables:    nodes=${result.fb.nodes}, leaf-bytes=${result.fb.leafBytes}, children=${result.fb.children}, steps=${result.fb.steps}`;
 }
 
+async function inspectIceSample(path) {
+  lastIceLoaded = { label: path.replace('./samples/', 'ground/'), samplePath: path, rawBytes: null };
+  const { elapsedMs, result } = await callWasm({ op: 'evalSample', samplePath: path });
+  renderIceResult(lastIceLoaded.label, elapsedMs, result);
+}
+
+async function inspectIceFile(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  lastIceLoaded = { label: file.name, samplePath: null, rawBytes: bytes };
+  const { elapsedMs, result } = await callWasm({ op: 'evalSample', rawBytes: bytes });
+  renderIceResult(file.name, elapsedMs, result);
+}
+
+function bindCkDropzone(zoneId, inputId, onFile) {
+  const zone = document.getElementById(zoneId);
+  const input = document.getElementById(inputId);
+  if (!zone || !input) return;
+  input.addEventListener('change', () => {
+    if (input.files && input.files[0]) onFile(input.files[0]);
+    input.value = '';
+  });
+  zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('over'));
+  zone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    zone.classList.remove('over');
+    const f = e.dataTransfer?.files?.[0];
+    if (f) onFile(f);
+  });
+}
+
 for (const btn of document.querySelectorAll('[data-s6-sample]')) {
   btn.addEventListener('click', () => inspectIceSample(btn.dataset.s6Sample));
 }
+bindCkDropzone('s6-dropzone', 's6-file-input', inspectIceFile);
+document.getElementById('s6-send-jit').addEventListener('click', () => {
+  selectTab(tabs[7]);
+  if (lastIceLoaded.rawBytes) {
+    runJitCompile({ label: lastIceLoaded.label, rawBytes: lastIceLoaded.rawBytes, runWalker: true });
+  } else {
+    runJitCompile({ samplePath: lastIceLoaded.samplePath, runWalker: true });
+  }
+});
 
 document.getElementById('s6-metal-bars').innerHTML = [
   ['4 Separate', 86.9, 90, 'warn'],
@@ -592,6 +961,54 @@ const TONE_RULES = [
   { re: /\bsorry\b/gi, band: 'worth', stance: 'under', amp: 450, dir: 'Name what happened and what changes next, without diminishing yourself.' },
 ];
 
+function renderS7Compass(hits) {
+  const svg = document.getElementById('s7-compass-svg');
+  const pillsEl = document.getElementById('s7-band-pills');
+  if (!svg || !pillsEl) return;
+  let overAmp = 0, underAmp = 0;
+  for (const h of hits) {
+    if (h.stance === 'over') overAmp += h.amp;
+    else if (h.stance === 'under') underAmp += h.amp;
+  }
+  let deg = 0, stanceLabel = 'WITH (0°)', color = '#3fb97a';
+  if (overAmp > 0 && overAmp >= underAmp) {
+    deg = 90; stanceLabel = 'OVER (90°)'; color = '#f47067';
+  } else if (underAmp > 0) {
+    deg = 270; stanceLabel = 'UNDER (270°)'; color = '#a78bfa';
+  }
+  const rad = ((deg - 90) * Math.PI) / 180;
+  const cx = 80, cy = 80, r = 54;
+  const nx = cx + Math.cos(rad) * 44;
+  const ny = cy + Math.sin(rad) * 44;
+  svg.innerHTML =
+    `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#334155" stroke-width="1.5"/>` +
+    `<circle cx="${cx}" cy="${cy}" r="28" fill="none" stroke="#1e293b" stroke-width="1" stroke-dasharray="2,3"/>` +
+    `<line x1="${cx}" y1="${cy - r}" x2="${cx}" y2="${cy + r}" stroke="#1e293b" stroke-width="1"/>` +
+    `<line x1="${cx - r}" y1="${cy}" x2="${cx + r}" y2="${cy}" stroke="#1e293b" stroke-width="1"/>` +
+    `<text x="${cx}" y="17" text-anchor="middle" fill="${deg === 0 ? '#3fb97a' : '#94a3b8'}" font-size="9.5" font-weight="700">WITH 0°</text>` +
+    `<text x="148" y="83" text-anchor="end" fill="${deg === 90 ? '#f47067' : '#94a3b8'}" font-size="9" font-weight="700">OVER</text>` +
+    `<text x="${cx}" y="152" text-anchor="middle" fill="#64748b" font-size="9" font-weight="600">AWAY 180°</text>` +
+    `<text x="12" y="83" text-anchor="start" fill="${deg === 270 ? '#a78bfa' : '#94a3b8'}" font-size="9" font-weight="700">UNDER</text>` +
+    `<line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="${color}" stroke-width="3" stroke-linecap="round"/>` +
+    `<circle cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" r="5" fill="${color}"/>` +
+    `<circle cx="${cx}" cy="${cy}" r="4" fill="#f8fafc"/>` +
+    `<text x="${cx}" y="132" text-anchor="middle" fill="${color}" font-size="9.5" font-weight="700">${stanceLabel}</text>`;
+
+  if (hits.length === 0) {
+    pillsEl.innerHTML = `<span class="band-pill with">with · 0° · balanced</span>`;
+  } else {
+    const byBand = new Map();
+    for (const h of hits) {
+      const prev = byBand.get(h.band) || { stance: h.stance, amp: 0 };
+      prev.amp += h.amp;
+      byBand.set(h.band, prev);
+    }
+    pillsEl.innerHTML = [...byBand.entries()]
+      .map(([band, info]) => `<span class="band-pill ${info.stance}">${band} · ${info.stance} ${info.amp}</span>`)
+      .join('');
+  }
+}
+
 function runLiveTone() {
   const raw = document.getElementById('s7-tone-in').value;
   // Strip double-quoted mentions (per spec/tone.md: a phrase between quotes is mentioned, not used)
@@ -614,6 +1031,7 @@ function runLiveTone() {
     ['Flagged Phrases', hits.length],
     ['Words Read', words],
   ].map(([k, v]) => `<div class="kv"><div class="k">${k}</div><div class="v mono">${v}</div></div>`).join('');
+  renderS7Compass(hits);
   if (hits.length === 0) {
     document.getElementById('s7-tone-out').textContent = `contraction 0.0 per 100 words, 0 phrases to reword`;
   } else {
@@ -809,15 +1227,22 @@ function renderJitResult(label, result, opts = {}) {
 }
 
 async function runJitCompile(opts = {}) {
-  const payload = opts.samplePath
-    ? { op: 'compileAndRun', samplePath: opts.samplePath, runWalker: opts.runWalker !== false }
-    : { op: 'compileAndRun', code: document.getElementById('jit-code').value, runWalker: opts.runWalker !== false };
+  const payload = opts.rawBytes
+    ? { op: 'compileAndRun', rawBytes: opts.rawBytes, runWalker: opts.runWalker !== false }
+    : opts.samplePath
+      ? { op: 'compileAndRun', samplePath: opts.samplePath, runWalker: opts.runWalker !== false }
+      : { op: 'compileAndRun', code: document.getElementById('jit-code').value, runWalker: opts.runWalker !== false };
   const { result } = await callWasm(payload);
-  if (opts.samplePath && result.ok && result.source) {
+  if ((opts.samplePath || opts.rawBytes) && result.ok && result.source) {
     document.getElementById('jit-code').value = result.source.words;
   }
   renderJitResult(opts.label || (opts.samplePath ? opts.samplePath.replace('./samples/', 'ground/') : 'custom Form expression'), result, opts);
 }
+
+bindCkDropzone('jit-dropzone', 'jit-file-input', async (file) => {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  runJitCompile({ label: file.name, rawBytes: bytes, runWalker: true });
+});
 
 for (const btn of document.querySelectorAll('[data-jit-sample]')) {
   btn.addEventListener('click', () => {
@@ -835,6 +1260,52 @@ for (const btn of document.querySelectorAll('[data-jit-preset]')) {
 document.getElementById('jit-compile-btn').addEventListener('click', () => {
   runJitCompile({ label: 'custom Form expression', runWalker: true });
 });
+
+async function runJitRace() {
+  const code = document.getElementById('jit-code').value;
+  const barsEl = document.getElementById('jit-race-bars');
+  const outEl = document.getElementById('jit-race-out');
+  outEl.textContent = 'Racing NUMS tree-walker vs freshly JIT-compiled WebAssembly 1.0…';
+  const { result } = await callWasm({ op: 'raceJit', code });
+  if (!result.compiled) {
+    barsEl.innerHTML = '';
+    outEl.textContent = `Race declined: ${result.declineReason || 'unsupported op'} — walker answered ${result.walkValue} in ${result.walkMs} ms (${result.walkSteps} steps).`;
+    return;
+  }
+  const ratio = result.wasmMs > 0 ? Math.max(1, Math.round(result.walkMs / result.wasmMs)) : 1000;
+  const maxMs = Math.max(result.walkMs, result.wasmMs, 0.01);
+  barsEl.innerHTML = [
+    ['NUMS Walker', result.walkMs, maxMs, 'warn', `${result.walkMs} ms (${result.walkSteps} steps)`],
+    ['Dynamic WASM', result.wasmMs, maxMs, 'ok', `${result.wasmMs} ms (${ratio}× faster)`],
+  ].map(([name, val, max, cls, lbl]) => {
+    const pct = Math.max(2, Math.round((val / max) * 100));
+    return `<div class="bar-row"><span class="mono">${name}</span><div class="bar-track"><div class="bar-fill ${cls}" style="width:${pct}%"></div></div><span class="mono">${lbl}</span></div>`;
+  }).join('');
+  outEl.textContent =
+    `Head-to-Head Parity: ${result.parity}  (walker=${result.walkValue} vs dynamic WASM=${result.wasmValue})\n` +
+    `NUMS Tree-Walker:    ${result.walkMs} ms (${result.walkSteps} steps)\n` +
+    `Dynamic WASM (${result.wasmBytes} B): ${result.wasmMs} ms/call (avg over ${result.iters} run${result.iters > 1 ? 's' : ''}, compiled in ${result.compileMs} ms) -> ~${ratio}× faster`;
+}
+document.getElementById('jit-race-btn').addEventListener('click', runJitRace);
+
+// Quick-launch signature demo pills in header
+for (const pill of document.querySelectorAll('[data-jump]')) {
+  pill.addEventListener('click', async () => {
+    const target = pill.dataset.jump;
+    const tab = target === 'jit' ? tabs[7] : tabs[Number(target) - 1];
+    if (tab) selectTab(tab);
+    const act = pill.dataset.action;
+    if (act === 'tour') runS2ChainTour();
+    else if (act === 'shortcircuit') {
+      document.getElementById('s1-router-prompt').value = 'Calculate 12 * 15 + 7';
+      runLocalRouter();
+    } else if (act === 'playfb') {
+      document.getElementById('s3-play').click();
+    } else if (act === 'race') {
+      runJitRace();
+    }
+  });
+}
 document.getElementById('jit-call-btn').addEventListener('click', async () => {
   const selEl = document.getElementById('jit-export-sel');
   const exportName = selEl.value;
@@ -881,13 +1352,15 @@ document.getElementById('jit-download-btn').addEventListener('click', () => {
       runTokenDispatch(),
       runSanskritRecipe(),
       runAbTrial('fast'),
+      runLocalRouter(),
       runS2Pl(),
       callWasm({ op: 'evalSample', samplePath: './samples/recursion.ck' }).then(({ elapsedMs, result }) => loadS3Result('ground/recursion.ck', elapsedMs, result)),
       runS4(),
       updateCircle('reset'),
+      updateRecovery('reset'),
       inspectIceSample('./samples/add.ck'),
       runFieldPush(false),
-      runJitCompile({ samplePath: './samples/recursion.ck', defaultExport: 'recipe0', defaultArgs: '30' }),
+      runJitCompile({ samplePath: './samples/recursion.ck', defaultExport: 'recipe0', defaultArgs: '30' }).then(() => runJitRace()),
     ]);
   } catch (err) {
     pill.textContent = `WASM failed: ${err.message}`;

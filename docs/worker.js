@@ -47,7 +47,7 @@ function invokeWasm(fn, bytes, ...extraArgs) {
 }
 
 self.addEventListener('message', async (ev) => {
-  const { id, op, code, lang, samplePath, inspectOnly, runWalker, exportName, args } = ev.data;
+  const { id, op, code, lang, samplePath, rawBytes, inspectOnly, runWalker, exportName, args } = ev.data;
   try {
     const ex = await ensureWasm();
     const t0 = performance.now();
@@ -58,16 +58,25 @@ self.addEventListener('message', async (ev) => {
     } else if (op === 'evalWords') {
       result = invokeWasm(ex.ck_eval_words, enc.encode(code));
     } else if (op === 'evalSample') {
-      const res = await fetch(new URL(samplePath, import.meta.url));
-      if (!res.ok) throw new Error(`Failed to fetch ${samplePath}: HTTP ${res.status}`);
-      const bytes = new Uint8Array(await res.arrayBuffer());
+      let bytes;
+      if (rawBytes) {
+        bytes = rawBytes instanceof Uint8Array ? rawBytes : new Uint8Array(rawBytes);
+      } else {
+        const res = await fetch(new URL(samplePath, import.meta.url));
+        if (!res.ok) throw new Error(`Failed to fetch ${samplePath}: HTTP ${res.status}`);
+        bytes = new Uint8Array(await res.arrayBuffer());
+      }
       const fn = inspectOnly ? ex.ck_inspect_cknodes : ex.ck_eval_cknodes;
       result = invokeWasm(fn, bytes);
       result.rawBytes = bytes.length;
     } else if (op === 'compileAndRun') {
       const wantWalker = runWalker === false ? 0 : 1;
       const tCompile0 = performance.now();
-      if (samplePath) {
+      if (rawBytes) {
+        const bytes = rawBytes instanceof Uint8Array ? rawBytes : new Uint8Array(rawBytes);
+        result = invokeWasm(ex.ck_compile_wasm_cknodes, bytes, wantWalker);
+        result.rawBytes = bytes.length;
+      } else if (samplePath) {
         const res = await fetch(new URL(samplePath, import.meta.url));
         if (!res.ok) throw new Error(`Failed to fetch ${samplePath}: HTTP ${res.status}`);
         const bytes = new Uint8Array(await res.arrayBuffer());
@@ -151,6 +160,53 @@ self.addEventListener('message', async (ev) => {
         value: String(val),
         runMs,
         wasmBytes: lastPlDynBytes ? lastPlDynBytes.length : 0,
+      };
+    } else if (op === 'raceJit') {
+      const srcBytes = enc.encode(code);
+      const tWalk0 = performance.now();
+      const walkRes = invokeWasm(ex.ck_eval_words, srcBytes);
+      const walkMs = +(performance.now() - tWalk0).toFixed(3);
+
+      const tComp0 = performance.now();
+      const compRes = invokeWasm(ex.ck_compile_wasm_words, srcBytes, 0);
+      const compileMs = +(performance.now() - tComp0).toFixed(3);
+
+      let wasmVal = null;
+      let wasmMs = null;
+      let wasmBytes = 0;
+      let iters = 1;
+      if (compRes.ok && compRes.compiled && compRes.wasm?.hex) {
+        const dynBytes = hexToBytes(compRes.wasm.hex);
+        wasmBytes = dynBytes.length;
+        const { instance } = await WebAssembly.instantiate(dynBytes, {});
+        lastDynExports = instance.exports;
+        lastDynBytes = dynBytes;
+        // Run once to get answer + measure; if < 2 ms, run a batch of 500 to measure precise per-call time!
+        const t0 = performance.now();
+        wasmVal = String(instance.exports.run());
+        const singleMs = performance.now() - t0;
+        if (singleMs < 2) {
+          iters = 500;
+          const tb0 = performance.now();
+          for (let k = 0; k < iters; k++) instance.exports.run();
+          wasmMs = +((performance.now() - tb0) / iters).toFixed(4);
+        } else {
+          wasmMs = +singleMs.toFixed(3);
+        }
+      }
+      result = {
+        ok: true,
+        compiled: Boolean(compRes.ok && compRes.compiled),
+        declineReason: compRes.declineReason || null,
+        walkValue: walkRes.output?.words || '',
+        walkSteps: walkRes.fb?.steps || 0,
+        walkMs,
+        compileMs,
+        wasmValue: wasmVal,
+        wasmMs,
+        wasmBytes,
+        iters,
+        parity: wasmVal !== null && wasmVal === walkRes.output?.words ? 'MATCH' : 'N/A',
       };
     } else if (op === 'invokeDyn') {
       if (!lastDynExports || typeof lastDynExports[exportName] !== 'function') {

@@ -16,8 +16,14 @@
         <div>
           <h1>coherence-seed · Live WebAssembly NUMS Studio</h1>
           <p class="hero-sub">
-            One content-addressed numeric space of immutable nodes, five core axioms, a lossless 6-language ↔ NUMS component compiler (native Form in <code>nums/pl-view.ck</code> + browser WebAssembly), and a dynamic runtime WebAssembly 1.0 JIT running live in a Web Worker.
+            One content-addressed numeric space of immutable nodes, five core axioms, a lossless 6-language ↔ NUMS component compiler (native Form in <code>nums/pl-view.ck</code> + browser WebAssembly), a 39 ms Form math short-circuit ahead of 27B Metal LLMs, a pure-Form HTTP/PostgreSQL stack, and a dynamic runtime WebAssembly 1.0 JIT running live in a Web Worker.
           </p>
+          <div class="quick-strip" aria-label="Quick-launch exclusive demonstrations">
+            <button type="button" class="quick-pill" data-jump="2" data-action="tour">▶ 6-Language SHA-256 Chain Tour</button>
+            <button type="button" class="quick-pill" data-jump="1" data-action="shortcircuit">⚡ 39 ms Form vs 27B LLM Short-Circuit</button>
+            <button type="button" class="quick-pill" data-jump="3" data-action="playfb">▶ Live Glass Box Time-Travel</button>
+            <button type="button" class="quick-pill" data-jump="jit" data-action="race">🏁 Race: Walker vs Dynamic WASM JIT</button>
+          </div>
         </div>
         <div class="pill-row">
           <span id="wasm-status" class="badge" role="status" aria-live="polite">Loading ck.wasm…</span>
@@ -90,6 +96,23 @@
               <button type="button" class="btn" data-ab="buggy">#1202 Mismatching Candidate</button>
             </div>
             <pre id="s1-ab-out" class="out"></pre>
+
+            <h3 style="margin-top:1.1rem">39 ms Form Short-Circuit vs. 27B Metal LLMs (<code>make local-ask</code>)</h3>
+            <p class="lead">
+              Before loading a single weight of Qwen 3.8 27B or DeepSeek on Metal, Form's native router (<code>model/calculate.ck</code>, <code>model/router.ck</code>) short-circuits deterministic calculations directly in Form (388× faster than Qwen3.8-Q8's 15,150 ms exam run) and routes open-ended prompts by calibrated exam scores.
+            </p>
+            <div class="field-group">
+              <label for="s1-router-prompt">Try a prompt (prefix with <code>Calculate</code> / <code>Compute</code> for Form short-circuit, or enter a code/knowledge prompt)</label>
+              <input id="s1-router-prompt" type="text" value="Calculate 12 * 15 + 7">
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn primary" id="s1-router-run">Route &amp; Execute in ck.wasm</button>
+              <button type="button" class="btn" data-router-preset="Calculate 12 * 15 + 7">Math Short-Circuit</button>
+              <button type="button" class="btn" data-router-preset="Compute (250 - 35) * 4 + 19">Compound Math</button>
+              <button type="button" class="btn" data-router-preset="Write a Rust function to parse an integer.">Code → Qwen3.8-Q8</button>
+            </div>
+            <div id="s1-router-bars"></div>
+            <pre id="s1-router-out" class="out"></pre>
             <a class="doc-link" href="https://github.com/seeker71/coherence-seed/blob/main/showcases/01-executable-tokens-gpu.md">Read Showcase 1 on GitHub →</a>
           </article>
         </div>
@@ -107,6 +130,11 @@
             <p class="lead">
               Author an interface, class/struct with fields &amp; methods, typed locals, conditionals, docstrings, and recursive functions in <strong>any</strong> language below. Both native Form (<code>nums/pl-view.ck</code> + <code>nums/write.ck</code> on <code>./ck</code>) and <code>ck.wasm</code> lower it into one lossless, content-addressed NUMS <code>b.package</code> graph and prove <strong>6/6 exact SHA-256 invariance</strong> across all 6 languages.
             </p>
+            <div class="btn-row" role="group" aria-label="Select component package preset">
+              <button type="button" class="btn" data-s2-preset="billing" aria-pressed="true">Preset: Billing Engine</button>
+              <button type="button" class="btn" data-s2-preset="limiter" aria-pressed="false">Preset: Rate Limiter</button>
+              <button type="button" class="btn" data-s2-preset="geometry" aria-pressed="false">Preset: Grid + Euclid GCD</button>
+            </div>
             <div class="btn-row" role="group" aria-label="Select source programming language">
               <button type="button" class="btn" data-s2-src="python" aria-pressed="true">Python</button>
               <button type="button" class="btn" data-s2-src="csharp" aria-pressed="false">C#</button>
@@ -122,7 +150,9 @@
             <div class="btn-row">
               <button type="button" class="btn primary" id="s2-pl-run">Lower to Lossless NUMS &amp; Verify 6/6 SHA-256</button>
               <button type="button" class="btn" id="s2-pl-bounce">Bounce Current View Back as Source ↺</button>
+              <button type="button" class="btn" id="s2-pl-tour">▶ 6-Hop Chain Tour</button>
             </div>
+            <div id="s2-tour-log" class="tour-log" aria-live="polite"></div>
             <div id="s2-pl-kpis" class="kv-grid"></div>
             <pre id="s2-pl-rt" class="out"></pre>
           </article>
@@ -201,8 +231,18 @@
               <button type="button" class="btn" id="s3-play">▶ Play Recording</button>
             </div>
             <div id="s3-kpis" class="kv-grid"></div>
+            <div class="spark-box">
+              <svg id="s3-sparkline" viewBox="0 0 460 92" role="img" aria-label="Live framebuffer call depth and node allocation timeline (click to seek frame)"></svg>
+              <div class="spark-legend">
+                <span><strong style="color:#38bdf8">━</strong> nodes</span>
+                <span><strong style="color:#f59e0b">━</strong> call frames</span>
+                <span><strong style="color:#ef4444">━</strong> choice points</span>
+                <span>click timeline to seek</span>
+              </div>
+            </div>
             <div id="s3-bars"></div>
             <pre id="s3-expr" class="out"></pre>
+            <p class="status-line">Post-mortem forensics: even after a process exits, <code>region/ended.ck</code> keeps ended regions queryable (18/18 preserved and swept cleanly in <code>ground/ended-regions.ck</code>).</p>
             <a class="doc-link" href="https://github.com/seeker71/coherence-seed/blob/main/showcases/03-living-glass-box.md">Read Showcase 3 on GitHub →</a>
           </article>
         </div>
@@ -222,6 +262,7 @@
             </p>
             <div class="btn-row">
               <button type="button" class="btn primary" data-s4="cartesian">Cartesian Re-entered Choices</button>
+              <button type="button" class="btn" data-s4="cut">Cut Barrier (Prunes Siblings)</button>
               <button type="button" class="btn" data-s4="after">Transactional `after` Rollback</button>
               <button type="button" class="btn" data-s4="holdnote">`hold` (Undo) vs `note` (Kept)</button>
               <button type="button" class="btn" data-s4="recover">Fault vs Nothing vs Recover</button>
@@ -238,6 +279,9 @@
           <article class="card">
             <h2>Outcome, Rollback &amp; Settlement Counters</h2>
             <div id="s4-kpis" class="kv-grid"></div>
+            <div class="viz-box">
+              <svg id="s4-tree-svg" viewBox="0 0 460 132" role="img" aria-label="Live axiom control flow execution diagram showing choice branches, rollbacks, cut barriers, after settlement, and final outcome"></svg>
+            </div>
             <pre id="s4-out" class="out"></pre>
             <a class="doc-link" href="https://github.com/seeker71/coherence-seed/blob/main/showcases/04-axiom-native-control.md">Read Showcase 4 on GitHub →</a>
           </article>
@@ -272,6 +316,18 @@
               <button type="button" class="btn" id="s5-reset">Reset Circle</button>
             </div>
             <pre id="s5-circle-out" class="out"></pre>
+
+            <h3 style="margin-top:1.1rem">Crash-Safe Owner Key Recovery (<code>recovery/</code>, <code>spec/key-recovery.md</code>)</h3>
+            <p class="lead">
+              Before any key loss, the owner signs a recovery charter naming an independent delegate. Withdraw it anytime with <code>recovery/cancel.ck</code>, or rotate control via dual-signed Delegate + Replacement transfer (<code>recovery/apply.ck</code>) into a fresh 32-byte episode.
+            </p>
+            <div class="btn-row">
+              <button type="button" class="btn primary" id="s5-rec-enroll">1 · Enroll Charter (Owner)</button>
+              <button type="button" class="btn" id="s5-rec-cancel">2 · Withdraw Charter (Cancel)</button>
+              <button type="button" class="btn" id="s5-rec-apply">3 · Apply Delegate + Replacement</button>
+              <button type="button" class="btn" id="s5-rec-reset">Reset</button>
+            </div>
+            <pre id="s5-rec-out" class="out"></pre>
           </article>
 
           <article class="card">
@@ -314,8 +370,29 @@
               <button type="button" class="btn" data-s6-sample="./samples/choice-reentered.ck">ground/choice-reentered.ck (124 B)</button>
               <button type="button" class="btn" data-s6-sample="./samples/recursion.ck">ground/recursion.ck (374 B)</button>
               <button type="button" class="btn" data-s6-sample="./samples/cut-through.ck">ground/cut-through.ck (828 B)</button>
+              <button type="button" class="btn" id="s6-send-jit">⚡ Compile Loaded .ck to WASM</button>
             </div>
+            <label class="dropzone" id="s6-dropzone" for="s6-file-input">
+              <span><strong>Drop any binary <code>.ck</code> (CKNODES v1) file here</strong> or click to decode Ice → Water → Gas live in <code>ck.wasm</code></span>
+              <input id="s6-file-input" type="file" accept=".ck,application/octet-stream">
+            </label>
             <pre id="s6-ice-out" class="out"></pre>
+
+            <h3 style="margin-top:1.1rem">Pure-Form HTTP/HTTPS + PostgreSQL Wire Protocol (<code>make network</code>)</h3>
+            <p class="lead">
+              Zero Express, zero FastAPI, zero nginx, zero <code>libpq</code>: <code>network/*.ck</code> speaks HTTP/1.1, TLS 1.2+, PostgreSQL's binary wire protocol, and RFC 7677 SCRAM-SHA-256 directly from NUMS nodes (211/211 recorded Python-evaluator parity checks in <code>ground/network-form.ck</code>).
+            </p>
+            <table class="data">
+              <caption>Verified pure-Form network stack layers (spec/network.md)</caption>
+              <thead>
+                <tr><th scope="col">Layer</th><th scope="col">NUMS Package</th><th scope="col">Verified Capability</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Wire &amp; Auth</td><td class="mono">network/wire.ck</td><td>PostgreSQL binary wire + PBKDF2/HMAC SCRAM-SHA-256 (RFC 7677) + TLS 1.2+</td></tr>
+                <tr><td>HTTP &amp; Proxy</td><td class="mono">network/http.ck</td><td>Multi-process workers + 64-way non-blocking upstream proxy + 204 CORS</td></tr>
+                <tr><td>Live Playground</td><td class="mono">network/compile.ck</td><td><code>/substrate/form</code> runs <code>ast</code>, <code>run</code>, and <code>nums</code> (Python/TS/C#/Java/BML)</td></tr>
+              </tbody>
+            </table>
           </article>
 
           <article class="card">
@@ -366,7 +443,16 @@
               <button type="button" class="btn" id="s7-preset-quoted">Quoted mention (0 contraction)</button>
             </div>
             <div id="s7-tone-kpis" class="kv-grid"></div>
-            <pre id="s7-tone-out" class="out"></pre>
+            <div class="compass-row">
+              <div class="viz-box" style="margin:0;padding:0.4rem">
+                <svg id="s7-compass-svg" viewBox="0 0 160 160" role="img" aria-label="12-band tone phase compass showing with 0 degrees, over 90 degrees, away 180 degrees, and under 270 degrees"></svg>
+              </div>
+              <div>
+                <div style="font-size:0.82rem;color:var(--muted);font-weight:600">Detected Stance &amp; Active Bands</div>
+                <div id="s7-band-pills" class="band-pills"></div>
+                <pre id="s7-tone-out" class="out" style="margin-top:0.55rem"></pre>
+              </div>
+            </div>
           </article>
 
           <article class="card">
@@ -425,8 +511,15 @@
             </div>
             <div class="btn-row">
               <button type="button" class="btn primary" id="jit-compile-btn">Compile to Dynamic .wasm &amp; Run</button>
+              <button type="button" class="btn" id="jit-race-btn">🏁 Race: Walker vs Dynamic WASM</button>
               <button type="button" class="btn" id="jit-download-btn" disabled>Download .wasm Binary</button>
             </div>
+            <label class="dropzone" id="jit-dropzone" for="jit-file-input">
+              <span><strong>Drop any binary <code>.ck</code> file here</strong> or click to compile it directly to a fresh WebAssembly 1.0 module</span>
+              <input id="jit-file-input" type="file" accept=".ck,application/octet-stream">
+            </label>
+            <div id="jit-race-bars"></div>
+            <pre id="jit-race-out" class="out">Click "Race: Walker vs Dynamic WASM" to benchmark the NUMS tree-walker head-to-head against freshly JIT-compiled WebAssembly 1.0 on the exact same Form program.</pre>
 
             <h3 style="margin-top:1.1rem">Invoke Live JIT-Compiled Export (Zero Recompile)</h3>
             <p class="lead">Call any exported function of the freshly instantiated dynamic WebAssembly module directly with custom <code>i64</code> arguments.</p>
