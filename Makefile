@@ -1262,8 +1262,8 @@ check-live: ck
 	    head -c 16777216 /dev/urandom >"$$work/large"; printf '(id "%s" file)' "$$work/large" | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/large.ck"; \
 	    [ "$$(./ck run "$$work/large.ck")" = "node [#1 $$(shasum -a 256 "$$work/large" | cut -c1-64)]" ] || { echo "digest: a file of 16 MiB answered other than shasum"; exit 1; }; fi; \
 	  printf '(id "%s" file)' "$$work/none" | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/piece.ck"; ./ck run "$$work/piece.ck" | grep -q '^nothing' || { echo "digest: a path with no file did not answer nothing"; exit 1; }; unset CK_DIGESTS; \
-	  for n in 0 1 2 3 31 32 33 55 64 100 1048577; do if [ $$n -gt 0 ]; then head -c $$n /dev/urandom; fi >"$$work/piece"; printf %s "$$work/piece" >"$$work/piece-path"; want=$$(shasum -a 256 "$$work/piece" | cut -c1-64); \
-	    [ "$$(./ck text translation/digest-stdin.ck <"$$work/piece" | ./ck text translation/hex-stdin.ck)" = "$$want" ] && [ "$$(./ck text translation/hex-digest-stdin.ck <"$$work/piece")" = "$$want" ] && [ "$$(./ck text translation/digest-path.ck 3<"$$work/piece-path" | ./ck text translation/hex-stdin.ck)" = "$$want" ] || { echo "digest: a stored digest program answered other than shasum $$want for $$n bytes"; exit 1; }; \
+	  for n in 0 1 2 3 4 5 31 32 33 47 48 55 64 100 1048577; do if [ $$n -gt 0 ]; then head -c $$n /dev/urandom; fi >"$$work/piece"; printf %s "$$work/piece" >"$$work/piece-path"; want=$$(shasum -a 256 "$$work/piece" | cut -c1-64); \
+	    [ "$$(./ck text translation/digest-stdin.ck <"$$work/piece" | ./ck text translation/hex-stdin.ck)" = "$$want" ] && [ "$$(./ck text translation/hex-digest-stdin.ck <"$$work/piece")" = "$$want" ] && [ "$$(./ck text translation/digest-path.ck 3<"$$work/piece-path" | ./ck text translation/hex-stdin.ck)" = "$$want" ] && [ "$$(./ck text translation/hex-digest-path.ck 3<"$$work/piece-path")" = "$$want" ] || { echo "digest: a stored digest program answered other than shasum $$want for $$n bytes"; exit 1; }; \
 	    [ $$n -gt 100 ] || [ "$$(./ck text translation/hex-stdin.ck <"$$work/piece")" = "$$(od -An -tx1 -v "$$work/piece" | tr -d ' \n')" ] || { echo "digest: the hex of $$n bytes differs from od's"; exit 1; }; \
 	    [ $$n -gt 100 ] || { base64 <"$$work/piece" | tr -d '\n' | ./ck text translation/base64-decode.ck >"$$work/decoded" && cmp -s "$$work/decoded" "$$work/piece" || { echo "digest: the base64 of $$n bytes was not decoded to them"; exit 1; } }; done; \
 	  head -c 16411 /dev/urandom >"$$work/stream"; printf '%s' '(let pieces {from | (let piece (file "/dev/stdin" (tuple from 37)) (choice piece (if ((count piece) = 37) (call (self) (from + 37)) (fail))))} got (all (call pieces 0)) (pack bytes (all (let block (child got (range 0 (count got))) (byte block (range 0 (count block)))))))' | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/pieces.ck"; \
@@ -2121,19 +2121,19 @@ mesh-showcase: ck
 mesh-replay: ck
 	@$(owned_model_workspace); evidence=$${EVIDENCE:?set EVIDENCE to the saved public rehearsal}; mesh_expected=$${EXPECTED_ID:-}; $(mesh_replay)
 
-# $(call area_whole,BYTES,ALLOWANCE): a file of BYTES, mostly a hole, read whole by ground/area-grows.ck under ALLOWANCE, less
+# $(call area_whole,BYTES,ALLOWANCE,SHA256): a file of BYTES, mostly a hole, read whole by ground/area-grows.ck under ALLOWANCE, less
 # than twice its size: it lies once, where its leaf takes it. Its count, its digest read whole against the one read in pieces and
-# openssl's; a second process sees the leaf bytes past its size; under 512 MiB the fault full with leaf-bytes.
+# the fixture SHA-256; a second process sees the leaf bytes past its size; under 512 MiB the fault full with leaf-bytes.
 define area_whole
 @d=$(scratch_dir); name=/ck.area.$$$$; trap '$(call fb,drop '$$name') 2>/dev/null; rm -rf "$$d"' EXIT; n=$(1); \
 	  dd if=/dev/zero of="$$d/big" bs=1 count=0 seek=$$n 2>/dev/null; for at in 0 1073741822 4294967294 $$((n - 4)); do [ $$at -gt $$((n - 4)) ] || printf seed | dd of="$$d/big" bs=1 seek=$$at conv=notrunc 2>/dev/null; done; \
-	  printf '(seq (note "file" "%s") (note "bytes" %s) (note "digest" [bytes %s]))' "$$d/big" $$n "$$(openssl dgst -sha256 < "$$d/big" | awk '{print $$NF}')" | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/asked.ck"; \
+	  printf '(seq (note "file" "%s") (note "bytes" %s) (note "digest" [bytes %s]))' "$$d/big" $$n "$(3)" | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/asked.ck"; \
 	  held=$$(CK_MEMORY_BYTES=$(2) CK_FB=$$name ./ck run ground/area-grows.ck "$$d/asked.ck" 2>&1) || true; $(call fb,show $$name) > "$$d/seen" 2>&1 || true; \
-	  [ "$$held" = 'node (#16 #33 #33 #33 #33)' ] || { echo "area: a file of $$n bytes under an allowance of $(2) bytes, its count, its digest read whole against the one read in pieces and against openssl's: '$$held'; $$(grep '^memory allowance' "$$d/seen")"; exit 1; }; \
+	  [ "$$held" = 'node (#16 #33 #33 #33 #33)' ] || { echo "area: a file of $$n bytes under an allowance of $(2) bytes, its count, its digest read whole against the one read in pieces and against the fixture SHA-256: '$$held'; $$(grep '^memory allowance' "$$d/seen")"; exit 1; }; \
 	  [ "$$(awk -v n=$$n '$$1 == "leaf-bytes" { print ($$8 >= n) }' "$$d/seen")" = 1 ] || { echo "area: a second process did not see the leaf bytes past the file's $$n bytes: $$(grep '^  leaf-bytes' "$$d/seen")"; exit 1; }; \
 	  short=$$(CK_MEMORY_BYTES=536870912 ./ck run ground/area-grows.ck "$$d/asked.ck" 2>&1) || true; \
 	  case "$$short" in 'fault (#16 [#2 66756c6c] [#2 6c6561662d6279746573] [#4 '*) ;; *) echo "area: the same file under an allowance of 512 MiB, which is to fault full with leaf-bytes and how many it held: '$$short'"; exit 1;; esac; \
-	  echo "area: a file of $$n bytes read whole under an allowance of $(2) bytes, less than twice its size, as one leaf: its count, its digest the one read in pieces and openssl's, its leaf bytes seen past its size by a second process; under 512 MiB the fault full with leaf-bytes"
+	  echo "area: a file of $$n bytes read whole under an allowance of $(2) bytes, less than twice its size, as one leaf: its count, its digest the one read in pieces and the fixture SHA-256, its leaf bytes seen past its size by a second process; under 512 MiB the fault full with leaf-bytes"
 endef
 # The large file has its own region and temporary directory. It can be
 # hashed while the independent image fixtures run under the same watch.
@@ -2321,7 +2321,7 @@ ice-image: ck
 	  [ $$fail = 0 ]
 
 ice-area: ck
-	$(call area_whole,1074790401,1610612736)
+	$(call area_whole,1074790401,1610612736,5947995f6f02933a3d962be627d98f1ea65368c138445bee88d8a813975a8af8)
 
 # A file past the 4 GiB the store's leaf bytes reserved until layout version 49, read whole in a process alone: deep, for the
 # 4 GiB it takes for about 20 s of a core. Then the store a program begins with when its start was due and compiled in that
@@ -2331,7 +2331,7 @@ ice-area: ck
 # compiled is code no image holds), a ledger of its own, a run that walks the lens enough to make the start due. Deep for the
 # 9 s of a core its fresh ledger and compiling take.
 store-past-reservation: ck
-	$(call area_whole,4296015873,5368709120)
+	$(call area_whole,4296015873,5368709120,b13779127f2616c37c9dc6f7121f65a7fe96ccaf10e666369415ab821912f010)
 	@case "$$(uname -m)" in arm64|aarch64) ;; *) echo "store begun: the walked rule is code for AArch64, and this host is another: not run"; exit 0;; esac; \
 	  set -eu; d=$(scratch_dir); trap 'rm -rf "$$d"' EXIT; mkdir -m 700 "$$d/d" "$$d/i"; export CK_IMAGES="$$d/i"; words() { printf %s "$$1" | ./ck text lens/to-nodes.ck lens/all.ck; }; \
 	  words "(seq (note \"walked.lean-heat\" 1) (note \"store-begun.folder\" \"$$d\"))" > "$$d/lean.ck"; \
@@ -3581,9 +3581,9 @@ translate-local: ck
 	@set -eu; $(SAID) work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; \
 	  model=$${TRANSLATION_MODEL:?set TRANSLATION_MODEL to a local MLX checkpoint directory}; input=$${TRANSLATION_UTTERANCE:?set TRANSLATION_UTTERANCE to the owned utterance file}; \
 	  model=$$(cd "$$model" && pwd -P); test -r "$$input"; engine=$$(command -v mlx_lm.generate); \
-	  repo=$$(pwd -P); fdigest() { printf %s "$$PWD/$$1" >"$$work/digest-path"; (cd "$$repo" && ./ck text translation/digest-path.ck 3<"$$work/digest-path"); }; fingerprint() { root=$$1; mkdir "$$root"; (cd "$$model"; test -f model.safetensors; set -- *.safetensors; test "$$#" -eq 1; test -f tokenizer.json; fdigest model.safetensors >"$$root/weights"; fdigest tokenizer.json >"$$root/vocabulary"; for file in *.json *.model *.tiktoken *.jinja; do if test -f "$$file"; then shasum -a 256 "$$file"; fi; done) >"$$root/assets"; }; \
+	  repo=$$(pwd -P); fdigest() { printf %s "$$PWD/$$1" >"$$work/digest-path"; (cd "$$repo" && ./ck text translation/digest-path.ck 3<"$$work/digest-path"); }; asset() { digest=$$(printf %s "$$PWD/$$1" | (cd "$$repo" && ./ck text translation/hex-digest-path.ck 3<&0)) || exit 1; printf "%s  %s\n" "$$digest" "$$1"; }; fingerprint() { root=$$1; mkdir "$$root"; (cd "$$model"; test -f model.safetensors; set -- *.safetensors; test "$$#" -eq 1; test -f tokenizer.json; fdigest model.safetensors >"$$root/weights"; fdigest tokenizer.json >"$$root/vocabulary"; for file in *.json *.model *.tiktoken *.jinja; do if test -f "$$file"; then asset "$$file"; fi; done) >"$$root/assets"; }; \
 	  fingerprint "$$work/before"; printf '%s' "$${TRANSLATION_MODEL_NAME:-local MLX checkpoint}" >"$$work/name"; \
-	  { (cd "$$(dirname "$$engine")" && shasum -a 256 "$$(basename "$$engine")"); interpreter=$$(sed -n '1s/^#!//p' "$$engine"); prefix=$$(dirname "$$(dirname "$$interpreter")"); for meta in "$$prefix"/lib/python*/site-packages/mlx_lm-*.dist-info/METADATA "$$prefix"/lib/python*/site-packages/mlx-*.dist-info/METADATA; do if test -f "$$meta"; then sed -n -e '/^Name: /p' -e '/^Version: /p' "$$meta"; fi; done; } >"$$work/engine"; \
+	  { (cd "$$(dirname "$$engine")" && asset "$$(basename "$$engine")"); interpreter=$$(sed -n '1s/^#!//p' "$$engine"); prefix=$$(dirname "$$(dirname "$$interpreter")"); for meta in "$$prefix"/lib/python*/site-packages/mlx_lm-*.dist-info/METADATA "$$prefix"/lib/python*/site-packages/mlx-*.dist-info/METADATA; do if test -f "$$meta"; then sed -n -e '/^Name: /p' -e '/^Version: /p' "$$meta"; fi; done; } >"$$work/engine"; \
 	  ./ck text translation/model.ck 3<"$$work/name" 4<"$$work/before/weights" 5<"$$work/before/vocabulary" 6<"$$work/engine" <"$$work/before/assets" >"$$work/model"; \
 	  { printf '@review\n'; cat "$$input"; } >"$$work/open"; ./ck text lens/translate.ck 3<"$$work/model" <"$$work/open" >"$$work/request"; \
 	  ./ck text translation/prompt.ck <"$$work/request" >"$$work/prompt"; ./ck text translation/settings.ck <"$$work/request" >"$$work/settings"; \

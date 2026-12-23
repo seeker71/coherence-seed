@@ -789,9 +789,9 @@ its id stays the same. A node made while no choice was open, and every node that
 last open choice closed, is settled (`spec/framebuffer.md`, The substrate): it lies below every
 choice point's mark, so no fail gives it back or moves it; what does is said below (What is live). A kept node whose writer was given back is written by the choice that
 kept it. A choice that stays open begins again from where things stand after the fail. While another
-choice is open around it, a fail weighs its walk first. Each node made pays for walking four, a
-walk costs the nodes between the choice's mark and the top, and what is not spent is carried over. A
-walk nothing has paid for yet waits. So when nested choices close one
+choice is open around it, a fail weighs its walk first. The outer choice starts the accounting
+at its own mark. Each new node pays for walking two. A walk costs the span from the choice
+mark to the top. Live collection does not spend a choice’s allowance. When nested choices close one
 after the other, what the inner ones kept is not walked once for each, and what a program throws
 away pays for its own giving back. The area
 `gives` counts the times nodes were given back and names the choice, the mark and the top of the
@@ -1282,7 +1282,10 @@ the signed terms offline. Those control signatures identify what was authorized.
 attest to a specific arrival, including the ticket, control revisions and observed time.
 The sender can check that separate receipt on reconnection. [Mesh receipts](mesh-receipts.md)
 
-`host/ed25519.ck` uses a locally installed libsodium provider. Malformed inputs, invalid
+`host/ed25519.ck` and participant signing use the system corecrypto symbols on macOS.
+These are private OS interfaces. A missing operation fails closed. Linux and Windows
+use locally installed libsodium. The system signer can randomize signatures, so the
+participant checks verify each proof against the expected public key. Malformed inputs, invalid
 signatures and an unavailable or failing provider have distinct outcomes. The maintained
 comparison covers published vectors, including empty and binary messages, and exercises
 provider cleanup. [libsodium detached signatures](https://doc.libsodium.org/public-key_cryptography/public-key_signatures) · [RFC 8032 test vectors](https://www.rfc-editor.org/rfc/rfc8032#section-7.1)

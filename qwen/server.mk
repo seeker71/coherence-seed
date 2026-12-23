@@ -1,4 +1,6 @@
 # Resident Qwen and DeepSeek on the seed's Metal backend.
+# Stream through Form's file id. A missing or changing file must never publish an empty pin.
+model_digest = printf %s "$(1)" | CK_NO_BOOT=1 CK_IMAGES= CK_DIGESTS= ./ck text translation/hex-digest-path.ck 3<&0
 QWEN_CACHE ?= $(HOME)/Library/Caches/coherence-seed/qwen
 MODEL_LESSONS_DIR ?= $(QWEN_CACHE)
 export MODEL_LESSONS_DIR
@@ -44,7 +46,7 @@ qwen-serve: qwen-build
 	    set -- lockf -k -t 0 "$$HOME/Library/Caches/coherence-seed/deepseek.lock" "$$@";; esac; \
 	  exec lockf -k -t 0 "$$QWEN_CACHE/resident.lock" "$$@"
 
-qwen-workers:
+qwen-workers: ck
 	@set -eu; umask 077; d="$$QWEN_DIR"; \
 	  models=$$(printf %s "$$QWEN_CONFIG" | $(QWEN_CK) qwen/config.ck) || { echo "$$models" >&2; exit 1; }; \
 	  banks=; pids=; cleanup() { for pid in $$pids; do kill "$$pid" 2>/dev/null || :; done; \
@@ -72,8 +74,8 @@ qwen-workers:
 	    printf %s "$$weights" >"$$d/$$m.path"; \
 	    key=$$(stat -f '%d-%i-%z-%m-%c' "$$weights"); pin="$$QWEN_CACHE/$$hash.pin"; \
 	    if test ! -f "$$pin" || test "$$(cat "$$pin")" != "$$key"; then \
-	      echo "Checking $$file against its tensor layout" >&2; digest=$$(/usr/bin/openssl dgst -sha256 "$$weights"); \
-	      test "$${digest##* }" = "$$hash" || { echo "Wrong GGUF for $$m" >&2; exit 1; }; printf %s "$$key" >"$$pin"; fi; \
+	      echo "Checking $$file against its tensor layout" >&2; digest=$$($(call model_digest,$$weights)); \
+	      test "$$digest" = "$$hash" || { echo "Wrong GGUF for $$m" >&2; exit 1; }; printf %s "$$key" >"$$pin"; fi; \
 	    if test "$$LORA_TRIAL" = backprop; then \
 	      case "$$family" in native) printf qwen;; deep) printf deep;; esac >"$$d/family"; \
 	      $(QWEN_CK) lora/reverse.ck 3<"$$d/config" 4<"$$d/$$m.path" 5<".ck-qwen/$$family.metallib" 6<"$$d/family" 7<"$$layout" 8<"$$d/dest"; continue; \
@@ -161,7 +163,7 @@ lora-review: qwen-build
 	      $(MAKE) -s qwen-serve LORA_SAMPLE= QWEN_CONFIG="{\"go\":1,\"models\":[\"$$LORA_MODEL\"]}" QWEN_DIR="$$dir" QWEN_LORA="$$adapter" DEEPSEEK_LORA="$$adapter" LORA_TRIAL=yes >&2; \
 	    fi; \
 	  done; printf %s "$$LORA_MODEL" >"$$tmp/model"; \
-	  printf %s "$$LORA_SCALE_MILLI" >"$$tmp/scale"; digest=$$(/usr/bin/openssl dgst -sha256 "$$tmp/candidate"); printf %s "$${digest##* }" >"$$tmp/hash"; \
+	  printf %s "$$LORA_SCALE_MILLI" >"$$tmp/scale"; digest=$$($(call model_digest,$$tmp/candidate)); printf %s "$$digest" >"$$tmp/hash"; \
 	  $(QWEN_CK) lora/review.ck 3<"$$tmp/root" 4<"$$tmp/model" 5<"$$tmp/scale" 6<"$$tmp/hash" <"$$tmp/cases" >"$$tmp/report" || { cat "$$tmp/report" >&2; exit 1; }; \
 	  cat "$$tmp/report"; echo; $(QWEN_CK) lora/verdict.ck <"$$tmp/report"
 
@@ -222,8 +224,8 @@ deepseek-1214-shards: ck
 	    test "$$(stat -f %z "$$file")" = "$$size" || { echo "Wrong size for $$name" >&2; exit 1; }; \
 	    key=$$(stat -f '%d-%i-%z-%m-%c' "$$file"); pin="$$cache/$$hash.pin"; \
 	    if test ! -f "$$pin" || test "$$(cat "$$pin")" != "$$key"; then \
-	      digest=$$(/usr/bin/openssl dgst -sha256 "$$file"); \
-	      test "$${digest##* }" = "$$hash" || { echo "Wrong digest for $$name" >&2; exit 1; }; \
+	      digest=$$($(call model_digest,$$file)); \
+	      test "$$digest" = "$$hash" || { echo "Wrong digest for $$name" >&2; exit 1; }; \
 	      test "$$(stat -f '%d-%i-%z-%m-%c' "$$file")" = "$$key"; printf %s "$$key" >"$$pin"; \
 	    fi; n=$$((n+1)); \
 	  done <"$$tmp/manifest"; test $$n -eq 5
@@ -246,8 +248,8 @@ deepseek-1214-check: $(DS41_LIB) deepseek-1214-shards
 	    case $$t in 13|16) shard=3;; 20) shard=5;; *) shard=2;; esac; \
 	    printf %s "$$DS41_DIR"/DeepSeek-V4.1-Flash-1214-UD-IQ1_S-0000$$shard-of-00005.gguf >"$$tmp/file"; \
 	    echo "$$t" | $(QWEN_CK) deepseek/bench41.ck 3<"$$tmp/file" 4<$(DS41_LIB) 5<"$$tmp/mode" 6<"$$tmp/root"; echo; \
-	    result=$$(/usr/bin/openssl dgst -sha256 "$$tmp/matrix"); \
-	    test "$${result##* }" = "$$(cat "$$tmp/expected")" || { echo "Decoder mismatch for $$t" >&2; exit 1; }; \
+	    result=$$($(call model_digest,$$tmp/matrix)); \
+	    test "$$result" = "$$(cat "$$tmp/expected")" || { echo "Decoder mismatch for $$t" >&2; exit 1; }; \
 	  done
 
 deepseek-1214-bench: deepseek-1214-check
