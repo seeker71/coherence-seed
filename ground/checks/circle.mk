@@ -102,9 +102,6 @@ define verify_signed_controls
   refused peer.wrong-control apply withdraw-change owner-proof; \
   cmp "$$work/pin" "$$work/private/authority"; cmp "$$work/pin" "$$work/private/listening"; \
   adapter=$$(./ck run ground/ed25519.ck); \
-  if [ "$$adapter" = "node $$(word ed25519.unavailable)" ]; then \
-    refused ed25519.unavailable apply listener-change listener-proof; cmp "$$work/pin" "$$work/private/listening"; echo "signed control: provider unavailable, pinned register unchanged"; exit 0; \
-  fi; \
   test "$$adapter" = "node $$(word ed25519.verified)"; \
   cp "$$work/none" "$$work/private/authority"; refused inbox.pinned apply owner-change owner-proof; cmp "$$work/none" "$$work/private/authority"; cp "$$work/pin" "$$work/private/authority"; \
   sample control owner-proof >"$$work/control"; sample signature listener-proof >"$$work/sig"; \

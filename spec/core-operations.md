@@ -1320,17 +1320,14 @@ the signed terms offline. Those control signatures identify what was authorized.
 attest to a specific arrival, including the ticket, control revisions and observed time.
 The sender can check that separate receipt on reconnection. [Mesh receipts](mesh-receipts.md)
 
-`host/ed25519.ck` and participant signing use the system corecrypto symbols on macOS.
-These are private OS interfaces. A missing operation fails closed. Linux and Windows
-use locally installed libsodium. The system signer can randomize signatures, so the
-participant checks verify each proof against the expected public key. Malformed inputs, invalid
-signatures and an unavailable or failing provider have distinct outcomes. The maintained
-comparison covers published vectors, including empty and binary messages, and exercises
-provider cleanup. [libsodium detached signatures](https://doc.libsodium.org/public-key_cryptography/public-key_signatures) · [RFC 8032 test vectors](https://www.rfc-editor.org/rfc/rfc8032#section-7.1)
+Participant signing and verification use the same Form Ed25519 implementation.
+`form/ed25519.ck` loads the SHA-512 and curve recipes and the NUMS verification interface.
+The field operations emit arm64 or x86_64 instructions. Verification checks canonical
+encodings, the public key subgroup and the signature equation. `ground/ed25519.ck`
+checks deterministic signing, malformed inputs and [RFC 8032 vectors](https://www.rfc-editor.org/rfc/rfc8032#section-7.1).
+Constant-time execution and erasure of temporary key material in the walker are unverified.
 
-Run `make check-held-back` for the fixture proofs. On a host without a usable installed
-provider the check verifies refusal and preservation of the register. In a separate observed
-run, an offline Alpine guest generated and used its own listener key and exchanged the proof
+Run `make check-held-back` for fixture proofs. An offline Alpine guest generated and used its own listener key and exchanged the proof
 and receipt with the macOS broker over a serial console. The signature authenticates the
 enrolled key's control decision. The return receipt carries a ticket and status; its origin
 is still a property of the return channel.
