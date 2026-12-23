@@ -444,7 +444,7 @@ define verify_packages
     gd="$$work/go"; mkdir "$$gd" "$$gd/drive" "$$gd/broken"; \
     ./ck text nums/runtime-go.ck > "$$gd/form.go"; printf 'module form\n\ngo 1.23\n' > "$$gd/go.mod"; \
     ! grep -q '{ return nil }' "$$gd/form.go" || { echo "the Go runtime has a function that answers nothing"; exit 1; }; \
-    grep -q '^func Count(' "$$gd/form.go" && grep -q '^func Shr(' "$$gd/form.go" && grep -q '^func Load(' "$$gd/form.go" && grep -q 'panic(Fault{"load"})' "$$gd/form.go" || { echo "the Go runtime writer did not write the operations, or an operation it does not run does not fault with its name"; exit 1; }; \
+    grep -q '^func Count(' "$$gd/form.go" && grep -q '^func Shr(' "$$gd/form.go" && grep -q '^func Load(' "$$gd/form.go" && grep -q 'return ported("load", ' "$$gd/form.go" && grep -q 'panic(Fault{"cas"})' "$$gd/form.go" || { echo "the Go runtime writer did not write the operations, or an operation it does not run does not fault with its name"; exit 1; }; \
     for pair in $$(modules go); do p=$${pair%%:*}; d=$${pair##*:}; mkdir "$$gd/$$d"; \
       cp "$$work/$$(named "$$p").go" "$$gd/$$d/a.go"; \
       if test -s "$$gd/$$d/a.go" && ! grep -q '^fault ' "$$gd/$$d/a.go"; then :; else echo "the Go of $$p did not answer text"; exit 1; fi; done; \
