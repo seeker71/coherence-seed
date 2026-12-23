@@ -28,6 +28,9 @@ A list takes a `limit` from 1 to 500 (50 without one) and an `offset`, and `/api
 to 87600. The `selection_weight` of an idea is its share among all the ideas that match the request, not only those
 of one page; for one idea asked for by itself it is 1. The members of an answer come in an order of their own. A stored value that is no number, date or yes-or-no counts as absent.
 
+For local routes, `OPTIONS` returns 204 with the allowed methods and no body. Browser preflights
+allow any origin and the `Content-Type` header. They require no query or evaluation.
+
 The routes ask what Coherence Network's own native routes ask. The paths under `/api/ideas/` that another
 service answers, such as `/api/ideas/progress`, are rows of `network.elsewhere`, looked at before `{idea_id}`. Every other request, of any method, is handed to
 the service `NETWORK_UPSTREAM` names, so one address answers for both. Without that setting it is answered 404.
@@ -134,11 +137,14 @@ way does, which `ground/network-form.ck` compares.
 There is no insert, update or delete, and no other way to join than the inner one. Whether what an expression works
 out may be null is what its column says, and is seen when an answer is read, not before. A time comes in UTC.
 
-## HTTPS and what is not NUMS
+## Authentication and HTTPS
 
-TLS sessions, PBKDF2 and random octets come from the machine's OpenSSL, opened by path from
-rows in `network.platforms`. SHA-256 is `form/sha256.ck`. The least version is TLS 1.2. Everything else above the operating system's
-sockets is component packages.
+The NUMS package in `network/wire.ck` derives the SCRAM-SHA-256 key with PBKDF2 and HMAC.
+It uses Form’s `id` operation on raw bytes for SHA-256 and asks the operating system for nonce
+bytes with `getentropy`. The ground comparison derives the key from the password and server
+challenge before comparing both proofs.
+
+Only HTTPS opens OpenSSL, using the paths in `network.platforms`. It requires TLS 1.2 or later.
 
 ## The workers
 
