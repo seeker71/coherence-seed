@@ -1345,7 +1345,7 @@ METAL_ROUNDS ?= 2
 # run at once is the run's own choice, made in its region by ground/run.ck: the targets are planned longest first by the
 # seconds they last took (beside each verdict, of the processor and by the clock), at least as many run as that plan needs to
 # end with its longest target, and more while what each took of the processors fits in what stood idle: the run reads the
-# processors' idle ticks each second (host_statistics) and counts what it admitted since as taken. Each choice is a row of
+# processors' idle ticks each second (host_statistics or the CPU rows in /proc/stat) and counts what it admitted since as taken. Each choice is a row of
 # the region with what it was made from, and at the end the run's rows are held against them. Each target's output is printed whole when it ends. Each target
 # runs in a process group of its own. One still running after $(LIMIT) seconds is stopped, its whole group, and counts as failed:
 # a plant that makes code loop ends with its check. When a target ends, whatever is left of its group is listed, stopped and
