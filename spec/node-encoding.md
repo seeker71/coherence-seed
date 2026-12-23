@@ -117,10 +117,22 @@ and translated checks. The environment check compares the entire binary
 snapshot on the two processors, including dependency lists in order. A
 missing runner leaves that comparison incomplete. A successful run seals
 the files with a SHA-256 manifest. `make bench-installations` installs each
-package twice and compares both sets of plans with fresh compilation. The
+package twice and compares both sets of plans with fresh compilation.
+After timing, it derives the first occurrence of each full function content
+ID across the run and checks exactly which positions compiled. The
 audit requires the same packages and body counts as the incremental run
 and no new compilations on the second installation. Installation timings
 include checking and binding the declarations.
+
+The runtime comparison captures the outcome of each batch before consuming
+answers. A negative fixture names the expected fault and its payload and
+checks every invocation. Missing dependencies and unlisted faults fail the
+comparison. The audit tracks the original fixture cohort separately from
+the editor, document, Git and transport packages and checks every package
+against the incremental inventory. The TLS byte scan uses the walked
+implementation so both compilers exercise the same Form dependency. The
+comparison retains the earlier call with an extra argument and checks the
+declared one-argument call against the same expected position.
 
 `make bench-revision-edits` edits each function and method separately.
 It wraps the original return value in a true branch with a distinct unreachable
