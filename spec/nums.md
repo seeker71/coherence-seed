@@ -2169,7 +2169,12 @@ same slot table as later locals.
 Load `nums/checkpoint.ck` to keep a compiler installation across processes.
 The owner gives it a private directory and calls
 `nums.initialize-search directory` once. Initialization refuses to reset an
-existing installation. The empty head authorizes no compiler.
+existing installation. It writes and reads back the empty selector at
+`HEAD.init` under the directory lock, then creates `HEAD` with a hard link
+that fails if the name already exists. The directory must support hard links.
+After an interruption before the link, retry initialization. After the link,
+`HEAD` is complete even if the staging name remains. The empty head
+authorizes no compiler.
 
 `nums.publish-search directory packages expected` takes a history and its
 independently approved digest. Under the directory lock it checks that the

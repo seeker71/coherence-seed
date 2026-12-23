@@ -322,7 +322,15 @@ identity-restart: ck
 	    request "$$expr" "" > "$$work/slot.$$side"; \
 	    request "$$expr" yes > "$$work/$$side"; request "$$expr no" yes > "$$work/undo.$$side"; done; \
 	  request '(r.function (b.function int) (list) (r.block (r.return 32)))' no > "$$work/wrong"; \
-	  ./ck run "$$work/init" > "$$work/genesis"; \
+	  program '(let fd (form.open-directory directory) locked (host "flock" fd 6) (seq (host "close" fd) (if (locked = 0) (fault e.image) yes)))' > "$$work/busy"; \
+	  sh -c 'mkfifo "$$1.$$$$.part"; exec ./ck run "$$2"' init "$$checkpoint.init" "$$work/init" > "$$work/init-output" 2>&1 & writer=$$!; \
+	  part="$$checkpoint.init.$$writer.part"; spins=0; \
+	  until [ -p "$$part" ] && ./ck run "$$work/busy" > "$$work/lock"; do kill -0 "$$writer"; spins=$$((spins+1)); test "$$spins" -lt 1000; sleep .02; done; \
+	  kill -KILL "$$writer"; wait "$$writer" 2>/dev/null && exit 1; writer=; rm "$$part"; test ! -e "$$checkpoint"; \
+	  : > "$$checkpoint"; reject "$$work/init"; test -f "$$checkpoint" && test ! -s "$$checkpoint" || exit 1; rm "$$checkpoint"; \
+	  printf 'partial' > "$$checkpoint.init"; ./ck run "$$work/init" > "$$work/genesis"; \
+	  ln "$$checkpoint" "$$checkpoint.init"; cp "$$checkpoint" "$$work/initial"; reject "$$work/init"; cmp "$$checkpoint" "$$work/initial"; \
+	  test ! -e "$$checkpoint.init"; \
 	  printf '(list "%s" no)' "$$owner" | ./ck text lens/to-nodes.ck lens/all.ck > "$$receipt"; reject "$$work/read" < "$$receipt"; \
 	  publish base > "$$work/key"; cp "$$checkpoint" "$$work/good"; original=$$(./ck text "$$work/path"); \
 	  reject "$$work/init"; stale wrong; \
@@ -366,7 +374,7 @@ identity-restart: ck
 	  rolled=$$(./ck text "$$work/path"); test "$$rolled" != "$$original"; test "$$rolled" != "$$current"; \
 	  observed '#32'; cold; \
 	  if [ "$$(uname -s)" = Darwin ]; then case "$$(uname -m)" in arm64) cpu=x86_64;; *) cpu=arm64;; esac; $(darwin_test_runner); restored; cold; fi; \
-	  echo "checkpoint: a restored older directory failed before lowering, interrupted publication kept the old compiler, one competing edit won, stale and damaged histories refused, rollback skipped the superseded body and native addition returned 42 without nums/compile.ck"
+	  echo "checkpoint: interrupted initialization retried, a restored older directory failed before lowering, interrupted publication kept the old compiler, one competing edit won, stale and damaged histories refused, rollback skipped the superseded body and native addition returned 42 without nums/compile.ck"
 
 # Record independent checks for a single revision. A failed command keeps its log.
 .PHONY: identity-audit
