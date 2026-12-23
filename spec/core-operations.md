@@ -1346,9 +1346,9 @@ it (`form/fence.ck`, FLOOR.md).
 The fence compares an answer by closing the recipe over its arguments. A missing argument
 has no node to capture. That call keeps the native result directly. A native decline still
 records its reason and returns the call to the walker.
-When a single native answer journals cell writes, the comparison hands the fence the `note`
-marker. The reference walk finishes those writes before returning the answer. A step limit
-can otherwise discard the journal and interrupt the walk before it restores the same cells.
+When the code or the walk wrote a cell or a room, the walk is the call's one run and goes on to
+its end, as one answer or as a choice. Stopped at the step limit it would lose the writes the
+code journaled before it had made the same ones itself.
 
 The code steps aside while something bound from outside sits on an operation of the bootstrap or
 on an entry the program defines: a counter put on `add` from outside sees every addition, the
