@@ -641,8 +641,9 @@ at the end of a run: `./ck text F` runs F as `./ck run F` does and writes an ans
 leaf as its own bytes. Nothing is written while a program runs, so nothing written needs undoing.
 After the program ends, `ck run` reads `form/print.ck` beside the executable and prints the answer
 in the same region. The root activation sees no program bindings. In that scope the AArch64
-printer enters its compiled recipe directly at table entry zero. In a running program it keeps
-the binding checks. A copy of `ck` takes the printer with it.
+printer enters its compiled recipe directly at table entry zero, and the x86-64 printer enters
+the leaf `x64.floor` wrote. In a running program each keeps the binding checks. A copy of `ck`
+takes the printer with it.
 
 `ground/runs-a-file.ck` reads a program from a file, reads its records into a node and runs it: what
 `ck run` does, written in form. `ground/ab-trial.ck` offers six entries a new recipe each

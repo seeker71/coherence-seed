@@ -132,7 +132,8 @@ views: ck
 # Each program answers its records, written by bin.write, and 'ck text' writes them: no print is read back.
 PLACES = printf '(seq (step (read (file "form/nodes.ck"))) (step (read (file "region/layout.ck"))) (bin.write (fb.places)))' | ./ck text lens/to-nodes.ck lens/all.ck | ./ck text /dev/stdin
 # form/print.ck, the printer of the answer line, is made by form/printer.ck: the walked printer and, beside it, the leaf
-# the emitter compiles of the printer for AArch64, run where the layout version is the one it was made for.
+# the emitter compiles of the printer for AArch64 and the leaf x64.floor writes for x86-64, each run where the layout
+# version is the one it was made for.
 PRINTER = printf '(seq (step (read (file "form/nodes.ck"))) (bin.write (step (read (file "form/printer.ck")))))' | ./ck text lens/to-nodes.ck lens/all.ck | ./ck text /dev/stdin
 # ice/port.ck, the numeric port, is made by form/port.ck: the recipe that reads a request and writes a reply, and beside it the
 # leaves the emitter made for the reads, the writes and the call of the bootstrap's reply, for AArch64.
