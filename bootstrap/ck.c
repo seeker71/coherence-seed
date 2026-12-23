@@ -1187,17 +1187,17 @@ static void forgot(H h) { uint64_t s = hash(nd[h].comp, nd[h].bp, payload_of(h),
   if (nd[h].ida && icap) { for (i = idstart(NID(h), icap); idtab[i] && idtab[i] != h; i = (i + 1) & (icap - 1)) {} if (idtab[i] == h) idtab[i] = TOMB; } }
 static void rekey(int a, void *t, H h, H n, int values) {   /* what a table keyed by handle holds for h goes with it to n; values: it holds a node, forwarded here */
   uint64_t v = 0, s = L[a].size; if (later(a, h)) memcpy(&v, (uint8_t *)t + s * h, s); if (v) { memset((uint8_t *)t + s * h, 0, s); charge(a, n); v = values ? fwd((H)v) : v; memcpy((uint8_t *)t + s * n, &v, s); } }
-static uint64_t look, bound_gen;   /* fails wait to here; bound_gen: bumped wherever a binding is made, unmade, put back or moved (watched) */
+static int64_t look, bound_gen;   /* bound_gen: up where a binding changes */
 static void ended_keys(H to) { int a[] = { A_CELLS, A_BOUND_BY_NODE, A_PRINT_NUMBERS, A_FOREIGN_CELLS }; uint64_t was = fb->me.charged; if (N(A_CELLS) > gives->crest) gives->crest = (uint32_t)N(A_CELLS);   /* each table keyed by handle ends at to alone, and for a member past the last key it holds, since its keys are every lane's handles. A page wholly past the end goes back to the host, and its account; gives names the give-back, and its crest the most the cells came to (an ask sets it to where it began) */
   for (int i = 0; i < 4; i++) { uint8_t *t = (uint8_t *)fb + fb->a[a[i]].off; uint64_t hue = fb->a[a[i]].off % FB_PAGE, b, s = L[a[i]].size, none = 0; while (N(a[i]) > to && !(shared && on_page(a[i], N(a[i]) - 1) && memcmp(t + s * (N(a[i]) - 1), &none, s))) if ((hue + s * --N(a[i])) % FB_PAGE == 0 && on_page(a[i], N(a[i]))) {   /* past the first key of its page */
       b = page_bit(a[i], N(a[i])); tbits[b >> 3] &= (uint8_t)~(1u << (b & 7)); fb->me.charged--; gives->returning = gives->count; GIVE_PAGE(t + s * N(a[i]), 0); }
     if (PAGE_KEY(a[i],dense) > N(a[i])) PAGE_KEY(a[i],dense) = N(a[i]); } machine_takes(was * FB_PAGE, fb->me.charged * FB_PAGE); }
 static void reclaim(ChoicePoint *q) {
   fb->me.low = q->mnode; fb->me.top = nn; fnode = q->node; if (sw > fb->me.low) die("a fail would give back settled nodes");
-  uint64_t rtop = q->mtake, pending = ncoll - q->mcoll, page = FB_PAGE / sizeof(Node);                 /* the rooms a note's cell keeps stand even where no node was made since: a room's leaf may be one a lane holds already */
+  uint64_t rtop = q->mtake, pending = ncoll - q->mcoll, page = FB_PAGE / sizeof(Node);                 /* the rooms a note's cell keeps stand though no node was made since: its leaf may be a lane's */
   for (uint32_t i = q->mtrail; i < ntrail; i++) if (trail[i].bp == E(NOTE)) { kept_room(trail[i].key, q, &rtop, 0); kept_room(trail[i].old, q, &rtop, 0); }
-  if (q->all == 3 && ncoll > q->mcoll && pending > page && coll[ncoll-1].v < q->mnode) pending = page;  /* a range selecting old nodes can release its indices by the page */
-  if (fb->me.top <= fb->me.low || (q->bp && q->all != 2 && ncp > 1 && fb->me.top < look + pending)) { N(A_ROOMS) = rtop; fb->me.top = 0; return; }
+  if (q->all == 3 && ncoll > q->mcoll && pending > page && coll[ncoll-1].v < q->mnode) pending = page;  /* a range over old nodes gives indices back by the page */
+  if (fb->me.top <= fb->me.low || (q->bp && q->all != 2 && ncp > 1 && 3 * (int64_t)fb->me.top + q->mnode < 4 * look + (int64_t)pending)) { N(A_ROOMS) = rtop; fb->me.top = 0; return; }
   uint64_t need = ntext + (uint64_t)(fb->me.top - fb->me.low) * 4 + 64;
   if (need > fb->a[A_TEXT].peak && (need > fb->a[A_TEXT].cap || !fits_growth(area_extent(&fb->a[A_TEXT], fb->a[A_TEXT].peak), area_extent(&fb->a[A_TEXT], need)))) return;
   uint64_t mark = ntext, k = q->mkids, b = q->mbytes; fw = talloc((size_t)(fb->me.top - fb->me.low) * 4);
@@ -1242,7 +1242,7 @@ static void reclaim(ChoicePoint *q) {
     rekey(A_CELLS, held, h, n, !fb->me.forwarding); rekey(A_FOREIGN_CELLS, fcell, h, n, 0); if (fb->me.forwarding) rekey(A_BOUND_BY_NODE, bykey, h, n, 0);
   }
   nn = to; nkids = k; nbytes = b; if (shared) ST(ln->n, to); ended_keys(to);
-  look = 2 * to - fb->me.low;
+  look += (fb->me.top - q->mnode) / 4 + (int64_t)to - fb->me.top; if (look > to) look = to;
   uint64_t w = q->mids; if (w < idstop) idstop = 0;   /* ids made since stay for the nodes that stay, moved down with them */
   for (uint64_t r = q->mids; r < nids; r += IDREC) {
     H o; memcpy(&o, ids + r, 4); H n = fwd(o); if (!n) continue;
@@ -1672,7 +1672,7 @@ static void again_in(uint64_t at) {
 static H cell_of(uint64_t w, H e) { Status why; H k = mk(1, catalogue(w), &e, 1, &why); return k ? in_cell(k) : 0; }   /* (held (join w (tuple e))) */
 /* Something bound from outside sits on an operation of the bootstrap or on an entry the program defines:
  * while it does, a binding's faster form steps aside, so what watches sees every use. */
-static uint64_t watch_gen = ~0ull; static int watch_seen; static int watched(H fast) {   /* what the outside bindings guard is read once for each change of a binding */
+static int64_t watch_gen = -1; static int watch_seen; static int watched(H fast) {   /* what the outside bindings guard is read once for each change of a binding */
   if (choosing) { uint64_t offset; H leaf = entered(fast, &offset); if (!leaf || !nd[leaf].trusted) return 1; }
   for (uint32_t j = watch_gen == bound_gen ? nout : (watch_seen = 0); j < nout && !watch_seen; j++) { H e = out[j].entry; long long n = catn(e);
     watch_seen = e && ((n >= 0 && n < SEEDED) || (USED(A_BOUND_BY_NODE, e) && bykey[e] & PM)); }
@@ -2458,7 +2458,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
         sum->i = (uint32_t)total; sum->coll = (uint32_t)(total >> 32); ncp--; break; }
       W->v = (H)q->i; if (m + 1 < n) { q->i = mki(m + 1);
         if (fb->me.top && ncp > 1 && cp[ncp-2].all == CHOICE_COUNT && ncoll == q->mcoll && ntrail == q->mtrail)
-          look += FB_PAGE / sizeof(Node); else if (fb->me.top) rise(q); } else ncp--;   /* recycle counted inputs a page at a time */
+          look += FB_PAGE / sizeof(Node) / 4; else if (fb->me.top) rise(q); } else ncp--;   /* counted inputs go back by the page */
       W->mode = M_RET; break;
     }
     if (q->all == 2) {                    /* an outcome: what was seen, or that no path was left */
