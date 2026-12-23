@@ -92,7 +92,10 @@ It uses Form’s `id` operation on raw bytes for SHA-256 and asks the operating 
 bytes with `getentropy`. The ground comparison derives the key from the password and server
 challenge before comparing both proofs.
 
-Only HTTPS opens OpenSSL, using the paths in `network.platforms`. It requires TLS 1.2 or later.
+HTTPS requires TLS 1.2 or later. On macOS it uses the OS copy of LibreSSL at
+`/usr/lib/libssl.48.dylib`, a private system interface. Linux uses libssl from
+OpenSSL. The paths are in `network.platforms`. A missing provider or a failure
+to configure the minimum version stops HTTPS startup.
 
 ## The workers
 

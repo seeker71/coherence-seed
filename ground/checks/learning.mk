@@ -271,8 +271,6 @@ define verify_derivative
   change circle/listen source-ticket silence listened; denied teach.stale activate listener-round fit; test ! -e "$$work/private/active-adapter"; \
   begin source-ticket > "$$work/new-round"; offer new-round fit > "$$work/scope"; g permit scope artifact-permit nonce; change learning/allow artifact-permit approved approved; \
   rm "$$model_path"; denied teach.inactive activate new-round fit; test ! -e "$$work/private/active-adapter"; \
-  provider=$$(./ck run ground/ed25519.ck); unavailable=$$(printf ed25519.unavailable | $(CANONICAL_WORDS)); \
-  if [ "$$provider" = "node $$unavailable" ]; then cp "$$work/weights" "$$model_path"; denied teach.unavailable activate new-round fit; test ! -e "$$work/private/active-adapter"; echo "learning: missing verification provider kept the adapter inactive"; exit 0; fi; \
   printf 'changed' > "$$model_path"; denied teach.mismatch activate new-round fit; test ! -e "$$work/private/active-adapter"; \
   cp "$$work/weights" "$$model_path"; activate new-round fit > "$$work/selection"; use selection > "$$work/verified"; cmp "$$work/weights" "$$work/verified"; \
   denied teach.wrong-location use selection elsewhere-channel; \

@@ -1187,7 +1187,7 @@ static void forgot(H h) { uint64_t s = hash(nd[h].comp, nd[h].bp, payload_of(h),
   if (nd[h].ida && icap) { for (i = idstart(NID(h), icap); idtab[i] && idtab[i] != h; i = (i + 1) & (icap - 1)) {} if (idtab[i] == h) idtab[i] = TOMB; } }
 static void rekey(int a, void *t, H h, H n, int values) {   /* what a table keyed by handle holds for h goes with it to n; values: it holds a node, forwarded here */
   uint64_t v = 0, s = L[a].size; if (later(a, h)) memcpy(&v, (uint8_t *)t + s * h, s); if (v) { memset((uint8_t *)t + s * h, 0, s); charge(a, n); v = values ? fwd((H)v) : v; memcpy((uint8_t *)t + s * n, &v, s); } }
-static int64_t look, bound_gen;   /* look spends growth above the mark; bound_gen tracks binding changes */
+static int64_t look, bound_gen;   /* bound_gen: up where a binding changes */
 static void ended_keys(H to) { int a[] = { A_CELLS, A_BOUND_BY_NODE, A_PRINT_NUMBERS, A_FOREIGN_CELLS }; uint64_t was = fb->me.charged; if (N(A_CELLS) > gives->crest) gives->crest = (uint32_t)N(A_CELLS);   /* each table keyed by handle ends at to alone, and for a member past the last key it holds, since its keys are every lane's handles. A page wholly past the end goes back to the host, and its account; gives names the give-back, and its crest the most the cells came to (an ask sets it to where it began) */
   for (int i = 0; i < 4; i++) { uint8_t *t = (uint8_t *)fb + fb->a[a[i]].off; uint64_t hue = fb->a[a[i]].off % FB_PAGE, b, s = L[a[i]].size, none = 0; while (N(a[i]) > to && !(shared && on_page(a[i], N(a[i]) - 1) && memcmp(t + s * (N(a[i]) - 1), &none, s))) if ((hue + s * --N(a[i])) % FB_PAGE == 0 && on_page(a[i], N(a[i]))) {   /* past the first key of its page */
       b = page_bit(a[i], N(a[i])); tbits[b >> 3] &= (uint8_t)~(1u << (b & 7)); fb->me.charged--; gives->returning = gives->count; GIVE_PAGE(t + s * N(a[i]), 0); }
@@ -1197,7 +1197,7 @@ static void reclaim(ChoicePoint *q) {
   uint64_t rtop = q->mtake, pending = ncoll - q->mcoll, page = FB_PAGE / sizeof(Node);                 /* the rooms a note's cell keeps stand though no node was made since: its leaf may be a lane's */
   for (uint32_t i = q->mtrail; i < ntrail; i++) if (trail[i].bp == E(NOTE)) { kept_room(trail[i].key, q, &rtop, 0); kept_room(trail[i].old, q, &rtop, 0); }
   if (q->all == 3 && ncoll > q->mcoll && pending > page && coll[ncoll-1].v < q->mnode) pending = page;  /* a range over old nodes gives indices back by the page */
-  if (fb->me.top <= fb->me.low || (q->bp && q->all != 2 && ncp > 1 && 3 * (int64_t)fb->me.top + q->mnode < 4 * look + (int64_t)pending)) { N(A_ROOMS) = rtop; fb->me.top = 0; return; }
+  if (fb->me.top <= fb->me.low || (q->bp && q->all != 2 && ncp > 1 && (int64_t)fb->me.top + q->mnode < 2 * look + (int64_t)pending)) { N(A_ROOMS) = rtop; fb->me.top = 0; return; }
   uint64_t need = ntext + (uint64_t)(fb->me.top - fb->me.low) * 4 + 64;
   if (need > fb->a[A_TEXT].peak && (need > fb->a[A_TEXT].cap || !fits_growth(area_extent(&fb->a[A_TEXT], fb->a[A_TEXT].peak), area_extent(&fb->a[A_TEXT], need)))) return;
   uint64_t mark = ntext, k = q->mkids, b = q->mbytes; fw = talloc((size_t)(fb->me.top - fb->me.low) * 4);
@@ -1242,7 +1242,7 @@ static void reclaim(ChoicePoint *q) {
     rekey(A_CELLS, held, h, n, !fb->me.forwarding); rekey(A_FOREIGN_CELLS, fcell, h, n, 0); if (fb->me.forwarding) rekey(A_BOUND_BY_NODE, bykey, h, n, 0);
   }
   nn = to; nkids = k; nbytes = b; if (shared) ST(ln->n, to); ended_keys(to);
-  look = (q->all != 2 && look < q->mnode ? q->mnode : look) + (fb->me.top - q->mnode) / 4 + (int64_t)to - fb->me.top; if (look > to) look = to;
+  look += (q->bp ? (fb->me.top - q->mnode) / 2 : 0) + (int64_t)to - fb->me.top; if (look > to) look = to;
   uint64_t w = q->mids; if (w < idstop) idstop = 0;   /* ids made since stay for the nodes that stay, moved down with them */
   for (uint64_t r = q->mids; r < nids; r += IDREC) {
     H o; memcpy(&o, ids + r, 4); H n = fwd(o); if (!n) continue;
@@ -1358,7 +1358,7 @@ COLD void commit(void) {
 }
 /* A choice point is about to be made. The first one open keeps in seen how far each lane was settled
  * when the search began: one moment for all of them, so the lanes are looked at again when the tide moved meanwhile. */
-static void opening(void) { uint64_t t; room(A_CHOICE_POINTS, (uint64_t)ncp + 1); if (ncp) return;
+static void opening(void) { uint64_t t; room(A_CHOICE_POINTS, (uint64_t)ncp + 1); if (ncp) return; look = nn;
   if (shared) do { t = LD(sub->tide); for (uint64_t j = LD(sub->a[S_LANES].n); j-- > 0; ) seen[j] = lsw(j, 0); } while (t != LD(sub->tide)); else seen[0] = sw; }
 static void choice(H x, uint32_t all, uint32_t i, uint32_t coll, uint32_t env) {   /* a choice point made at x, where things stand now */
   opening(); cp[ncp] = (ChoicePoint){ E(CHOICE_POINT), x, all, x, i, env, W->k, nfr, nlink, nact, nargp, coll, nbind, ntrail, nafter, nrtrail, (uint32_t)nn, (uint32_t)ncoll, W->hand, {0}, nkids, nbytes, N(A_ROOMS), nids }; ncp++; }
@@ -2458,7 +2458,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
         sum->i = (uint32_t)total; sum->coll = (uint32_t)(total >> 32); ncp--; break; }
       W->v = (H)q->i; if (m + 1 < n) { q->i = mki(m + 1);
         if (fb->me.top && ncp > 1 && cp[ncp-2].all == CHOICE_COUNT && ncoll == q->mcoll && ntrail == q->mtrail)
-          look += FB_PAGE / sizeof(Node) / 4; else if (fb->me.top) rise(q); } else ncp--;   /* counted inputs go back by the page */
+          look += FB_PAGE / sizeof(Node) / 2; else if (fb->me.top) rise(q); } else ncp--;   /* counted inputs go back by the page */
       W->mode = M_RET; break;
     }
     if (q->all == 2) {                    /* an outcome: what was seen, or that no path was left */
