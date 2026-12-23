@@ -527,20 +527,25 @@ local-work-next-offline: ck
 	    elif test "$$1" != review && test "$$mode" = "$$1"; then phase q4-reserve "$$1.memory" work; fi; \
 	    if test "$$1" = review || test "$$mode" != "$$1"; then phase compact-reserve "$$1.memory" work; fi; \
 	    /usr/bin/time -l sandbox-exec -p '(version 1)(allow default)(deny network*)' $(MAKE) -s local-ask QWEN_DIR="$$d/spool" <"$$d/$$1.request" >"$$d/$$2" 2>"$$d/$$1.log" || { cat "$$d/$$1.log" "$$d/$$2" >&2; exit 1; }; fi; if test "$$mode" != "$$1"; then printf compact >"$$d/$$1.compact"; fi; cp "$$d/$$2" "$$d/$$1.reply"; cat "$$d/$$2"; }; \
-	  probe() { (ulimit -t 15; export CK_NO_BOOT=1 CK_IMAGES= CK_DIGESTS= CK_MEMORY_BYTES=536870912; \
+	  probe() { rc=0; (ulimit -t 15; export CK_NO_BOOT=1 CK_IMAGES= CK_DIGESTS= CK_MEMORY_BYTES=536870912; \
 	      sandbox-exec -p '(version 1)(allow default)(deny network*)(deny file-write*)(deny process-fork)(deny process-exec)(allow process-exec (literal (param "CK")))' \
-	        -D CK="$$(pwd -P)/ck" ./ck run "$$d/$$2.ck" "$$d/$$1") >"$$d/$$1.$$2" 2>&1 || { head -c200 "$$d/$$1.$$2" >&2; return 1; }; \
+	        -D CK="$$(pwd -P)/ck" ./ck run "$$d/$$2.ck" "$$d/$$1") >"$$d/$$1.$$2" 2>&1 || rc=$$?; \
+	    if test "$$3" = entered; then \
+	      if test "$$rc" = 1 && test "$$(cat "$$d/$$1.$$2")" = "fault #33"; then return 0; fi; \
+	      echo "$$2 did not reach the selected recipe" >&2; head -c200 "$$d/$$1.$$2" >&2; return 1; fi; \
+	    test "$$rc" = 0 || { head -c200 "$$d/$$1.$$2" >&2; return 1; }; \
 	    test "$$(cat "$$d/$$1.$$2")" = "node #$$3" || { echo "$$1 $$2 expected #$$3" >&2; head -c200 "$$d/$$1.$$2" >&2; return 1; }; }; \
-	  baseline() { phase tests spec work-open && probe original regression 32 && probe original control 33; }; \
+	  exercise() { probe original "$$1" "$$2" && probe witness "$$1" entered; }; \
+	  baseline() { phase tests spec work-open && exercise regression 32 && exercise control 33; }; \
 	  prepare() { ask group group; ask pick pick; phase selected selected work-open; ask source source; phase target target work-open || { echo 'Unknown source' >"$$d/replan"; return 1; }; \
 	    source_file=$$(cat "$$d/target"); grep -Fxq "$$source_file" "$$d/files" && cp "$$LOCAL_WORK_TREE/$$source_file" "$$d/original" || return 1; \
 	  phase index names work-open; \
-	    ask locate locate; phase inspect binding work-open || { echo 'No matching binding' >"$$d/replan"; return 1; }; ask test test; printf test >"$$d/plan"; \
+	    ask locate locate; phase inspect binding work-open && probe witness neutral 33 || { echo 'No matching binding' >"$$d/replan"; return 1; }; ask test test; printf test >"$$d/plan"; \
 	    if ! baseline 2>"$$d/test-error"; then cat "$$d/test-error" >&2; mkdir "$$d/failed-test"; \
-	      for f in spec regression.ck control.ck original.regression original.control; do if test -f "$$d/$$f"; then mv "$$d/$$f" "$$d/failed-test/"; fi; done; \
+	      for f in spec regression.ck control.ck regression.expr control.expr original.regression original.control witness.regression witness.control; do if test -f "$$d/$$f"; then mv "$$d/$$f" "$$d/failed-test/"; fi; done; \
 	      sed 's/^fault //' "$$d/test-error" | $(QWEN_CK) lens/show-canonical.ck lens/all.ck >"$$d/test-diagnostic" 2>/dev/null || cp "$$d/test-error" "$$d/test-diagnostic"; \
 	      ask retest retest || return 1; printf retest >"$$d/plan"; baseline || { echo 'No reproducible test after revision' >"$$d/replan"; return 1; }; fi; \
-	    ask fresh fresh; phase holdout hidden work-open && probe original fresh 32 || { echo 'No fresh regression' >"$$d/replan"; return 1; }; }; \
+	    ask fresh fresh; phase holdout hidden work-open && exercise fresh 32 || { echo 'No fresh regression' >"$$d/replan"; return 1; }; }; \
 	  trial() { $(QWEN_CK) model/work-trial.ck 3<"$$d/$$1" 4<"$$d/$$2.ck" 5<"$$d/$$3" >"$$d/$$4" || { cat "$$d/$$4" >&2; return 1; }; cat "$$d/$$4"; echo; }; \
 	  family() { if test "$$LOCAL_WORK_SCOPE" = next; then phase matrix cases work-next || return 1; \
 	    for m in $$(cat "$$d/cases"); do phase "$$m" matrix work-next && trial candidate matrix matrix observed && \

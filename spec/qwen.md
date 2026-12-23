@@ -310,7 +310,11 @@ The model writes a regression and a control in Form. A separate request
 supplies another failing case before the model edits the recipe. Probes
 run with a CPU limit and without network, writes or child processes.
 The two regressions must change from no to yes and the control must stay
-yes. A fault cannot stand in for a failing assertion. Form replaces one
+yes. A fault cannot stand in for a failing assertion.
+Each probe runs again against a private copy with the selected recipe
+replaced by a deliberate fault. A neutral expression checks that loading
+the copy alone succeeds. A probe that skips the recipe or reuses the same
+call under a different assertion is rejected. Form replaces one
 unique span supplied by the model, preserves the recipe signature and
 checks the stored nodes by reading them back. The worker also exercises
 the existing quotient checks. A second model reviews the proposed change
