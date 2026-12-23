@@ -223,7 +223,7 @@ endef
 define mesh_record_evidence
 ( set -eu; $(SAID) m="$$work/mesh"; printf %s "$$work" | ./ck text ground/mesh-exhibit.ck >"$$m/exhibit"; \
   ./ck text mesh/exhibit-id.ck <"$$m/exhibit" >"$$m/signing-bytes"; \
-  attest() { openssl pkeyutl -sign -rawin -inkey "$$m/circle/$$1/signing.pem" -in "$$m/signing-bytes"; }; \
+  attest() { ./ck text participant/key-sign.ck 3<"$$m/signing-bytes" <"$$m/circle/$$1/signing.pem"; }; \
   attest listener >"$$m/wrong-proof"; \
   if ./ck text mesh/seal-evidence.ck 3<"$$m/wrong-proof" <"$$m/exhibit" >"$$m/rejected"; then exit 1; fi; \
   test "$$(cat "$$m/rejected")" = "fault $$(word ed25519.invalid-signature)"; \
