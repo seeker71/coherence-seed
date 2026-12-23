@@ -129,7 +129,7 @@ PostgreSQL is not asked by any target. By hand, in a session on macOS, these wer
   files, beside sqlite3 where it has the operation;
 - 7,700 queries over 77 schemas made at random, with joins, groups, windows and queries within queries, compared with SQL written
   beside them for PostgreSQL and for sqlite3. What differed was a sum of fractions in its last digits;
-- 2,460 queries over 33 schemas in the same way once a query carried the class of its rows. All rows were the same. Two questions of a
+- 2,940 queries over 41 schemas in the same way once a query carried the class of its rows. All rows were the same. Two questions of a
   SQLite file late in a long run were refused as `irreversible` and answered when asked alone;
 - 400 fractions written by the short way and by the long one.
 
