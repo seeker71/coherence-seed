@@ -3318,6 +3318,13 @@ target even when the runtime also exports a method named `encode`. The component
 written in all five languages by the check `ground/checks/packages.mk`; the Java of each stands alone
 in its own package and class, and the check refuses a part without its line.
 
+The Java writer represents a leaf as `Object` because text and numeric leaves
+can reach the same byte reader. Stream choices defer both alternatives and
+evaluate only the selected one. The runtime writer derives shorter calls for
+routed operations from the optional operands in `form/operations.ck`. It forwards
+the supplied operands in order, including one-argument `file` and `id` calls.
+
+
 The Java substitution package uses `Runtime.withNodeOperations(operations, body)` to work
 with a host's numeric values. The host receives the numeric entry and evaluated operands
 for blueprint, count, child, byte, leaf, pack, join and the checked member read. It supplies
