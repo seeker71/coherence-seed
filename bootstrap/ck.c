@@ -964,19 +964,19 @@ static uint64_t code_target(H leaf) {
   return abi > 0 ? (uint64_t)abi : 0;
 }
 static int local_code(H leaf) { return HOST_ABI && code_target(leaf) == HOST_ABI; }
-/* The rows that name nodes from outside them: the program's bindings, those from outside, the rooms. For each, places before which no row names a node newer than below (outside, below); a row written cuts them back to itself. reaches: the newest any of them names. */ enum { OWNED, OUTER, STANDING, BORN }; static struct { uint64_t from; H below; } clear[3][8]; static H reaches[4] = { UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX };
-static void outward(int k, uint64_t at, H h) { if (h > reaches[k]) reaches[k] = h; for (int i = 0; i < 8; i++) if (clear[k][i].from > at && h > clear[k][i].below) clear[k][i].from = at; }
-static uint64_t code_end(uint32_t i) { return born[i].off + ((nd[born[i].leaf].n + 15) & ~15ull); } static void *birth(H leaf) {              /* the leaf's instructions, runnable; NULL if this host cannot */
-  uint8_t *code = (uint8_t *)(uintptr_t)W->code; uint64_t n = nd[leaf].n; uint32_t i; uint8_t *slot = fb->me.entries + sizeof i * (leaf % (sizeof fb->me.entries / sizeof i));
+/* The rows that name nodes from outside them: the program's bindings, those from outside, the rooms. For each, places before which no row names a node newer than below (outside, below); a row written cuts them back to itself. The last place of a kind is what the last look can say widest, that none names a node made since its mark. reaches: the newest any of them names. */ enum { OWNED, OUTER, STANDING, BORN }; static struct { uint64_t from; H below; } clear[4][9]; static H reaches[4] = { UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX };
+static void outward(int k, uint64_t at, H h) { if (h > reaches[k]) reaches[k] = h; for (int i = 0; i < 9; i++) if (clear[k][i].from > at && h > clear[k][i].below) clear[k][i].from = at; }
+static uint32_t tight;   /* the rows before it leave no gap */ static uint64_t code_end(uint32_t i) { return born[i].off + ((nd[born[i].leaf].n + 15) & ~15ull); } static void *birth(H leaf) {              /* the leaf's instructions, runnable; NULL if this host cannot */
+  uint8_t *code = (uint8_t *)(uintptr_t)W->code; uint64_t n = nd[leaf].n; H h; uint32_t i; uint8_t *slot = fb->me.entries + sizeof i * (leaf % (sizeof fb->me.entries / sizeof i));
   fb->me.births++; memcpy(&i, slot, sizeof i); if (i < nborn && born[i].leaf == leaf) { fb->me.recent++; return code + born[i].off; }
-  for (i = 0; i < nborn; i++) if (born[i].leaf == leaf) { memcpy(slot, &i, sizeof i); return code + born[i].off; }
+  for (i = leaf > reaches[BORN] ? nborn : 0; i < nborn; i++) if (born[i].leaf == leaf) { memcpy(slot, &i, sizeof i); return code + born[i].off; }
   uint64_t cap = fb->a[A_TEXT].cap < CODE_REGION ? fb->a[A_TEXT].cap : CODE_REGION; if (!n) return NULL;
-  uint64_t at = 0, next = 0; for (i = 0; i < nborn && (next = at + ((n + 15) & ~15ull)) > born[i].off; i++) at = code_end(i);   /* the first gap code that ended left, or the end */
+  if (tight > nborn) tight = nborn; for (; tight < nborn && born[tight].off == (tight ? code_end(tight - 1) : 0); tight++) {} uint64_t at = tight ? code_end(tight - 1) : 0, next = 0; for (i = tight; i < nborn && (next = at + ((n + 15) & ~15ull)) > born[i].off; i++) at = code_end(i);   /* the first gap code that ended left, or the end */
   if ((next = at + ((n + 15) & ~15ull)) > cap) area_full(A_BORN_CODE); room(A_BORN_CODE, (uint64_t)nborn + 1);
   if (next > farthest) { if (!fits_growth(farthest > W->ncode ? farthest : W->ncode, next)) area_full(A_BORN_CODE); farthest = (uint32_t)next; }
   if (!code) { if (!(code = host.code_map((size_t)cap))) return NULL; W->code = (uint64_t)(uintptr_t)code; } void *fn = code + at; if (!host.code_publish(fn, bytes + nd[leaf].off, n)) return NULL;
   memcpy(slot, &i, sizeof i); memmove(born + i + 1, born + i, (nborn++ - i) * sizeof *born); born[i] = (Code){ E(CODE), W->at, leaf, (uint32_t)at }; if (next > W->ncode) W->ncode = (uint32_t)next;
-  if (reaches[BORN] < leaf || reaches[BORN] < W->at) reaches[BORN] = leaf > W->at ? leaf : W->at; return fn;
+  h = leaf > W->at ? leaf : W->at; if (reaches[BORN] > h) h = reaches[BORN]; outward(BORN, i, UINT32_MAX); reaches[BORN] = h; return fn;
 }
 
 static uint32_t foreign;                  /* how often a step of a clean activation ran what no writer vouches for: an activation
@@ -1188,17 +1188,17 @@ static void ended_keys(H to) { int a[] = { A_CELLS, A_BOUND_BY_NODE, A_PRINT_NUM
  * code born ends with its leaf, its place is taken again, and no address is kept past here beside a handle. A fail and a loop of code read the rows that can name a node made since, a collection and a commit all of them. */
 static H named(H *x, int by, int way) { if (way == 1) { if (!by || fb->me.forwarding) root(*x); } else if (!way) FW(*x); else *x = by ? byfwd(*x) : fwd(*x); return *x; }   /* a writer given back is the choice's */
 static void outside(int way, uint64_t upto) { int all = !way || fb->me.forwarding; H low = fb->me.low, h; if (way != 1 && (all || reaches[BORN] >= low || node_door >= low || ret_door >= low)) node_door = ret_door = UINT32_MAX;
-  if (all || reaches[BORN] >= low) { uint32_t w = 0; if (way != 1) reaches[BORN] = 0;
-    for (uint32_t i = 0; i < nborn; i++) { Code c = born[i]; H leaf = way == 1 ? 0 : named(&c.leaf, 0, way); h = named(&c.by, 1, way); if (way != 1 && (h = h > leaf ? h : leaf) > reaches[BORN]) reaches[BORN] = h; if (leaf) born[w++] = c; }
-    if (way == 2) nborn = w, W->ncode = w ? (uint32_t)code_end(w - 1) : 0; }
+  if ((all || reaches[BORN] >= low) && (way != 1 || all)) { uint32_t w = all || clear[BORN][8].below >= low ? 0 : (uint32_t)clear[BORN][8].from, first = UINT32_MAX; if (w > nborn) w = nborn; H over = w ? clear[BORN][8].below : 0;
+    for (uint32_t i = w; i < nborn; i++) { Code c = born[i]; H leaf = way == 1 ? 0 : named(&c.leaf, 0, way); h = named(&c.by, 1, way); if (way == 1) continue; if ((h = h > leaf ? h : leaf) > over) over = h; if (!leaf) { if (w < tight) tight = w; continue; } if (h >= low && first == UINT32_MAX) first = w; born[w++] = c; }
+    if (way != 1) reaches[BORN] = over, clear[BORN][8].from = first < w ? first : w, clear[BORN][8].below = low - 1; if (way == 2) nborn = w, W->ncode = w ? (uint32_t)code_end(w - 1) : 0; }
   for (int k = 0; k < 3; k++) if (all || reaches[k] >= low) {   /* what a walk of the rows found stands in place of one it says more than, or of the least */
     uint64_t at = 0, end = k == OWNED ? nbind : k == OUTER ? nout : upto, next, first = UINT64_MAX; H below = 0, over = 0; int i, to = 0;
-    for (i = 0; !all && i < 8; i++) if (clear[k][i].below < low && clear[k][i].from > at) at = clear[k][i].from, below = clear[k][i].below;
+    for (i = 0; !all && i < 9; i++) if (clear[k][i].below < low && clear[k][i].from > at) at = clear[k][i].from, below = clear[k][i].below;
     for (; at < end; at = next) { Room *r = (Room *)(rooms + at); Binding *b = k ? out + at : bd + at; int room = k == STANDING; next = at + (room ? roomlen(at) : 1); H *x[] = { room ? &r->by : &b->by, room ? &r->bp : &b->entry, &b->impl, &b->fast }, most = 0;
       for (i = 0; i < (room ? 2 : 4); i++) if ((h = named(x[i], !i, way)) > most) most = h;
       if (most > over) over = most; if (first == UINT64_MAX && most >= low) first = at; else if (first == UINT64_MAX && most > below) below = most; }
     if (first == UINT64_MAX) first = at; for (i = 0; i < 8; i++) if (clear[k][i].from <= first && clear[k][i].below >= below) { to = i; break; } else if (clear[k][i].from < clear[k][to].from) to = i;
-    if (way != 1) clear[k][to].from = first, clear[k][to].below = below, reaches[k] = over > below ? over : below; } }
+    if (way != 1) clear[k][to].from = first, clear[k][to].below = below, reaches[k] = over > below ? over : below, clear[k][8].from = first, clear[k][8].below = low - 1; } }
 static void rewriting(uint64_t i) { while (i < nrtrail) { outward(STANDING, rtrail[i].at - offsetof(Room, by), rtrail[i].old); for (i += 3; i < nrtrail && rtrail[i].at == rtrail[i-1].at + 4; i++) {} } }   /* those the room trail puts back: of each store it holds the writer, the count and then the words */
 static void reclaim(ChoicePoint *q) {
   fb->me.low = q->mnode; fb->me.top = nn; fnode = q->node; if (sw > fb->me.low) die("a fail would give back settled nodes");

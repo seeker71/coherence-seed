@@ -790,7 +790,9 @@ followed in one place (`outside` in `bootstrap/ck.c`), for a fail, for a loop of
 collection alike. A collection and a commit read all of these rows. A fail and a loop of code read
 those that can name a node made since the mark: for each kind of row the process knows places before
 which none names a node newer than one it keeps beside them, and a row written, or a writer the room
-trail puts back, moves them before itself. A leaf is not kept for having run: its runnable copy ends
+trail puts back, moves them before itself. Beside these stands the widest thing the last look can
+say, that none before its place names a node made since its mark: a row that each turn writes and each
+fail puts back leaves that one standing. The code that was born is read the same way. A leaf is not kept for having run: its runnable copy ends
 with it, the next one takes the first place it fits, and the process claims the memory of born code
 once, up to the farthest place it reached. An address kept beside a handle, as for the leaf in the
 cell of node, is forgotten there, since the handle can come to name another leaf. So a program that gives
