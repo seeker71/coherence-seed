@@ -53,12 +53,14 @@ They are read from the environment. A wrong one ends the start with its name, an
 
 | Setting | What it is | Without it |
 | --- | --- | --- |
-| `DATABASE_URL` | `postgresql://user:password@host:port/database` | only the playground is served |
+| `DATABASE_URL` | `postgresql://user:password@host:port/database`, with `?sslmode=` and `&sslrootcert=` for TLS | only the playground is served |
 | `NETWORK_ADDRESS` | the IPv4 address to listen on; `0.0.0.0` is every one | `127.0.0.1` |
 | `NETWORK_PORT` | the port, 1 to 65535 | `8010` |
 | `NETWORK_WORKERS` | how many processes answer from the database, 1 to 64 | `4` |
-| `NETWORK_CERTIFICATE`, `NETWORK_KEY` | a certificate chain and its key as PEM files, for HTTPS | plain HTTP |
-| `NETWORK_UPSTREAM` | `http://host:port` of the service that answers the other routes | they are answered 404 |
+| `NETWORK_CERTIFICATE`, `NETWORK_KEY` | a certificate chain and its P-256 key as PEM files, for HTTPS | plain HTTP |
+| `NETWORK_SELF_SIGNED` | the names of a certificate to write into those two files when neither is there, as a JSON list | nothing is written |
+| `NETWORK_UPSTREAM` | `http://host:port` or `https://host:port` of the service that answers the other routes | they are answered 404 |
+| `NETWORK_UPSTREAM_ROOTS` | a PEM file with the roots that service is trusted by | the machine's own: `/etc/ssl/cert.pem`, on Linux `/etc/ssl/certs/ca-certificates.crt` |
 | `NETWORK_FRONTS` | the proxies in front whose `X-Forwarded-` headers are believed, as a JSON list of IPv4 addresses or ranges like `10.0.0.0/8` | `[]`: what a client says of itself there is left out |
 | `NETWORK_INSTANCE` | the name this instance gives in its pulse | `local` |
 | `NETWORK_PRIVATE_TYPES` | the node types no route shows, as a JSON list | `["grocery_spend"]` |
@@ -70,7 +72,9 @@ added here too.
 
 `network/wire.ck` speaks PostgreSQL's own protocol. It signs in by SCRAM-SHA-256 and goes on only when the
 server has proved that it knows the password as well. A URL without a password is for a server that asks for none;
-a server that skips the proof while the URL holds a password is refused. The statements are prepared
+a server that skips the proof while the URL holds a password is refused, and so is one that asks for more than a
+million rounds of PBKDF2, which would hold a worker too long. A sign-in that asks for an extension by `m=` is
+refused, as RFC 5802 says, and so is a salt that is not written exactly as base64 writes it. The statements are prepared
 together when a connection opens; one whose table was missing then is prepared again when it is asked for. The values of a request travel apart from the SQL. The connection is read-only, so a statement that writes is
 refused by the database. A lost connection is opened once more within the same request; when that does not
 help, the answer is 503, and the worker asks the database again after a second. Opening a connection takes three
@@ -82,26 +86,97 @@ since they read a stored text only where it is sound JSON.
 
 A search takes `%` and `_` as patterns, as Coherence Network does.
 
-The connection to PostgreSQL is not encrypted, so it belongs on a private network. A URL that asks for TLS is
-refused.
+### TLS to the database
 
-## Authentication and HTTPS
+`sslmode` in the URL says how the database has to show who it is, in PostgreSQL's own words:
 
-The NUMS package in `network/wire.ck` derives the SCRAM-SHA-256 key with PBKDF2 and HMAC.
-It uses Form’s `id` operation on raw bytes for SHA-256 and asks the operating system for nonce
-bytes with `getentropy`. The ground comparison derives the key from the password and server
-challenge before comparing both proofs.
+| `sslmode` | What happens |
+| --- | --- |
+| absent, `disable`, `allow`, `prefer` | the connection is plain, so it belongs on a private network. With `sslrootcert` beside it the start is refused, since nothing would be checked with that root |
+| `verify-full` | TLS; a trusted root has to have signed the certificate, and it has to name the host. `sslrootcert` names the file with the root; without it the machine's own roots are used |
+| `verify-ca` | TLS; a root of `sslrootcert` has to have signed the certificate, and its name is not looked at |
+| `require` | the same as `verify-ca` when `sslrootcert` is given, and refused at the start without it: TLS that trusts anyone hides that nobody was checked |
 
-HTTPS requires TLS 1.2 or later. On macOS it uses the OS copy of LibreSSL at
-`/usr/lib/libssl.48.dylib`, a private system interface. Linux uses libssl from
-OpenSSL. The paths are in `network.platforms`. A missing provider or a failure
-to configure the minimum version stops HTTPS startup.
+A database that offers no TLS, or whose certificate is not trusted, gets no sign-in, and the reason is written to
+standard error. SCRAM goes on inside TLS without binding itself to the connection.
+
+## HTTPS and TLS 1.3
+
+[`network/tls.ck`](../network/tls.ck) speaks TLS 1.3 (RFC 8446), as a client and as a server, in NUMS. No TLS library is
+called. It is handed octets and answers octets, and opens no socket itself, so a greeting can be run and altered in memory.
+
+| It speaks | |
+| --- | --- |
+| Cipher suites | `TLS_AES_128_GCM_SHA256`, `TLS_AES_256_GCM_SHA384` and `TLS_CHACHA20_POLY1305_SHA256` |
+| Groups | X25519, then P-256. A side that starts with another group is asked again (HelloRetryRequest) |
+| Signatures it checks | ECDSA with P-256 and SHA-256 or P-384 and SHA-384; RSA-PSS with SHA-256, SHA-384 or SHA-512 |
+| Signature it makes | ECDSA with P-256 and SHA-256 |
+| Beside them | the host's name (SNI), the protocol above (`http/1.1`), key updates, padding, and the records older machines between the two wait for |
+
+The suites stand in the order of the table where the processor has instructions for AES, since AES-GCM then takes about a
+quarter of the time of ChaCha20-Poly1305. Where it has none, ChaCha20-Poly1305 comes first, being the faster
+one there (`tls.suites-wanted`, [`spec/cipher.md`](cipher.md)). A server takes the first suite of its own order that the
+client names. After a question for another group the suite stays the one the question named.
+
+One key seals at most 2^24 records with AES-GCM, which is below the limit of RFC 8446, section 5.5. A side that has sent
+that many changes its key before it sends more. When the other side goes on past it, this side asks it for a new key.
+
+TLS 1.2 is not spoken: the greeting ends with `protocol_version`. Tickets for a later connection are read past, early data is not taken, and a client certificate is
+never sent: a server that insists on one ends the connection.
+
+What may come next is a table, `tls.turns`. A message that is not waited for, one that goes on past a change of keys, a
+record inside a message, a record, message or greeting that is too long, and a hello with more than 16 keys are refused
+with an alert of the standard. An end of the line without `close_notify` is told apart from a sound end. When the service behind
+`NETWORK_UPSTREAM` ends that way, the client of a half-given answer is not told that it is whole either: over HTTPS
+it gets no `close_notify`. Over plain HTTP nothing can tell it.
+
+A client checks the chain, the host's name and the time, by [`crypto/certificate.ck`](certificates.md). No setting skips
+that. Someone with a certificate of their own names it as the root.
+
+### Serving HTTPS
+
+`NETWORK_CERTIFICATE` and `NETWORK_KEY` name PEM files. The key is a P-256 key; another kind, or one that does not go with
+the certificate, ends the start with a text that says so. With `NETWORK_SELF_SIGNED` the first start writes both files
+itself, a certificate that signs itself for 397 days and a key only its owner can read, and later starts use them. One
+file without the other ends the start. A client is told to trust that certificate, and no trust store is touched:
+
+```bash
+NETWORK_SELF_SIGNED='["localhost", "127.0.0.1"]' NETWORK_CERTIFICATE=here.pem NETWORK_KEY=here.key make network
+curl --cacert here.pem https://localhost:8010/api/health
+```
+
+A greeting has ten seconds in all, as the request after it does, and five for each wait. The greeting holds the worker, as
+reading a request does.
+
+### Before relying on it
+
+- **No one outside this project has reviewed it.** What holds is what is compared below.
+- **Its timing is not proven constant**, in the greeting or in the ciphers under it. Finding where a record's padding
+  begins reads every octet, whatever they are; what is done with the content after that takes time by its length.
+- **Secrets stay in the process.** They leave the connection's record when they are no longer needed, and the nodes that held
+  them are not written over.
+- Revocation is not asked, and the limits of the certificate checks are in [`spec/certificates.md`](certificates.md).
+
+### How it is held
+
+`ground/network-form.ck` replays two greetings recorded once with OpenSSL, a server's and a client's, each with a question for
+another group and with `TLS_AES_256_GCM_SHA384`: whole, and octet by octet, with the end of the line judged after every
+octet. The two traces of RFC 8448 with a full greeting, sections 3 and 5, use AES-128: their key schedules and end-of-greeting
+values are compared, and every protected record is written and opened as it stands there. With each suite, data passes before and after a change of
+keys, and over the limit on records. Octets of every message are altered one
+at a time and refused; the version in the head of an open record is the one thing the standard says to ignore.
+Every kind of message is offered in every state, under the right keys, and only the awaited ones pass. The
+rest are fragments, padding, an empty list of protocols, limits, wrong hosts, roots, times and signatures, and a suite that was not offered or is another than the question named.
 
 ## The workers
 
 The first process opens the port and starts the others, which take clients from it side by side. They are
 processes, not threads: each has its own nodes and its own database connection. One that ends is started
 again after a second, and all of them end when the first one does.
+
+A run of `ck` stops now and then to compile what it walks most, which takes seconds. A worker that answers from the
+database does not, since a client would wait them out: where the clients, the database or the other service speak TLS, the
+ciphers and curves are compiled before it takes the first one.
 
 One more worker holds the playground, since a method held in one request is there for the next. The
 others hand it the playground's requests over a port only this machine reaches.
@@ -134,7 +209,9 @@ client sends late does not cut its answer short.
 | `network/service.ck` | answers as JSON |
 | `network/page.ck` | writes the page as elements |
 | `network/routing.ck` | hands a request to its route |
-| `network/wire.ck` | speaks to PostgreSQL, opens TLS sessions, moves octets over sockets |
+| `crypto/cipher.ck`, `crypto/curve.ck`, `crypto/certificate.ck` | digests, sealed text, shared secrets, signatures and certificates |
+| `network/tls.ck` | speaks TLS 1.3 over octets |
+| `network/wire.ck` | speaks to PostgreSQL, moves octets over sockets, with TLS where it is asked for |
 | `network/queries.ck` | holds the statements, their routes and the values they want |
 | `network/workers.ck` | starts the workers and answers requests in each |
 
