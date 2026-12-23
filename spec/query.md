@@ -134,12 +134,60 @@ For a preview, load `nums/write-load.ck` and `nums/render.ck` before
 root to `(write.render-node path candidate "nums/lang-csharp.ck" (list))`.
 The path supplies package metadata and dependencies. The candidate
 supplies the program. Use `nums/lang-python.ck` or `nums/lang-bml.ck`
-for the other views. The editor accepts NUMS nodes as input.
+for the other views.
 
 Run `./ck run ground/edit.ck` for a complete example. It selects
 `projection.mark` in a stored package, changes addition to multiplication,
 runs both versions, asks `git.changes` which method changed, previews the
 candidate and checks that undo restores every view.
+
+### Editing a language view
+
+Load `nums/view-edit-libs.ck` in the checkout to work with a rendered
+package. `edit.project` takes the registered package path, the NUMS root,
+the language file and a scope path. It returns a snapshot with fields
+`file`, `root`, `language`, `scope` and `text`. An empty scope searches the
+whole package. Use a class, method or expression path to narrow the
+search. The text always shows the full package.
+
+This recipe returns two functions for opening a Python view and accepting
+an edited buffer. Keep the snapshot while the user types. Pass the latest
+NUMS root to the second function so a competing change gives `"stale-root"`.
+
+```
+(seq
+  (step (read (file "nums/view-edit-libs.ck")))
+  (tuple
+    {tree |
+      (edit.project "ground/search-package.ck" tree "nums/lang-python.ck" (list))}
+    {current snapshot buffer |
+      (edit.apply current (edit.read-view snapshot buffer))}))
+```
+
+Get the buffer with `(q.go (quote (q.part "text")) snapshot)`.
+In the example, change `return wadd(self.answer2, marker)` to
+`return wmul(self.answer2, marker)`. The generated runtime import can stay
+as it was. Render the returned root again to refresh it. In
+`nums/lang-bml.ck` or `nums/lang-csharp.ck`, the equivalent edit changes
+`+` to `*`. All three produce the same NUMS operation and preserve its
+operands.
+
+`edit.read-view` accepts one change to addition, subtraction or
+multiplication, or to a nonnegative decimal integer in an expression.
+It uses BMF tokens and the active writer's spelling rows to find candidate
+occurrences. It renders each candidate and requires exactly one match to
+the submitted text, allowing the original generated Python import header.
+An unchanged buffer produces a no-op. Use `outcome` around the read to
+keep an incomplete, ambiguous or unsupported buffer as a draft. Other
+changes, including extra formatting or comments, are rejected. No text
+from the buffer is executed.
+
+When the scope already selects the exact operator or an explicit
+`r.literal` integer, `(edit.token-change snapshot "wmul")` or
+`(edit.token-change snapshot "29")` builds a proposal from just that
+token. Apply it with `edit.apply` and render the resulting root to obtain
+the new buffer. Language editing requires the writer. The standalone Git
+image provides the underlying node edits.
 
 ## Git in recipes
 
