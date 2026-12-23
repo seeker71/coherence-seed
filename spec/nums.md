@@ -2011,10 +2011,18 @@ productions by number. The BMF cursor in `bmf/cursor.ck` serves both those produ
 and the rules a BML program declares inside `syntax { … }`. The language-specific terminals
 and the translation to NUMS live in `nums/bml-reader.ck`. Its `bml.terminal-matcher`
 returns the callback BMF invokes with the expected terminal, input and position.
-Alternatives at the same input position share the scan past whitespace and comments.
-An ASCII literal whose first byte differs from the next scalar fails before a cache
-entry is made. Other trials share their answers and end positions by terminal,
-input, first significant position and reserved words.
+An ASCII literal whose first byte differs from the next scalar fails before it is matched.
+
+What a reading has learned about a place belongs to that reading. `bmf.learning` opens a cell
+for it and lets go of it when the reading answers, refuses or faults; a reading begun inside
+another has a cell of its own. The cell holds the end of whitespace and comments, and the
+outcome of a rule by position: its answer with the end, or that it refused. A rule asked again
+at the same place takes that outcome, so nested calls that are never closed cost what their
+length asks. `bmf.kept-of` says of a grammar which rules may be kept: those under `bmf.once`
+that cannot come back to themselves at their own place. What a rule gives there depends on the
+rules already open around it, so it is matched each time, as are rules with several answers.
+`bmf.match` keeps nothing and is the reference: `ground/store-bounded.ck` runs both over
+grammars whose rules lead back to themselves.
 
 ### Parse items and the search protocol
 
