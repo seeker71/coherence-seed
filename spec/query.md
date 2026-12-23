@@ -156,6 +156,15 @@ its working copy, selecting the changed number, checking its owner, method
 and ID, following a link and rejecting that link against a different
 document. It also reads a Unicode identifier in Python.
 
+Use `ground/git.ck` as the input to exercise status, diff, log and show
+against the same in-memory repository as the native test. It checks
+untracked paths and the reflected field and node IDs of a changed method.
+The builder decodes valid loose objects in literal `git.input` records
+under `.git/objects/` once and stores the result alongside the original
+bytes. This trades image size for fewer steps in the browser. A lookup
+reuses the result only for identical bytes. Other inputs, including
+malformed objects, still go through the reader when requested.
+
 For your own image, replace `ground/git-image.ck` with a stored recipe.
 Supply repository leaves through `git.memory`, or pass source leaves
 directly to `doclens.parse` and `doclens.diff`. The builder supplies the
