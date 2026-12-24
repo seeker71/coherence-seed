@@ -46,7 +46,7 @@ answers missing, or a sentence that says what is wrong. It may use the other fun
     (b.method annotation.refused ..)))
 ```
 
-`data/marks.ck` has the first three of these, in every language; `data/json-marks.ck` has the others, which look at
+`data/marks.ck` has the first four of these, in every language; `data/json-marks.ck` has the others, which look at
 declared functions while a package loads:
 
 | | On | What it says |
@@ -54,13 +54,64 @@ declared functions while a package loads:
 | `mark.key` | a member | part of the key; its member is always there |
 | `mark.name` | a member, a class | the written name |
 | `mark.stored` | a class | the table and its schema |
+| `mark.name-in` | a member, a class | the written name in one format |
 | `mark.through` | a member | two functions: to the written value, and back |
 | `mark.default` | a member | the value when none is written: a text as it is, others as JSON |
 | `mark.skip` | a member | neither written nor read; the member may be missing, or has a default |
 | `mark.skip-missing` | a member | not written when it is missing |
 | `mark.unknown` | a class | names no member has: `"refuse"`, as without it, or `"skip"` |
+| `mark.through-in` | a member | the two functions in one format |
+| `mark.skip-in` | a member | left out of one format |
 
-Tables and routes do not read them yet.
+Routes do not read them yet.
+
+## One class, several formats
+
+What an annotation says holds for every format. One that ends in `-in` begins with a format and speaks of that one
+alone, where it comes before the other. The formats are `"json"` and `"sql"`, the rows of `mark.formats`.
+
+```
+@Json
+@Stored("plants", "")
+blueprint Shrub {
+    @Key @Name("id") id: Int,
+    @Name("plant_name") @NameIn("json", "plantName") name: String,
+    @Name("beds") @SkipIn("sql") @Default("[]") beds: List<Bed>,
+    @Name("size") @ThroughIn("json", size-said, size-read) size: Int,
+    @NameIn("json", "height") @NameIn("sql", "height_m") height: Amount?,
+    @Name("note") @SkipIn("json") note: String?
+};
+```
+
+In JSON the name is `plantName`, the size `"small"`, and there is no `note`. In the table the column is `plant_name`,
+the size a number, and there are no `beds`.
+
+Several annotations of one class may stand on one thing when a member of that class has `mark.key` and their keys
+differ: `mark.name-in` has its format as key. Two for one format are refused as `e.annotation-twice`, and a format
+that is not among the rows is refused by the annotation itself.
+
+| | Go | C# | here |
+| --- | --- | --- | --- |
+| formats beside each other | a key for each in the tag, `json:"a" xml:"b"` | an attribute class for each, `JsonPropertyName`, `XmlElement`, `Column` | one annotation with the format as its key |
+| a name for all of them | written again for each | written again for each | `mark.name` |
+| left out of one | `json:"-"` | `JsonIgnore`, `XmlIgnore`, `NotMapped` | `mark.skip-in` |
+| one twice | not refused by the compiler | refused, unless the class says `AllowMultiple`, which lets any two stand | refused when the keys are the same |
+| a format mistyped | not refused by the compiler | an unknown class | refused at the load |
+
+C# writes such a class with `AllowMultiple`, and Java with `Repeatable` and the class that holds the repeats.
+
+## Tables
+
+`data/table-class.ck` makes the table of a class that has `mark.stored`: `table-for<Shrub>()` gives a `Table<Shrub>`
+for the queries of [`queries.md`](queries.md). Its columns are the members with their names for SQL, the kind of a
+column follows from the kind of its member, and the members with `mark.key` are its key.
+
+A member left out of SQL has no column. Every row has its default there, or missing, and a query that asks for it is
+refused. A table is also refused when a member has no name or no column kind, when two have one name, when a key is left
+out, and when a member goes through functions for SQL: a query would compare the value that is not converted.
+
+`ground/formats-package.ck` has the class above, and `ground/formats.ck` compares its table with one described by hand
+and asks lists and a SQLite file the same questions.
 
 ## What a load refuses
 
@@ -73,7 +124,7 @@ annotation, and what is wrong.
 | `e.annotation-class` | no class of this name is declared |
 | `e.annotation-part` | its parts are not of the kinds its class says |
 | `e.annotation-place` | its class does not stand on a thing of this sort |
-| `e.annotation-twice` | one of its class stands here already |
+| `e.annotation-twice` | one of its class, with the same key, stands here already |
 | a sentence | the class's own answer |
 
 ## JSON
