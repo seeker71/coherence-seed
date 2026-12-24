@@ -198,7 +198,8 @@ def shown(shrub: Shrub): String = to-xml<Shrub>(shrub);
   every reader knows and numbered characters. A document type is refused before anything in it is read, so no entity
   can grow and no file is asked for. Instructions, prefixes and text between elements are refused too.
 - At most 1048576 octets, 64 elements inside each other and 100 attributes on one are read.
-- Writing a character XML 1.0 cannot hold is a fault, `(list e.xml-character OCTET)`.
+- A text with a character XML 1.0 cannot hold, such as U+FFFF, is refused when read. Writing one is a fault,
+  `(list e.xml-character PLACE)`.
 
 ## Reading them
 
