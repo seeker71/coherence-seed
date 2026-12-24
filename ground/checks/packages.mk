@@ -178,7 +178,7 @@ define verify_packages
         for tool in "javac -version" "deno --version" "go version" "rustc --version"; do $$tool 2>&1 || echo "no $$tool"; done; uname -sm; } | shasum -a 256 | cut -c1-64); \
       if [ -s "$(BASE_COUNTS)/$$counted" ]; then touch "$(BASE_COUNTS)/$$counted"; cp "$(BASE_COUNTS)/$$counted" "$$work/base.counts"; based=; \
         echo "packages: the counts of $(BASE) ($$short) were asked by an earlier run at the same content, kept in $(BASE_COUNTS)"; \
-      else ( bt="$$work/base"; mkdir "$$bt"; git archive "$$base" | tar -x -C "$$bt"; \
+      else ( trap 'echo $$? > "$$work/base.status"' EXIT; bt="$$work/base"; mkdir "$$bt"; git archive "$$base" | tar -x -C "$$bt"; \
         cp ground/checks/packages.mk "$$bt/ground/checks/"; cp nums/queries.ck nums/compilers-apart.ck nums/libraries.ck "$$bt/nums/"; \
         cd "$$bt" || exit 1; \
         $(MAKE) --no-print-directory ck; \
@@ -1047,7 +1047,7 @@ define verify_packages
   echo "packages: every operator a package can load (ground/package-operations.ck) is written, run and compared with run code over the edges of an int in $$ran, and a shift written as one that fills with zeros is found in each"; \
   fi; \
   touch "$$work/counts"; if [ -n "$${PACKAGES_COUNTS_TO:-}" ]; then cp "$$work/counts" "$$PACKAGES_COUNTS_TO"; wait; exit 0; fi; \
-  if [ -n "$$base" ] && [ -n "$$based" ]; then wait $$based || { status=$$?; tail -20 "$$work/base.out"; echo "packages: the run that counts $(BASE) ended with status $$status, and the lines above are all it said"; echo "packages: the counts of $(BASE) ($$short) were not asked: its packages did not hold under this check"; exit 1; }; \
+  if [ -n "$$base" ] && [ -n "$$based" ]; then wait $$based 2> /dev/null || :; status=$$(cat "$$work/base.status" 2> /dev/null || echo unsaid); [ "$$status" = 0 ] || { tail -20 "$$work/base.out"; echo "packages: the run that counts $(BASE) ended with status $$status, and the lines above are all it said"; echo "packages: the counts of $(BASE) ($$short) were not asked: its packages did not hold under this check"; exit 1; }; \
     grep '^packages: .* counted under their own$$' "$$work/base.out" || :; \
     mkdir -p "$(BASE_COUNTS)"; cp "$$work/base.counts" "$(BASE_COUNTS)/$$counted.$$$$" && mv "$(BASE_COUNTS)/$$counted.$$$$" "$(BASE_COUNTS)/$$counted"; \
     b=0; ls -t "$(BASE_COUNTS)" | while IFS= read -r f; do b=$$((b + $$(wc -c < "$(BASE_COUNTS)/$$f"))); [ $$b -le $(BASE_COUNTS_BYTES) ] || rm -f "$(BASE_COUNTS)/$$f"; done; fi; \
