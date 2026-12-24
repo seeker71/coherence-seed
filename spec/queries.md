@@ -35,7 +35,7 @@ an `answer.lists` of `answer.shelf`. Nothing else in the program changes.
 package loaded in a later layer than its caller does not find its own functions.
 
 The classes and tables of a query need not be written by hand: `make types` makes them from a database
-([`types.md`](types.md)).
+([`types.md`](types.md)), and the table of a class with annotations follows from them ([`annotations.md`](annotations.md), "Tables").
 
 ## What a query knows
 
