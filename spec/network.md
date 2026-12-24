@@ -230,9 +230,9 @@ refused until then. Check `/api/ready` for database readiness. Each worker has i
 connection. Data workers and their replacements share the listening socket. A worker that ends is started
 again after a second, and all workers end when the first process does.
 
-A run of `ck` stops now and then to compile what it walks most, which takes seconds. A worker that answers from the
-database does not, since a client would wait them out: where the clients, the database or the other service speak TLS, the
-ciphers and curves are compiled before it takes the first one.
+A data worker avoids pausing for compilation while a client waits. When clients, the database or
+the upstream service use TLS, it loads matching compiled ciphers and curves or builds them before
+taking its first client.
 
 One more worker holds the playground, since a method held in one request is there for the next. The
 others hand it the playground's requests over a port only this machine reaches.
