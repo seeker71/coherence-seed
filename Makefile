@@ -247,6 +247,16 @@ $(KINDS): ck $(filter-out ./nums/kinds.ck,$(shell $(FIND_NODES) -print))
 	    while IFS= read -r f; do rm -f "$(KINDS_KEPT)/$$f"; done; fi; \
 	  mv "$$work/answer" "$@"
 
+# Classes and typed tables for a database (spec/types.md). FROM names the setting of the environment that holds
+# its URL or the path of a SQLite file; what the setting holds is not printed.
+.PHONY: types types-check
+types: ck
+	@[ -n "$$FROM" ] && [ -n "$$NAME" ] && [ -n "$$INTO" ] || { echo "make types FROM=<setting> NAME=<name> INTO=<file> [WITH=<table>,... or '*'] [NAMED=<table>=<word>,<table.column>=<word>,...]"; exit 1; }
+	@printf 'do make\nfrom %s\nname %s\ninto %s\nwith %s\nnamed %s\n' "$$FROM" "$$NAME" "$$INTO" "$$WITH" "$$NAMED" | ./ck text data/make-types.ck
+types-check: ck
+	@[ -n "$$FROM" ] && [ -n "$$FILE" ] || { echo "make types-check FROM=<setting> FILE=<file that make types wrote>"; exit 1; }
+	@printf 'do check\nfrom %s\ninto %s\n' "$$FROM" "$$FILE" | ./ck text data/make-types.ck
+
 # The lexicon and the stored files are kept by programs in Form; what Form cannot do yet is a line here, never a script.
 # make mint NAMES="a.b c.d" gives each name lens/words.ck lacks the number its spelling derives, the first six bytes of its id
 # added to 2^48. The source keeps that number across edits and renames.
@@ -387,15 +397,15 @@ identity-audit: ck
 	  observe environments hosts; \
 	  observe incremental.csv $(MAKE) -s bench-incremental; \
 	  observe installs.csv $(MAKE) -s bench-installations; \
-	  observe reuse awk -F, 'FNR==1 {next} NR==FNR {b[$$1]=$$2; next} {if (!($$1 in b) || b[$$1]!=$$2 || NF!=6 || $$4!=0) exit 1; delete b[$$1]; n++; total+=$$2; made+=$$3} END {print n,total,made; if (n!=158 || length(b)) exit 1}' "$$d/incremental.csv" "$$d/installs.csv"; \
+	  observe reuse awk -F, 'FNR==1 {next} NR==FNR {b[$$1]=$$2; next} {if (!($$1 in b) || b[$$1]!=$$2 || NF!=6 || $$4!=0) exit 1; delete b[$$1]; n++; total+=$$2; made+=$$3} END {print n,total,made; if (n!=183 || length(b)) exit 1}' "$$d/incremental.csv" "$$d/installs.csv"; \
 	  observe runtime.csv $(MAKE) -s bench-revision-runtime; \
 	  observe fixtures awk -F, 'FNR==1 {next} NR==FNR {b[$$1]=$$2; next} \
 	    {if (!($$1 in b) || b[$$1]!=$$2 || NF!=11 || ($$2>0)!=($$10>0)) exit 1; delete b[$$1]; total+=$$10; n++} \
 	    $$1=="crypto/certificate.ck" || $$1=="crypto/cipher.ck" || $$1=="crypto/curve.ck" {if ($$10!=2) exit 1; added++; next} \
 	    $$1=="network/tls.ck" {tlsCases=$$10; next} \
 	    $$1=="nums/git.ck" {gitCases=$$10; next} $$1=="nums/doclens.ck" {docCases=$$10; next} $$1=="nums/edit.ck" {editCases=$$10; next} $$1=="nums/view-edit.ck" {viewCases=$$10; next} $$1=="nums/query-step.ck" {if ($$2!=0 || $$10!=0) exit 1; interfaces++; next} {prior++; cases+=$$10} \
-	    END {print n, total; if (added!=3 || tlsCases!=3 || interfaces!=1 || prior!=149 || cases!=292 || length(b) || gitCases!=4 || docCases!=3 || editCases!=2 || viewCases!=2) exit 1}' "$$d/incremental.csv" "$$d/runtime.csv"; \
-	  observe packages awk -F, 'NR>1 {if (seen[$$1]++ || NF!=8 || $$8!=($$2>0)) exit 1; bodies+=$$2; edits+=$$8} END {print NR-1, bodies, edits; if (NR!=159) exit 1}' "$$d/incremental.csv"; \
+	    END {print n, total; if (added!=3 || tlsCases!=3 || interfaces!=1 || prior!=174 || cases!=341 || length(b) || gitCases!=5 || docCases!=4 || editCases!=2 || viewCases!=2) exit 1}' "$$d/incremental.csv" "$$d/runtime.csv"; \
+	  observe packages awk -F, 'NR>1 {if (seen[$$1]++ || NF!=8 || $$8!=($$2>0)) exit 1; bodies+=$$2; edits+=$$8} END {print NR-1, bodies, edits; if (NR!=184) exit 1}' "$$d/incremental.csv"; \
 	  observe edits.csv $(MAKE) -s bench-revision-edits; \
 	  observe rollback awk -F, 'FNR==1 {next} NR==FNR {b[$$1]=$$2; next} {if (NF!=3 || !($$1 in b) || $$2!=b[$$1] || $$3!=$$2) exit 1; delete b[$$1]; n++; total+=$$3} END {print n,total; if (length(b) || !total) exit 1}' "$$d/incremental.csv" "$$d/edits.csv"; \
 	  observe installation env CK_NO_BOOT=1 CK_IMAGES= ./ck run ground/nums-compiled-agrees.ck; \
@@ -2793,6 +2803,8 @@ define native_cpus
         n=$$((n+1)); [ $$n -gt 400 ] && break; sleep 0.025; done; \
       CK_SHARE_BYTES=$$sb CK_SHARE=$$r86.l "$$runner" run "$$work/lane-joiner.ck" $(MEMBER) > /dev/null 2>&1 || true; cat ground/lane-read.ck >&7; exec 7>&-; wait $$l86 || true; $(call fb,drop $$r86.l) 2>/dev/null || :; \
       [ "$$(cat "$$work/lane-read.$$cpu")" = 'node (#16)' ] || { echo "native: $$cpu code x64.floor writes answers otherwise than the walker: $$(cat "$$work/lane-read.$$cpu")"; exit 1; }; fi; \
+    case "$$host" in Darwin|Linux) said=$$("$$runner" run ground/sqlite.ck </dev/null 2>&1) || :; [ "$$said" = 'node (#16 [#4 19] [#4 0a] [#4 a000] (#16))' ] || { echo "native: $$cpu: the SQLite files read, written and taken back in ground/sqlite.ck differ from what sqlite3 holds: $$said"; exit 1; }; \
+      said=$$("$$runner" run ground/queries.ck </dev/null 2>&1) || :; [ "$$said" = 'node (#16 [#4 36] [#4 2a] (#16))' ] || { echo "native: $$cpu: the shared queries of ground/queries.ck are answered otherwise than PostgreSQL 14 does, by lists, a file sqlite3 made or a file written here: $$said"; exit 1; };; esac; \
     case "$$host" in Darwin|Linux) said=$$("$$runner" run ground/cipher.ck </dev/null 2>&1) || :; [ "$$said" = 'node (#16)' ] || { echo "native: $$cpu: crypto/cipher.ck does not hold in the parts ground/cipher.ck names: $$said"; exit 1; };; esac; \
     said=$$("$$runner" run ground/curve.ck </dev/null 2>&1) || :; [ "$$said" = 'node (#16)' ] || { echo "native: $$cpu: crypto/curve.ck does not hold in the parts ground/curve.ck names: $$said"; exit 1; }; \
     said=$$("$$runner" run ground/certificate.ck </dev/null 2>&1) || :; [ "$$said" = 'node (#16)' ] || { echo "native: $$cpu: crypto/certificate.ck does not hold in the parts ground/certificate.ck names: $$said"; exit 1; }; \
@@ -2814,6 +2826,9 @@ native-engine: ck
 	  for k in 1 2 3 4 5 6 7 8 9; do cat ice/seed.ck; done | head -c 2097451 > "$$top/pieces"; \
 	  printf '(id "%s" file)' "$$top/pieces" | ./ck text lens/to-nodes.ck lens/all.ck > "$$top/pieces.ck"; \
 	  if [ -n "$$other" ]; then ( work="$$top/other"; mkdir -m 700 "$$work"; cpus=$$other; ( export CK_NO_BOOT=1 CK_IMAGES=; $(native_cpus) ); $(start_keep) ) > "$$top/other.log" 2>&1 & half=$$!; fi; \
+	  printf '%s' '(let seen (step (read (file "ground/network-form.ck"))) rows (read (file "ground/expect.ck")) (first (let row (child rows (range 0 (count rows))) (when ((child row 0) = "ground/network-form.ck") ((child (child row 1) 1) = seen)))))' \
+	    | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/network.ck"; \
+	  [ "$$(./ck run "$$work/network.ck" </dev/null)" = 'node #33' ] || { echo 'native: ground/network-form.ck run by itself, where JSON is escaped through the host, answers otherwise than expected'; exit 1; }; \
 	  export CK_NO_BOOT=1 CK_IMAGES=; \
 	  ./ck text ground/kernel-cases.ck > "$$work/kernel-cases" || { cat "$$work/kernel-cases"; exit 1; }; \
 	  ./ck text ground/lean-suite.ck </dev/null > "$$work/lean-suite" & lean=$$!; \

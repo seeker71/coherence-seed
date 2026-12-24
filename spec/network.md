@@ -26,12 +26,12 @@ Then open `http://127.0.0.1:8010/substrate/form`.
 
 A list takes a `limit` from 1 to 500 (50 without one) and an `offset`, and `/api/ideas/resonance` a `window_hours` from 1
 to 87600. The `selection_weight` of an idea is its share among all the ideas that match the request, not only those
-of one page; for one idea asked for by itself it is 1. A stored value that is no number, date or yes-or-no counts as absent.
+of one page; for one idea asked for by itself it is 1. The members of an answer come in an order of their own. A stored value that is no number, date or yes-or-no counts as absent.
 
 For local routes, `OPTIONS` returns 204 with the allowed methods and no body. Browser preflights
 allow any origin and the `Content-Type` header. They require no query or evaluation.
 
-The statements are those of Coherence Network's own native routes. The paths under `/api/ideas/` that another
+The routes ask what Coherence Network's own native routes ask. The paths under `/api/ideas/` that another
 service answers, such as `/api/ideas/progress`, are rows of `network.elsewhere`, looked at before `{idea_id}`. Every other request, of any method, is handed to
 the service `NETWORK_UPSTREAM` names, so one address answers for both. Without that setting it is answered 404.
 
@@ -84,6 +84,8 @@ beside the statement's name.
 PostgreSQL 16 or later answers every statement. On an older one the peers and the lattice counts are answered 503,
 since they read a stored text only where it is sound JSON.
 
+What a route asks for is read in one transaction, so a page and its count speak of the same rows.
+
 A search takes `%` and `_` as patterns, as Coherence Network does.
 
 ### TLS to the database
@@ -99,6 +101,58 @@ A search takes `%` and `_` as patterns, as Coherence Network does.
 
 A database that offers no TLS, or whose certificate is not trusted, gets no sign-in, and the reason is written to
 standard error. SCRAM goes on inside TLS without binding itself to the connection.
+
+## Tables, queries and rows
+
+A class describes a row and its members are the columns. One description gives both the question and the reading of
+its answer. In the C# view of `network/queries.ck` it reads:
+
+```csharp
+TableOf(GRAPH_NODE, "graph_nodes", [Column("id", GraphNode.Id, TEXT_KIND), ..,
+    Column("updated_at", GraphNode.Updated, TIME_KIND), ..]);
+
+RowsOf(GraphNodes()).Where(GraphNode.Type == Asks("type"))
+    .OrderBy(Descending(GraphNode.Updated)).Limit(50)
+```
+
+- **Fields**: `GraphNode.Type` is a value of its own in the nodes, a `b.member-ref`. A member the class lacks is
+  refused, both by the query and by the view.
+- **Classes**: a query carries the class of its rows, `Select<GraphNode>`, and its rows are a `List<GraphNode>`. A condition over
+  another class and a value of another kind are refused before the query runs ([`queries.md`](queries.md), "What a query knows").
+- **Null**: a member that may be null is declared so, `string?` in C# and BML, `str | None` in Python, and its column
+  is `Nullable`. A class and a column that say different things about it are refused.
+- **Order**: a text is ordered by its octets, unless `as-database-orders` leaves it to the database. The routes that
+  Coherence Network orders by the rules of its database do so.
+- **Kinds**: text, whole number of 64 bits, fraction, truth, time, date, time without a zone, uuid and JSON. A fraction, a
+  time and a JSON value keep the text the database wrote, so no digit is lost.
+- **Queries**: `where`, `order-by`, `limit` and `offset` on a select; `extended` adds columns worked out from a
+  query's rows, `gathered` groups or counts them, `drawn` makes rows of another class, `paired` joins two queries and
+  `unfolded` makes rows of a JSON object. The operators are the rows of `table.operators`: a new one is a row, a
+  function of one line and a row for each database that has it.
+- **Values**: every value given travels beside the SQL as a parameter, a plain value in a query as well as one that
+  comes with a request. The latter comes as text and is read by its kind before it is sent.
+- **Refused while the query is made**: a member that is no column of the table, a value or a column of the
+  wrong kind, a member left without a column, a count or a sum where one row is at hand, a field beside a count that
+  nothing gathers by, a limit that differs from row to row, and a class whose rows are already in reach. The last
+  would leave open which of the two is meant; `drawn` gives one of them a class of its own.
+
+`data/table.ck` holds a query as a tree of these expressions and says nothing of SQL. `data/postgres.ck` goes through
+the tree and writes PostgreSQL's form of it. The type numbers, casts, JSON functions and the SQL of each operator are
+rows there and nowhere else, and an operator without a row is refused. [`queries.md`](queries.md) tells how the same
+query is asked of a SQLite file and of lists in memory.
+Names are written in quotes, whatever they hold; one past PostgreSQL's 63 octets is refused.
+
+`postgres.objects-in` compares the columns an answer declares by number, name, type and form, and reads each value
+strictly. A null where none may be, a length that does not fit, text that is not UTF-8 or a number that does not read
+makes the whole answer lost, and the route answers 503.
+
+`data/json.ck` writes objects as JSON when the answer leaves. The database has judged a stored JSON value
+sound, so only its two ends are looked at here. A time in the usual spelling is judged eight octets at a time and any
+other by the strict reader, and a run of values with nothing to quote is written at once. Both answer what the strict
+way does, which `ground/network-form.ck` compares.
+
+There is no insert, update or delete, and no other way to join than the inner one. Whether what an expression works
+out may be null is what its column says, and is seen when an answer is read, not before. A time comes in UTC.
 
 ## HTTPS and TLS 1.3
 
@@ -212,7 +266,10 @@ client sends late does not cut its answer short.
 | `crypto/cipher.ck`, `crypto/curve.ck`, `crypto/certificate.ck` | digests, sealed text, shared secrets, signatures and certificates |
 | `network/tls.ck` | speaks TLS 1.3 over octets |
 | `network/wire.ck` | speaks to PostgreSQL, moves octets over sockets, with TLS where it is asked for |
-| `network/queries.ck` | holds the statements, their routes and the values they want |
+| `data/table.ck` | describes tables by classes and holds typed queries as trees |
+| `data/postgres.ck` | writes those queries as PostgreSQL's SQL and reads its rows into objects |
+| `data/json.ck` | writes objects as JSON |
+| `network/queries.ck` | describes the graph's tables, asks them, and says what each route answers |
 | `network/workers.ck` | starts the workers and answers requests in each |
 
 `network/server.ck` loads what a data worker needs and `network/port.ck` what the playground needs. A
@@ -244,3 +301,9 @@ their bounds, and which route takes a path. The sign-in is compared with the exa
 servers that skip or falsify their proof.
 It runs expressions on both engines and compares them, and sends requests that are whole, cut
 short, malformed and without a route.
+
+The second part of `ground/network-form.ck` holds the SQL and the values of five queries, the queries and values that
+are refused, rows read from the octets of an answer, the answers that are refused, and JSON with every octet
+below 128, read back by `translation/json.ck`. It asks all of it as loaded, and again once the package's
+functions are machine code. Inside the check the host is not called, so JSON is escaped octet by octet
+there; `make check-native` runs the same program by itself, where the host finds the octets to escape.

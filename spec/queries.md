@@ -1,0 +1,152 @@
+# One query for any database
+
+A query is a tree made with `data/table.ck`; how it reads is told in [`network.md`](network.md), "Tables, queries and
+rows". It says nothing of a database. A database is a class that takes part in the interface `table.backend`:
+
+- `table.prepare` takes a question and makes it ready. What the database cannot do is refused here, by name.
+- `table.rows` takes a question that is ready, with the values it asks for, and gives rows as objects of its class.
+
+Three classes stand behind it, and the same query goes to each of them:
+
+| Class | Package | What it does |
+| --- | --- | --- |
+| `postgres.database` | `data/postgres.ck` | writes the query as SQL and lets the server answer |
+| `sqlite.database` | `sqlite/questions.ck` | walks the query over the trees of a SQLite file |
+| `answer.lists` | `data/answers.ck` | walks the query over lists in memory |
+
+```
+(seq
+  (step (read (file "data/all.ck")))
+  (part.load (read (file "ground/query-package.ck")))
+  (let
+    opened (sqlite.open "garden.db" no 1000)
+    garden-file (join sqlite.database (tuple opened))
+    height (quote (b.member-ref garden.plant garden.height))
+    tall (table.where (table.rows-of (garden.plants)) (table.above height 10))
+    rows (table.answers garden-file (table.question-of "tall" tall) (tuple) (tuple))
+    done (sqlite.close opened)
+    rows))
+```
+
+A server is given as `(postgres.database-at link "public")`, where `link` is what `network.linked` gives, and lists as
+an `answer.lists` of `answer.shelf`. Nothing else in the program changes.
+
+`data/all.ck` puts the packages into one layer. A method sees the names that its caller sees, so a method of a
+package loaded in a later layer than its caller does not find its own functions.
+
+The classes and tables of a query need not be written by hand: `make types` makes them from a database
+([`types.md`](types.md)).
+
+## What a query knows
+
+The class of the rows goes with a query from its table to its answer:
+
+| Kind | What it is |
+| --- | --- |
+| `Table<T>` | the table whose rows are of the class `T` |
+| `Select<T>` | a query that gives rows of `T`. `where`, `order-by`, `limit` and `offset` keep the `T`; `extended`, `gathered`, `drawn`, `paired` and `unfolded` name the class they give |
+| `Question<T>`, `Prepared<T>` | a query with its name, and the same made ready for one database |
+| `Field<T, V>` | a member of `T` whose kind is `V`: `(b.member-ref garden.plant garden.bed)` in the nodes, `Plant.bed` in a view |
+| `Expression<T, V>` | something worked out for a row of `T`, of the kind `V`. A condition has the kind `Bool` |
+
+`rows` gives a `List<T>`. In the nodes a kind is written `(b.instance table.select (list garden.plant))`; a call need not say its
+kinds, they follow from what it is given.
+
+In BML and C# a condition reads as in the language itself, `Plant.bed == "south" && Plant.seeds > 3`. In Python it has `&`, `|` and `~`,
+since `and` cannot be given a meaning there, and in Java and TypeScript it is a call, `and(equals(..), above(..))`. The signs are rows of each language, `write.operated`. The reader gives the
+same nodes back from all five. A comparison between two parameters stays a call everywhere: with the sign it would read as a plain comparison.
+
+What does not fit is refused twice. The kind solver names it without running anything ([`kinds.md`](kinds.md), "Conflicts"), and the
+function that is called refuses it when the query is made: `Plant.bed == 7`, a condition over another class, an order by a member of
+another class, a column whose kind is not its member's.
+
+`data/table.ck` holds these kinds, and `data/plan.ck` the plain tree under them that the databases read.
+
+## How a query is walked
+
+`data/answers.ck` holds the walk, once, for lists and for SQLite. A store gives a table as `answer.reading`: its
+columns, and the rows within some bounds. It may give more rows than that, since every condition is asked again. Another
+way to store rows is another such class. `data/values.ck` holds what the values do: their order, their sums, their
+times, patterns and JSON.
+
+`answer.workings` has a row for each operator of `table.operators`. It says which function works it out, or that it is
+refused: `exponential`, `logarithm`, and what a server alone knows, its size and its process.
+
+A file is reached in one of three ways, the first that helps: by row number; by the index whose first parts are bound to equal
+values, with a range on the next; or by reading every row. An index is used where its order is the order the question
+compares by: a whole index on plain columns, by octets, on a column whose affinity fits. For times, dates, uuids, JSON and
+for ranges of text in a UTF-16 file every row is read.
+
+A question holds the file's lock for reading as long as it takes. When the tables have changed since it was made ready, it is
+made ready again.
+
+## What the values mean
+
+The meaning is PostgreSQL's, and it is said in the query and not left to a server's settings:
+
+- Texts are compared and ordered by their octets. `table.as-database-orders` leaves an order to the rules of the
+  database; only PostgreSQL takes it.
+- A missing value comes last going up and first going down, or last both ways with `descending-known`. A comparison
+  with one is neither yes nor no.
+- A query whose rows are cut by a limit is ordered to the end by the key of its table, so that ties do not change places.
+- A fraction is a number of 64 bits, in every sum and product. A sum over no rows is missing and a count is 0.
+- Whole numbers are of 64 bits. A sum, a difference or a product past them is refused. In lists and in SQLite a sum over
+  rows is refused as soon as it goes past them on the way; PostgreSQL looks at the end of it.
+- A date, and a day and clock without a zone, have kinds of their own and are compared with their like. Neither stands beside
+  a time: `table.as-utc` says that a clock without a zone is UTC's. A uuid is compared by its octets, whatever letters it was written in.
+- A time is a moment in UTC, to the microsecond. The link to PostgreSQL sets its zone and refuses a server that writes
+  in another encoding than UTF-8. Lists and SQLite count from 290308 BC to 9 January 294247; a time further away is refused there.
+- `limit` and `offset` belong to the query as a whole: a `where` or an `order-by` written after them is still done before
+  them, unlike LINQ's `Take` and `Skip`. A query around the limited one, made with `extended`, looks at the limited rows only.
+- `contains` and `listed` look past capitals beyond ASCII too. A PostgreSQL database that does not, one of the locale `C` for
+  example, refuses the two. `postgres.database-at` asks the server which it is.
+- The words of `listed` are cut at commas, and the blanks around them are those of ASCII. A wide blank stays part of its word.
+- A value counted beside the rows, such as `table.sum-beside`, is taken over the rows its own query keeps. A condition put on a query
+  around it does not change it.
+
+A column of a SQLite file is read as the kind the query gives it: truth as 1 and 0, a time as text in ISO form or as
+PostgreSQL writes one, a date and a uuid as text, JSON as text or as the number SQLite makes of it (`1.50` is `1.5` there). A stored value that is of another kind is a fault that names the table, the
+column, the kind and the row number, and so is a time or a date that no calendar has, as 30 February. A PostgreSQL column that was made whole and holds fractions now is refused
+where it is shown, in arithmetic, and inside a sum, a mean, a least and a greatest. A plain comparison compares what it holds. A kind the column's affinity cannot hold is refused before a row is read, and so are a
+view, a virtual table, a virtual column and a space other than `main`.
+
+## How it is known
+
+`ground/query-package.ck` holds 54 queries over made-up tables, with ties, missing values, capitals, `É`, patterns, an empty
+table and JSON. `ground/queries.ck` asks them of lists, of a file sqlite3 made and of a file written here, and compares
+the rows with those PostgreSQL 14 gave. It also compares pages read with and without an index, asks a question that was made
+ready before the index was there, and sees each refusal above, a wrong value found, and the file unchanged. `ground/kind-projections.ck` has eight wrong queries, each
+named by the solver, and a right one it leaves alone. `ground/proof-lenses.ck` writes six conditions in the five languages and reads them back to the same nodes.
+
+PostgreSQL is not asked by any target. By hand, in a session on macOS, these were the same row for row:
+
+- the 54 queries, on PostgreSQL 14 with the locale `en_US`, and the first 42 with `C` but for the two that use `contains` and `listed`; the servers'
+  zone was not UTC;
+- 1,050 queries made at random over the same tables, on PostgreSQL 14, on lists, and on files of sqlite3 with and without
+  indexes, one of them in UTF-16 and one with falling, partial and `NOCASE` indexes. All but two were the same: there a mean
+  over numbers past 2^53 differed in its last digit;
+- some 4,200 queries over 60 schemas made at random with dates, local times, uuids and JSON, on lists, PostgreSQL 14 and SQLite
+  files, beside sqlite3 where it has the operation;
+- 7,700 queries over 77 schemas made at random, with joins, groups, windows and queries within queries, compared with SQL written
+  beside them for PostgreSQL and for sqlite3. What differed was a sum of fractions in its last digits;
+- 2,940 queries over 41 schemas in the same way once a query carried the class of its rows. All rows were the same. Two questions of a
+  SQLite file late in a long run were refused as `irreversible` and answered when asked alone;
+- 400 fractions written by the short way and by the long one.
+
+The 17 statements of Coherence Network's routes were prepared on PostgreSQL 14 over empty tables of the same shape: 15 were taken, and the
+two that ask whether a text is sound JSON need PostgreSQL 16.
+
+A file with a log of sqlite3 beside it was read with the row that stood only in the log. Files cut short at each page, with pages emptied and
+with octets changed at random in the heads of their pages gave their own rows or a refusal, 94 files in all. Tables changed while a program ran
+gave rows that fit the made classes or a refusal.
+
+## What is not covered
+
+- `as-json` needs PostgreSQL 16 and was not compared.
+- A join is the inner one. Nothing writes rows yet.
+- Whole rows are kept in memory for an order, a group or a limit.
+- A sum of fractions, and any mean, follows the order the rows are read in, so its last digit can differ between databases.
+- The letters of `contains` follow Unicode here and server's locale in PostgreSQL. They were compared for Latin letters.
+- A PostgreSQL column of type `real` is compared by the number it holds, as PostgreSQL does: one that shows `0.1` is not
+  equal to the fraction `0.1`. In lists the shown one is what there is, and it is equal.
+- SQLite has no kind for a time. One stored as a number of seconds or days is refused.

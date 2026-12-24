@@ -1638,6 +1638,17 @@ it directly. Changing the definition gives a different key.
   Constructing that type or reaching that call materializes it on demand with the enclosing
   application’s evaluator. Reapplying the same
   definition and arguments with the installed evaluator reuses the binding.
+- **Classes, methods and functions with kinds of their own.** In a component package a class, an interface, a
+  method or a function may be a template. `(b.hole i)` is a place of the nearest one and `(b.parameter owner i)` one of the
+  class around a method. A call says its kinds, `(r.call (b.instance linq.select (list text)) …)`, and a value carries those
+  it was made with. `nums/classes.ck` opens each when it is first called and keeps it until it is declared again. What is
+  given and what is answered are looked at, but not where the kind is proved before the function runs (`nums.proof-of`): a call
+  given what was made there, looked at on the way in, or answered by a function without kinds goes to a form that does not look
+  again (`nums.sure-call`). What a member, a private function's argument or an argument of a function written in place is only said
+  to be is no proof. A new declaration of any name puts away every recipe that left out a look, and a call that was proved before
+  looks from then on. A function marked `(list c.private)` trusts what it is given. `nums.with` gives
+  a program in Form the recipe for some kinds. `ground/kept-package.ck` is the small example, and `spec/linq.md` a whole package.
+  The Go and Rust writers do not take them.
 - **Interfaces with holes.** An interface is declared as a template, `(r.type step (b.template 2 (b.interface (b.method run
   (b.function (b.hole 1) step (b.hole 0))))))`, and a class instances it, `(b.interface (b.instance step (list int text)))`.
   `nums.interface-declaration` fills the holes by `nums.apply-template` (the wrong number of arguments is `e.template-arity`),
@@ -2090,6 +2101,10 @@ value for its body. `r.choice`, `r.fail`, `r.commit` and `r.all` use Form's sear
 reason, and `r.outcome` is the try: it answers a list of `node` and its part's answer, or of `fault` and the reason, as
 Form's `outcome` does (a writer writes it with the try of its language, `attempt` in each runtime).
 `r.make` evaluates its fields as call arguments and constructs a value for each combination.
+`r.lambda` is a function written where it is used: its parameters are locals, and it keeps the values
+it reads from around it. `r.last` answers a value and says whether it is the function's last one, so that
+nothing after it is asked for. Both are lowered in `nums/blueprints.ck` and written by the language rows
+`write.lambda`, `write.lambda-one` and `write.yield-end`; `spec/linq.md` shows them at work.
 The grammar package and the class installer in `nums/classes.ck` use this same representation.
 The ordinary NUMS frame engine serves procedural functions.
 
@@ -3410,7 +3425,8 @@ lens, reads them back, and holds for each lens and package the count of function
 the one they were written from, and each other function with what came back: `unread`, `folded` (more than
 one node) or `differs`. A row planted in Python's rows that writes `shift-left-logical` as `shl(` is refused:
 `shift-left` then reads to two nodes; and a contract planted to say a text where the nodes say an int is
-refused in AnTT and in Rattle. What is still not read back, a loop among it, is in `proof-lenses`
+refused in AnTT and in Rattle. Six conditions over the members of a class are written in BML, C#, Python, Java and
+TypeScript with the signs their rows give (`write.operated`), and each reads back to its nodes. What is still not read back, a loop among it, is in `proof-lenses`
 (`floor/records.ck`), with checking the files with `antt check` and Rattle's bootstrap.
 
 ### Kept compiler identity
