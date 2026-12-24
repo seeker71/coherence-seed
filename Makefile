@@ -767,6 +767,12 @@ test-inventory: ck gap-balance
 	  printf '%s\t(b.missing)\t(b.missing)\n' "$$(printf '(list 0 1 0)\tjson.peek')" "$$(printf '(list 1 1 0)\tjson.digit?')" "$$(printf '(list 2 0)\t(b.missing)')" | cmp - "$$work/found"; \
 	  test "$$(printf '%s\n' '42 inspect inspect .what .form' | ./ck text nums/ask.ck)" = reflect.report; \
 	  printf '%s' 'malformed' > "$$work/broken"; \
+	  edition=$$(printf '"%s" open id\n' "$$work/origins" | ./ck text nums/ask.ck); \
+	  other=$$(printf '"ground/recursion.ck" open id\n' | ./ck text nums/ask.ck); \
+	  for pair in "origins $$edition" "origins $$other" "broken $$edition" "absent $$edition" "origins /$${edition#?}"; do \
+	    set -- $$pair; printf '"%s/%s" check-source("%s") {.verdict, .observed}\n' "$$work" "$$1" "$$2" | ./ck text nums/ask.ck; \
+	  done > "$$work/comparisons"; \
+	  printf 'match\t%s\nconflict\t%s\nunreadable\t(b.missing)\nunavailable\t(b.missing)\ninvalid\t(b.missing)\n' "$$edition" "$$edition" | cmp - "$$work/comparisons"; \
 	  for path in broken absent; do printf '"%s/%s" inspect-file\n' "$$work" "$$path" | ./ck text nums/ask.ck > "$$work/invalid" && test ! -s "$$work/invalid" || exit 1; done; \
 	  test "$$(printf '%s\n' 'no inspect .what .value' | ./ck text nums/ask.ck)" = no; \
 	  staged=$$(printf '%s\n' 'node("** :child | count")' 'node("* | sum")' 'node("* | tally(.0)")' 'node("* | group(.0)")' 'node("* | distinct")' | while read -r q; do printf '%s\n' "$$q" | ./ck text nums/ask.ck 2>&1; done | tr '\n' ';'); \
@@ -1954,6 +1960,9 @@ FENCE_PLANT = (seq (note "fence heals" no) (hold hands no) (step (read (file "re
 # Each shell starts a fresh member per number and compares every answer.
 # Let the first member publish the shared start with the fence before the
 # parallel members open it. Its answer and image counters go into the same rows.
+# The compiler compares two reads of live lane and substrate fields. Keep its
+# member on this substrate and run it after the parallel writers have exited.
+GROUND_LIVE_READS := ground/code-on-nodes.ck
 # The framebuffer shows two longer walks. Start each in its own batch after the shared start is warm.
 ground-isolated: ck $(KINDS)
 	@set -e; $(SAID) $(ends_started); paths=$$(./ck text ground/paths.ck ground/for-host.ck | grep -v -x -F $(foreach s,$(SLOW),-e $(s))); name=/ck.ground.$$$$; dead=/ck.ground.$$$$.k; stale=/ck.ground.$$$$.s; images=$(IMAGES); export CK_IMAGES="$$images"; $(call begun,"$$images"); $(FEW) > $(G).few; $(ENDLESS) > $(G).endless; \
@@ -1968,8 +1977,10 @@ ground-isolated: ck $(KINDS)
 	    n=0; until $(call shown,$$name) 2> /dev/null | grep -q " pid $$(cat $(G).victim) " || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; kill -9 $$(cat $(G).victim) && echo killed > $(G).killed; wait) 2> /dev/null & \
 	    check_one='set -e; in="$$CK_IMAGES/in.$$$$"; out="$$CK_IMAGES/out.$$$$"; for path do printf %s "$$path" >"$$in"; ./ck run ground/check-one.ck $(MEMBER) ground/for-host.ck $(G).few $(G).fence <"$$in" >"$$out" 2>&1 & p=$$!; status=0; wait $$p || status=$$?; echo "$$p $$path" >> $(G).who; if [ -n "$${BASH_VERSION:-}" ]; then got=$$(<"$$out"); else got=$$(cat "$$out"); fi; [ "$$status" = 0 ] && [ "$$got" = "node #33" ] || echo "  $$path (pid $$p) (exit $$status): $$got"; done'; \
 	    printf '%s\n' "$$paths" | { IFS= read -r first && $(SHELL) -c "$$check_one" checks "$$first" && \
-	      awk '/^ground\/(encoding-in-form|nums-lenses)\.ck$$/ { heavy[++h]=$$0; next } { rest[++n]=$$0 } END { j=1; for(i=1;i<=h;i++) { print heavy[i]; for(k=0;k<2 && j<=n;k++) print rest[j++] } while(j<=n) print rest[j++] }' | \
+	      awk '$$0 == "$(GROUND_LIVE_READS)" { next } /^ground\/(encoding-in-form|nums-lenses)\.ck$$/ { heavy[++h]=$$0; next } { rest[++n]=$$0 } END { j=1; for(i=1;i<=h;i++) { print heavy[i]; for(k=0;k<2 && j<=n;k++) print rest[j++] } while(j<=n) print rest[j++] }' | \
 	      tr '\n' '\0' | xargs -0 -n 3 -P 6 $(SHELL) -c "$$check_one" checks && \
+	      { if [ "$$first" != "$(GROUND_LIVE_READS)" ] && printf '%s\n' "$$paths" | grep -qxF "$(GROUND_LIVE_READS)"; then \
+	          $(SHELL) -c "$$check_one" checks "$(GROUND_LIVE_READS)"; fi; } && \
 	      { if printf '%s\n' "$$paths" | grep -qxF ground/region-describes-itself.ck; then \
 	          CK_LIVE=32 $(SHELL) -c "$$check_one" checks ground/region-describes-itself.ck; fi; }; } > $(G).differences; \
 	    wait; $(call shown,$$name) > $(G).lanes; $(call tallies,$$CK_WALKED pid missed trodden cpu group faulted) > $(G).stats; cat region/one-handle.ck; } | CK_FB=$$name.w ./ck text /dev/stdin $(MEMBER) > $(G).held || { made=$$?; printf 'ground: the lanes of the substrate, each with the member that held it last:\n%s\n%s\nground: the maker of the substrate ended with %s and answered: %s\n' "$$(lanes)" "$$(cat $(G).differences)" $$made "$$(cat $(G).held)"; exit 1; }; \
