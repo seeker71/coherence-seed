@@ -68,23 +68,31 @@ Routes do not read them yet.
 ## One class, several formats
 
 What an annotation says holds for every format. One that ends in `-in` begins with a format and speaks of that one
-alone, where it comes before the other. The formats are `"json"` and `"sql"`, the rows of `mark.formats`.
+alone, where it comes before the other. The formats are `"json"`, `"sql"` and `"xml"`,
+the rows of `mark.formats`.
 
 ```
 @Json
+@Xml
+@Name("bed")
+blueprint Bed { @Name("nr") @Attribute number: Int, @Name("label") label: String };
+
+@Json
+@Xml
+@Name("plant")
 @Stored("plants", "")
 blueprint Shrub {
-    @Key @Name("id") id: Int,
+    @Key @Name("id") @Attribute id: Int,
     @Name("plant_name") @NameIn("json", "plantName") name: String,
-    @Name("beds") @SkipIn("sql") @Default("[]") beds: List<Bed>,
-    @Name("size") @ThroughIn("json", size-said, size-read) size: Int,
-    @NameIn("json", "height") @NameIn("sql", "height_m") height: Amount?,
+    @Name("beds") @NameIn("xml", "bed") @SkipIn("sql") @Default("[]") beds: List<Bed>,
+    @Name("size") @ThroughIn("json", size-said, size-read) @ThroughIn("xml", size-said, size-read) size: Int,
+    @Name("height") @NameIn("sql", "height_m") height: Amount?,
     @Name("note") @SkipIn("json") note: String?
 };
 ```
 
-In JSON the name is `plantName`, the size `"small"`, and there is no `note`. In the table the column is `plant_name`,
-the size a number, and there are no `beds`.
+In JSON the name is `plantName`, the size `"small"`, and there is no `note`. In XML the id is an attribute and each
+bed an element `bed`. In the table the column is `plant_name`, the size a number, and there are no `beds`.
 
 Several annotations of one class may stand on one thing when a member of that class has `mark.key` and their keys
 differ: `mark.name-in` has its format as key. Two for one format are refused as `e.annotation-twice`, and a format
@@ -111,7 +119,7 @@ refused. A table is also refused when a member has no name or no column kind, wh
 out, and when a member goes through functions for SQL: a query would compare the value that is not converted.
 
 `ground/formats-package.ck` has the class above, and `ground/formats.ck` compares its table with one described by hand
-and asks lists and a SQLite file the same questions.
+and asks lists and a SQLite file the same questions. It also writes and reads the class as XML.
 
 ## What a load refuses
 
@@ -167,6 +175,31 @@ as `$.beds[1].nr`: `a whole number of 64 bits is wanted, a text stands here`. Th
   form, a default its member does not take, or functions that do not go from the member's kind and back.
 
 `ground/json-package.ck` has these classes, and `ground/json-classes.ck` reads and writes them.
+
+## XML
+
+`data/xml-class.ck` writes a value of a class with `mark.xml` as XML and reads it back. The written name of the class
+is that of its outermost element.
+
+```
+def shown(shrub: Shrub): String = to-xml<Shrub>(shrub);
+```
+
+```
+<plant id="7"><plant_name>Rose</plant_name><bed nr="2"><label>é</label></bed><size>small</size><height>12.5</height><note>mine</note></plant>
+```
+
+- A member is an element, one with `mark.attribute` an attribute, and a list an element for each of its values. One
+  that is missing is left out, so a list itself is never missing.
+- Members are written in their order and read in any. `mark.default`, `mark.through` and `mark.skip` do what they do
+  for JSON.
+- `from-xml<Shrub>(source)` answers a `Shrub` or a `data.refusal` with the place, such as `$.bed[1].nr`.
+- What is read is XML 1.0 in UTF-8 with elements, attributes, comments, sections of plain text, the five entities
+  every reader knows and numbered characters. A document type is refused before anything in it is read, so no entity
+  can grow and no file is asked for. Instructions, prefixes and text between elements are refused too.
+- At most 1048576 octets, 64 elements inside each other and 100 attributes on one are read.
+- A text with a character XML 1.0 cannot hold, such as U+FFFF, is refused when read. Writing one is a fault,
+  `(list e.xml-character PLACE)`.
 
 ## Reading them
 
