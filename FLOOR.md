@@ -101,6 +101,7 @@ the steps its compile charged to bindings, and its last answer is the cell `walk
 that began without code hands on its walked steps even if the run later gave it code. Before claiming a
 rebuild the chooser checks that the start can be saved. It uses only verified leaves while choosing,
 so attaching new code does not itself prevent saving the start.
+A look with nothing to do makes no node: its answer is held in the cell `walked.nothing-to-do` from the start on.
 What a look makes stays in the process: its nodes, their children, the area's peak and the code it gives. So a
 program that counts what its own steps make holds the ask while it counts, with the cell `walked.during-busy`
 set to yes and put back after; `ground/region-describes-itself.ck` and `ground/compiles-a-recipe.ck` do. Beside
