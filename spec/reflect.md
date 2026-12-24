@@ -132,3 +132,27 @@ An observed function name or receiver method key can be wrapped in `reflect.trac
 Its methods `reflect.names`, `reflect.calls`, `reflect.answers`, `reflect.steps` and
 `reflect.leaves` read the witness cells described in [kinds](kinds.md).
 A missing name table yields an empty list. Counts start at zero.
+
+## A value and its occurrences
+
+`reflect.inspect` returns a `reflect.report` in NUMS. The fields are nodes, so a second
+`inspect` can describe the report itself. Reading a report neither evaluates its
+subject nor creates a history of observations.
+
+* **What** includes the value, content identifier, blueprint, leaf flag and extent.
+  The root has no enclosing blueprint.
+* **Who** names the nearest syntactic declaration in a file, or the recorded entry
+  in a fallback. A name in quoted data describes syntax. It establishes neither
+  execution nor authorship.
+* **Where** gives the supplied file path, the content identifier of its root and
+  zero-based child positions. Compare the root identifier before reusing positions.
+  An execution fallback carries a code offset instead.
+* **When** gives the recorded step within the observed run. Steps from separate
+  runs do not establish an order between them.
+* **How** gives a declaration's body or the argument mask of a fallback.
+* **Why** gives the return kind and reason recorded for that fallback.
+
+`(b.missing)` marks an answer without evidence in this context. A zero offset,
+an empty path and a false value each retain their own meaning. Equal values share
+a content identifier. Each visit through `reflect.walk` keeps its own path and owner.
+A bare value carries no claim about the file or run that produced it.
