@@ -1922,7 +1922,9 @@ ground-isolated: ck $(KINDS)
 	    check_one='set -e; in="$$CK_IMAGES/in.$$$$"; out="$$CK_IMAGES/out.$$$$"; for path do printf %s "$$path" >"$$in"; ./ck run ground/check-one.ck $(MEMBER) ground/for-host.ck $(G).few $(G).fence <"$$in" >"$$out" 2>&1 & p=$$!; status=0; wait $$p || status=$$?; echo "$$p $$path" >> $(G).who; if [ -n "$${BASH_VERSION:-}" ]; then got=$$(<"$$out"); else got=$$(cat "$$out"); fi; [ "$$status" = 0 ] && [ "$$got" = "node #33" ] || echo "  $$path (pid $$p) (exit $$status): $$got"; done'; \
 	    printf '%s\n' "$$paths" | { IFS= read -r first && $(SHELL) -c "$$check_one" checks "$$first" && \
 	      awk '/^ground\/(encoding-in-form|nums-lenses)\.ck$$/ { heavy[++h]=$$0; next } { rest[++n]=$$0 } END { j=1; for(i=1;i<=h;i++) { print heavy[i]; for(k=0;k<2 && j<=n;k++) print rest[j++] } while(j<=n) print rest[j++] }' | \
-	      tr '\n' '\0' | xargs -0 -n 3 -P 6 $(SHELL) -c "$$check_one" checks; } > $(G).differences; \
+	      tr '\n' '\0' | xargs -0 -n 3 -P 6 $(SHELL) -c "$$check_one" checks && \
+	      { if printf '%s\n' "$$paths" | grep -qxF ground/region-describes-itself.ck; then \
+	          CK_LIVE=32 $(SHELL) -c "$$check_one" checks ground/region-describes-itself.ck; fi; }; } > $(G).differences; \
 	    wait; $(call shown,$$name) > $(G).lanes; $(call tallies,$$CK_WALKED pid missed trodden cpu group) > $(G).stats; cat region/one-handle.ck; } | CK_FB=$$name.w ./ck text /dev/stdin $(MEMBER) > $(G).held || { made=$$?; printf 'ground: the lanes of the substrate, each with the member that held it last:\n%s\n%s\nground: the maker of the substrate ended with %s and answered: %s\n' "$$(lanes)" "$$(cat $(G).differences)" $$made "$$(cat $(G).held)"; exit 1; }; \
 	  differences=$$(cat $(G).differences); held=$$(cat $(G).held); victim=$$(cat $(G).victim); \
 	  group=$(PROCESS_GROUP); \
