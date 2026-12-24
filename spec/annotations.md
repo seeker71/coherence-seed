@@ -62,6 +62,7 @@ declared functions while a package loads:
 | `mark.unknown` | a class | names no member has: `"refuse"`, as without it, or `"skip"` |
 | `mark.through-in` | a member | the two functions in one format |
 | `mark.skip-in` | a member | left out of one format |
+| `mark.kept-as` | a member | how its column keeps it: `"seconds"`, `"milliseconds"`, `"microseconds"`, `"days"`, `"json"`, `"json text"` |
 
 Routes do not read them yet.
 
@@ -115,11 +116,60 @@ for the queries of [`queries.md`](queries.md). Its columns are the members with 
 column follows from the kind of its member, and the members with `mark.key` are its key.
 
 A member left out of SQL has no column. Every row has its default there, or missing, and a query that asks for it is
-refused. A table is also refused when a member has no name or no column kind, when two have one name, when a key is left
-out, and when a member goes through functions for SQL: a query would compare the value that is not converted.
+refused. A table is also refused when a member has no name or no column kind, when two have one name, and when a key is
+left out.
 
 `ground/formats-package.ck` has the class above, and `ground/formats.ck` compares its table with one described by hand
 and asks lists and a SQLite file the same questions. It also writes and reads the class as XML.
+
+## A column that keeps something else
+
+A database often keeps a time as a number, or a whole object as JSON in a text. The member has the kind the program
+wants, and the annotation says how the column keeps it:
+
+```
+@Stored("visits", "")
+blueprint Visit {
+    @Key @Name("id") id: Int,
+    @Name("seen") @KeptAs("seconds") seen: Moment,
+    @Name("heard") @KeptAs("milliseconds") heard: Moment?,
+    @Name("day") @KeptAs("days") day: LocalDate?,
+    @Name("size") @ThroughIn("sql", size-said, size-read) size: Int,
+    @Name("beds") @KeptAs("json text") beds: List<Bed>
+};
+```
+
+| | Member | Column |
+| --- | --- | --- |
+| `"seconds"`, `"milliseconds"`, `"microseconds"` | `Moment`, or `LocalDateTime` | a whole number, counted from 1970 |
+| `"days"` | `LocalDate` | a whole number, counted from 1970 |
+| `"json text"` | a class with `mark.json`, or a list of one | a text |
+| `"json"` | the same | `json` or `jsonb` |
+| `mark.through`, `mark.through-in` for `"sql"` | what the first function takes | what the first function answers |
+
+Queries are written with the kinds of the members, and rows have them:
+
+```
+visits.where(equals(Visit.day, LocalDate { said: "2026-12-24" }))
+visits.where(above(Visit.seen, hours-ago(24)))
+```
+
+- The column stands alone on its side of a comparison, so an index on it is of use: the second one is
+  `WHERE t0."seen" > floor(..)`, with the count worked out on the other side.
+- A time that falls between two steps is compared as the times are: a column of seconds is above `08:00:00.5` from
+  `08:00:01` on, and equal to it nowhere.
+- Everything a query does with a time, it does with one kept as a number: groups, joins, orders, operations.
+- A database does not run the functions of a class. A member that goes through them is asked for equal, unequal or missing.
+  Its first function answers one written value for one member, or equal values are not found. An order by it is the order of what is stored.
+- One value has many ways to be written as JSON, so a member kept so is only asked for missing.
+- What is asked beyond that is refused when the question is made, `(list "table" "conversion" ..)`. A row whose column
+  holds something its member does not take is refused when it is read, with the member and the reason.
+
+A table described by hand has the same: `column("seen", Visit.seen, kept-as<Moment>("seconds"))`, and
+`kept-through<Int>(size-said, size-read)`. A conversion is a class with `plan.conversion`, and a package may bring its own.
+
+`ground/formats.ck` asks a table of such columns, in lists and in a SQLite file, what it asks a table that holds each member
+as it is, and the answers are the same. PostgreSQL 14 was asked the same questions by hand, back to 44 BC.
 
 ## What a load refuses
 

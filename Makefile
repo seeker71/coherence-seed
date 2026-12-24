@@ -432,11 +432,11 @@ identity-audit: ck
 	  observe runtime.csv $(MAKE) -s bench-revision-runtime; \
 	  observe fixtures awk -F, 'FNR==1 {next} NR==FNR {b[$$1]=$$2; next} \
 	    {if (!($$1 in b) || b[$$1]!=$$2 || NF!=11 || ($$2>0)!=($$10>0)) exit 1; delete b[$$1]; total+=$$10; n++} \
-	    $$1=="data/json-class.ck" || $$1=="data/json-marks.ck" || $$1=="data/marks.ck" || $$1=="ground/json-package.ck" || $$1=="ground/marked-package.ck" || $$1=="data/table-class.ck" || $$1=="ground/formats-package.ck" || $$1=="data/xml-class.ck" {if ($$10!=2) exit 1; annotations++; next} \
+	    $$1=="data/json-class.ck" || $$1=="data/json-marks.ck" || $$1=="data/marks.ck" || $$1=="ground/json-package.ck" || $$1=="ground/marked-package.ck" || $$1=="data/table-class.ck" || $$1=="data/columns.ck" || $$1=="ground/formats-package.ck" || $$1=="data/xml-class.ck" {if ($$10!=2) exit 1; annotations++; next} \
 	    $$1=="crypto/certificate.ck" || $$1=="crypto/cipher.ck" || $$1=="crypto/curve.ck" {if ($$10!=2) exit 1; added++; next} \
 	    $$1=="network/tls.ck" {tlsCases=$$10; next} \
 	    $$1=="nums/git.ck" {gitCases=$$10; next} $$1=="nums/doclens.ck" {docCases=$$10; next} $$1=="nums/edit.ck" {editCases=$$10; next} $$1=="nums/view-edit.ck" {viewCases=$$10; next} $$1=="nums/query-step.ck" {if ($$2!=0 || $$10!=0) exit 1; interfaces++; next} {prior++; cases+=$$10} \
-	    END {print n, total; if (annotations!=8 || added!=3 || tlsCases!=3 || interfaces!=1 || prior<174 || cases<341 || length(b) || gitCases!=5 || docCases!=4 || editCases!=2 || viewCases!=2) exit 1}' "$$d/incremental.csv" "$$d/runtime.csv"; \
+	    END {print n, total; if (annotations!=9 || added!=3 || tlsCases!=3 || interfaces!=1 || prior<174 || cases<341 || length(b) || gitCases!=5 || docCases!=4 || editCases!=2 || viewCases!=2) exit 1}' "$$d/incremental.csv" "$$d/runtime.csv"; \
 	  observe packages awk -F, 'NR==FNR {expected[$$1]=1; next} FNR==1 {next} \
 	    {if (!($$1 in expected) || NF!=8 || $$8!=($$2>0)) exit 1; delete expected[$$1]; n++; bodies+=$$2; edits+=$$8} \
 	    END {print n, bodies, edits; if (!n || length(expected)) exit 1}' "$$d/registry" "$$d/incremental.csv"; \
