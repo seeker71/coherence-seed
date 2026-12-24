@@ -34,7 +34,8 @@ A part that may answer nothing is not a kind. That is the effect kind the writer
 The order is `b.void` below every kind, `(list K)` below `list`, every kind below `b.any`. The join of two kinds
 is the one both fit: the same kind, `list` for two lists of different parts, `node` for two kinds of the catalogue, the union of the two (flattened, in the order met, a member that fits another left out, though a declared object beside `node` stays named, since a language writes the two apart) for two other kinds a test can tell apart (`kinds.entry-checkable?`: not `b.any`, `b.anything`, `b.void` or an interface), `b.any` otherwise; a union fits a kind when each of its members does. A list is not a
 node and a number is not a node. A declared `node` is this `node`, and it is tested where a function is entered and
-where it answers; a value of a `b.anything` slot keeps that kind in the solver, so a local bound to it is *declared* too; no language is given it as a row.
+where it answers; a value of a `b.anything` slot keeps that kind in the solver, so a local bound to it is *declared* too; no language is given it as a row. An interface and a kind that
+fits it join to the interface. A union with a name fits what each of its kinds fits.
 
 ## What proves a kind
 
