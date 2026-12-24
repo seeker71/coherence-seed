@@ -418,6 +418,25 @@ position. Each change carries `.kind`, `.action`, the enclosing `.owner` and
 and the actual `.before` and `.after` nodes. Missing sides use `git.absent`.
 `git.unreadable` marks an undecodable side. Reading a revision never runs it.
 
+Use `git.inspect` on a revision from `git.show` to ask about each changed
+node relative to the first parent. A deletion reports the removed value.
+An unreadable side yields no claim about edits. The time is the committer's
+Unix timestamp. All parent IDs remain available, including on merge commits.
+The author and message come from the commit. Neither proves who wrote a
+particular expression or why it was necessary.
+
+```
+(seq
+  (step (read (file "nums/git-libs.ck")))
+  (let
+    repo (git.open "." (list) (quote (list "nums/query.ck")))
+    revision (git.show repo "HEAD")
+    (all
+      (let
+        report (git.inspect revision)
+        (q.go (quote (q.part "when")) report)))))
+```
+
 The last argument of `git.open` selects repository-relative paths for status
 and working files. An empty list checks tracked paths. Include untracked
 paths explicitly. There is no directory scan, ignore matching or working
@@ -977,7 +996,15 @@ For a retained run, replace the region and handle with the ones being examined.
 For a checkpoint, use the object path and the expected lowercase digest from the
 approval. A mismatch returns no rows. Querying a snapshot does not install it.
 
+Use `check-source` to compare the stored root with an expected lowercase
+content ID. Its `requested` and `observed` fields preserve both sides of a
+`match` or `conflict`. An `invalid` digest stops before reading the path.
+`unavailable` means no file data was accessible and `unreadable` means the
+bytes supplied no stored node. Neither identifies the cause. Each query
+reads independently, so keep the digest guard on the history request.
+
 ```sh
 make ask Q='region("/ck.name") 10000 inspect-node {.where, .who, .what .form}'
+make ask Q='"path/to/object" check-source("expected-digest") {.verdict, .requested, .observed}'
 make ask Q='"path/to/object" inspect-history("expected-digest") [.where .position # = 1] {.when, .what .content}'
 ```
