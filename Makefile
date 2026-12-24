@@ -282,7 +282,7 @@ SETTLED = translation/json.ck nums/slots.ck nums/antt.ck nums/core-terms.ck nums
   learning/rank-network.ck mesh/broker.ck mesh/evidence-port.ck mesh/port.ck mesh/witness.ck model/computed.ck \
   model/step.ck nums/block.ck nums/bml-reader.ck nums/catalogue.ck nums/coordinate.ck nums/f32.ck nums/float.ck \
   nums/genetics.ck nums/kind-infer.ck nums/kind-observe.ck nums/lenses.ck nums/link.ck nums/magnitude.ck \
-  nums/numbers.ck nums/objects.ck nums/port.ck nums/quantized.ck nums/revisions.ck nums/run.ck nums/checkpoint.ck nums/render.ck nums/rows-read.ck nums/scalar-x86.ck objects/objects.ck \
+  nums/numbers.ck nums/objects.ck nums/port.ck nums/quantized.ck nums/revisions.ck nums/run.ck nums/history.ck nums/checkpoint.ck nums/render.ck nums/rows-read.ck nums/scalar-x86.ck objects/objects.ck \
   participant/enrollment.ck participant/local.ck participant/signing-key.ck provider/broker.ck \
   recovery/local.ck resident/port.ck share/account.ck share/choice.ck share/remake.ck share/wait-events.ck \
   tone/lines.ck tone/prose.ck tone/relational.ck translation/assist-form.ck translation/base64.ck \
@@ -316,9 +316,9 @@ identity-restart: ck
 	@set -eu; work=$(scratch_dir); writer=; reader=; \
 	  trap 'for pid in $$writer $$reader; do kill "$$pid" 2>/dev/null || :; done; rm -rf "$$work"' EXIT; \
 	  export CK_NO_BOOT=1 CK_IMAGES=; owner="$$work/owner"; mkdir -m 700 "$$owner"; checkpoint="$$owner/HEAD"; \
-	  program() { printf '(seq (step (read (file "nums/checkpoint.ck"))) (let directory "%s" %s))' "$$owner" "$$1" | ./ck text lens/to-nodes.ck lens/all.ck; }; \
+	  program() { printf '(seq (step (read (file "nums/%s.ck"))) (let directory "%s" %s))' "$${2:-checkpoint}" "$$owner" "$$1" | ./ck text lens/to-nodes.ck lens/all.ck; }; \
 	  program '(fault e.image)' > "$$work/fault"; if ./ck run "$$work/fault" > "$$work/expected"; then exit 1; fi; \
-	  program '(nums.initialize-search directory)' > "$$work/init"; \
+	  program '(nums.initialize-search directory)' history > "$$work/init"; \
 	  program '(seq (nums.resume-search (read (file "/dev/stdin"))) (jit.word-bits))' > "$$work/read"; \
 	  program '(seq (hold (quote (nums.search-op r.literal)) {tree layout | (fault "lowered before approval")}) (nums.resume-search (read (file "/dev/stdin"))))' > "$$work/watch"; \
 	  program '(nums.history-path directory (nums.history-head directory))' > "$$work/path"; \
@@ -332,7 +332,17 @@ identity-restart: ck
 	    request "$$expr" "" > "$$work/slot.$$side"; \
 	    request "$$expr" yes > "$$work/$$side"; request "$$expr no" yes > "$$work/undo.$$side"; done; \
 	  request '(r.function (b.function int) (list) (r.block (r.return 32)))' no > "$$work/wrong"; \
-	  ./ck run "$$work/init" > "$$work/genesis"; \
+	  program '(let fd (form.open-directory directory) locked (host "flock" fd 6) (seq (host "close" fd) (if (locked = 0) (fault e.image) yes)))' history > "$$work/busy"; \
+	  sh -c 'mkfifo "$$1.$$$$.part"; exec ./ck run "$$2"' init "$$checkpoint.init" "$$work/init" > "$$work/init-output" 2>&1 & writer=$$!; \
+	  part="$$checkpoint.init.$$writer.part"; spins=0; \
+	  until [ -p "$$part" ] && ./ck run "$$work/busy" > "$$work/lock"; do kill -0 "$$writer"; spins=$$((spins+1)); test "$$spins" -lt 1000; sleep .02; done; \
+	  kill -KILL "$$writer"; wait "$$writer" 2>/dev/null && exit 1; writer=; rm "$$part"; test ! -e "$$checkpoint"; \
+	  : > "$$checkpoint"; reject "$$work/init"; test -f "$$checkpoint" && test ! -s "$$checkpoint" || exit 1; rm "$$checkpoint"; \
+	  mkdir -p "$$work/empty/ice" "$$work/empty/form" "$$work/empty/nums"; cp ck "$$work/empty/"; \
+	  cp ice/seed.ck "$$work/empty/ice/"; cp form/nodes.ck form/directory.ck form/print.ck "$$work/empty/form/"; cp nums/history.ck "$$work/empty/nums/"; \
+	  printf 'partial' > "$$checkpoint.init"; (cd "$$work/empty" && ./ck run ../init) > "$$work/genesis"; \
+	  ln "$$checkpoint" "$$checkpoint.init"; cp "$$checkpoint" "$$work/initial"; reject "$$work/init"; cmp "$$checkpoint" "$$work/initial"; \
+	  test ! -e "$$checkpoint.init"; \
 	  printf '(list "%s" no)' "$$owner" | ./ck text lens/to-nodes.ck lens/all.ck > "$$receipt"; reject "$$work/read" < "$$receipt"; \
 	  publish base > "$$work/key"; cp "$$checkpoint" "$$work/good"; original=$$(./ck text "$$work/path"); \
 	  reject "$$work/init"; stale wrong; \
@@ -376,7 +386,7 @@ identity-restart: ck
 	  rolled=$$(./ck text "$$work/path"); test "$$rolled" != "$$original"; test "$$rolled" != "$$current"; \
 	  observed '#32'; cold; \
 	  if [ "$$(uname -s)" = Darwin ]; then case "$$(uname -m)" in arm64) cpu=x86_64;; *) cpu=arm64;; esac; $(darwin_test_runner); restored; cold; fi; \
-	  echo "checkpoint: a restored older directory failed before lowering, interrupted publication kept the old compiler, one competing edit won, stale and damaged histories refused, rollback skipped the superseded body and native addition returned 42 without nums/compile.ck"
+	  echo "checkpoint: interrupted initialization retried, a restored older directory failed before lowering, interrupted publication kept the old compiler, one competing edit won, stale and damaged histories refused, rollback skipped the superseded body and native addition returned 42 without nums/compile.ck"
 
 # Record independent checks for a single revision. A failed command keeps its log.
 .PHONY: identity-audit
@@ -1926,7 +1936,9 @@ ground-isolated: ck $(KINDS)
 	    check_one='set -e; in="$$CK_IMAGES/in.$$$$"; out="$$CK_IMAGES/out.$$$$"; for path do printf %s "$$path" >"$$in"; ./ck run ground/check-one.ck $(MEMBER) ground/for-host.ck $(G).few $(G).fence <"$$in" >"$$out" 2>&1 & p=$$!; status=0; wait $$p || status=$$?; echo "$$p $$path" >> $(G).who; if [ -n "$${BASH_VERSION:-}" ]; then got=$$(<"$$out"); else got=$$(cat "$$out"); fi; [ "$$status" = 0 ] && [ "$$got" = "node #33" ] || echo "  $$path (pid $$p) (exit $$status): $$got"; done'; \
 	    printf '%s\n' "$$paths" | { IFS= read -r first && $(SHELL) -c "$$check_one" checks "$$first" && \
 	      awk '/^ground\/(encoding-in-form|nums-lenses)\.ck$$/ { heavy[++h]=$$0; next } { rest[++n]=$$0 } END { j=1; for(i=1;i<=h;i++) { print heavy[i]; for(k=0;k<2 && j<=n;k++) print rest[j++] } while(j<=n) print rest[j++] }' | \
-	      tr '\n' '\0' | xargs -0 -n 3 -P 6 $(SHELL) -c "$$check_one" checks; } > $(G).differences; \
+	      tr '\n' '\0' | xargs -0 -n 3 -P 6 $(SHELL) -c "$$check_one" checks && \
+	      { if printf '%s\n' "$$paths" | grep -qxF ground/region-describes-itself.ck; then \
+	          CK_LIVE=32 $(SHELL) -c "$$check_one" checks ground/region-describes-itself.ck; fi; }; } > $(G).differences; \
 	    wait; $(call shown,$$name) > $(G).lanes; $(call tallies,$$CK_WALKED pid missed trodden cpu group faulted) > $(G).stats; cat region/one-handle.ck; } | CK_FB=$$name.w ./ck text /dev/stdin $(MEMBER) > $(G).held || { made=$$?; printf 'ground: the lanes of the substrate, each with the member that held it last:\n%s\n%s\nground: the maker of the substrate ended with %s and answered: %s\n' "$$(lanes)" "$$(cat $(G).differences)" $$made "$$(cat $(G).held)"; exit 1; }; \
 	  differences=$$(cat $(G).differences); held=$$(cat $(G).held); victim=$$(cat $(G).victim); \
 	  group=$(PROCESS_GROUP); \
