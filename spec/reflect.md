@@ -132,3 +132,51 @@ An observed function name or receiver method key can be wrapped in `reflect.trac
 Its methods `reflect.names`, `reflect.calls`, `reflect.answers`, `reflect.steps` and
 `reflect.leaves` read the witness cells described in [kinds](kinds.md).
 A missing name table yields an empty list. Counts start at zero.
+
+## A value and its occurrences
+
+`reflect.inspect` returns a `reflect.report` in NUMS. The fields are nodes, so a second
+`inspect` can describe the report itself. Reading a report neither evaluates its
+subject nor creates a history of observations.
+
+* **What** includes the value, content identifier, blueprint, leaf flag and extent.
+  The root has no enclosing blueprint.
+* **Who** names the nearest syntactic declaration in a file, or the recorded entry
+  in a fallback. A name in quoted data describes syntax. It establishes neither
+  execution nor authorship.
+* **Where** gives the supplied file path, the content identifier of its root and
+  zero-based child positions. Compare the root identifier before reusing positions.
+  An execution fallback carries a code offset instead.
+* **When** gives the recorded step within the observed run. Steps from separate
+  runs do not establish an order between them.
+* **How** gives a declaration's body or the argument mask of a fallback.
+* **Why** gives the return kind and reason recorded for that fallback.
+
+`(b.missing)` marks an answer without evidence in this context. A zero offset,
+an empty path and a false value each retain their own meaning. Equal values share
+a content identifier. Each visit through `reflect.walk` keeps its own path and owner.
+A bare value carries no claim about the file or run that produced it.
+
+## Evidence from a run or a compiler
+
+In a selected region, `inspect-node` resolves a positive handle through the node
+table. Its location includes the region and collection. A change of collection
+during the read leaves no report. The writer is the program stamped on the row.
+A zero stamp supplies no program. A handle can be reused, so retain the content
+identifier with the observation. The collection is an observation context and
+does not date the last write.
+
+A `nums.artifact` describes a compilation. Reflection checks the outer shape,
+digest widths and input list. The entry names the declaration. The content
+identifier locates its source version when there is no file path. The semantic
+and execution identifiers describe the build, and the inputs carry its reasons,
+including any proof dependencies. These are claims from the artifact. Only the
+[compiler and verifier](nums.md) establish their correspondence to a program.
+
+`inspect-history` reads a list of packages under an expected content identifier.
+Each occurrence gets the ordinal of its package, the digest of the preceding
+prefix and the digest through that package. This is the parent relation used by
+`nums.install-history`. Two children of a prefix can disagree without either
+preceding the other. Returning to an earlier package restores its content while
+extending the history. Matching a history digest establishes neither approval
+nor the identity of the publisher. Restart still checks the approval and head.
