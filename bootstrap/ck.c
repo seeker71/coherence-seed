@@ -704,9 +704,8 @@ static char kept_at[PATH_MAX]; static int64_t kept_most[3];   /* the budgets reg
 static int trim_path(char *path, const char *dir) {
   return *dir && snprintf(path, PATH_MAX, "%s/.ck-trim-due", dir) < PATH_MAX; }
 static void written_cache(const char *dir) { char p[PATH_MAX]; if (trim_path(p, dir)) mkdir(p, 0700); }
-static int tally_path(char *path) { return *kept_at && snprintf(path, PATH_MAX, "%s/.ck-written", kept_at) < PATH_MAX; }
 static int tallied(int again) {   /* each kept digest adds an octet: the first, and one in 4096 after it, ask for a trim, so no other write pays for a look at the folder */
-  char p[PATH_MAX]; int fd = tally_path(p) ? open(p, O_WRONLY | O_APPEND | O_CREAT | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK | (again ? O_TRUNC : 0), 0600) : -1;
+  char p[PATH_MAX]; int fd = *kept_at && snprintf(p, sizeof p, "%s/.ck-written", kept_at) < PATH_MAX ? open(p, O_WRONLY | O_APPEND | O_CREAT | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK | (again ? O_TRUNC : 0), 0600) : -1;
   int64_t at = fd >= 0 && write(fd, "", 1) == 1 ? (int64_t)lseek(fd, 0, SEEK_CUR) : 1; if (fd >= 0) close(fd); else remove(p); return at % 4096 == 1; }
 static int kept_name(char *to, const uint64_t s[5]) {
   return *kept_at && snprintf(to, PATH_MAX, "%s/%016llx%016llx%016llx%016llx%016llx", kept_at,
@@ -1484,8 +1483,7 @@ typedef struct { uint32_t bind, out, rtrail, trail, rooms; } Stood;
 typedef struct { H bp; H by; H impl; H leaf; H v; uint32_t cp, given, argn, b, up, cut, since, own, words, pend, kept; uint64_t sees; H a[LEAF_ARGS]; int64_t told, pc; Stood began; uint32_t gathered; uint32_t preserve, gap, jcow, jpark_cap; uint32_t *jpark; } Suspended;
 static Suspended *who;   /* Each nested call has its own suspended recipe, values and continuation. */
 static int trying, tried_more; static H tried;   /* a call handed to a recipe: its code is tried first, and what it answered kept as an outcome; */
-static int hand_frame(uint32_t j) { return fr[j].t == F_ASIDE && (fr[j].aux == ASIDE_HAND || fr[j].aux == ASIDE_COMPARE); }
-static int quiet(void) { return W->hand && nfr > W->hand && hand_frame(W->hand); }
+static int quiet(void) { return W->hand && nfr > W->hand && fr[W->hand].t == F_ASIDE && (fr[W->hand].aux == ASIDE_HAND || fr[W->hand].aux == ASIDE_COMPARE); }
 static uint64_t suspended, resuming;      /* the record code just made, its place plus one; the place of the one being entered again */
 static int journal_keep(int64_t mark, int64_t token) { return mark == 1 && token == 19089; }   /* suspend-kept asks this; a chain that does not keep its journal leaves both zero */
 static Suspended *suspended_top(void) {
@@ -1692,15 +1690,16 @@ static int apply(uint32_t b, uint64_t lim, const H *a, uint32_t c, uint32_t from
     uint32_t since = since_for(impl, from);
     Suspended as = {0};
     if (c <= sizeof as.a / sizeof *as.a) { as = (Suspended){ .impl = impl, .b = b, .argn = c, .sees = sees | cool, .up = act[from].up, .cut = act[from].cut, .since = since }; if (c) memcpy(as.a, a, sizeof(H) * c); }
-    H h = hand_e ? in_cell(hand_e) : 0; int64_t most;   /* hands: a recipe and how many answers by code per binding (node 0 is a record of none) */
-    trying = nd[h].comp && nd[h].n == 2 && is_recipe(KID(h, 0)) && geti(KID(h, 1), &most) && B(b)->ran < most && !cell_of(OBSERVES, B(b)->entry); tried = 0;
+    H h = hand_e ? in_cell(hand_e) : 0, own = nd[h].comp && nd[h].n == 2 ? KID(h, 0) : 0, compare = nd[own].comp && nd[own].bp == E(BINDING) && nd[own].n == 3 ? KID(own, 1) : 0; int64_t most;   /* hands: a binding as (bound e) gives it and how many answers by code per binding (node 0 is a record of none) */
+    trying = is_recipe(compare) && geti(KID(h, 1), &most) && B(b)->ran < most && !cell_of(OBSERVES, B(b)->entry); tried = 0;
     for (uint32_t j = 0; trying && j < c; j++) trying = a[j] != 0;   /* A comparison closure cannot capture nothing. Keep the native answer in that case. */
     uint64_t in = fb->me.coded; Status result = execute_code(B(b)->fast, a, c, 0, from, since != UINT32_MAX, &as, 0); B(b)->coded += fb->me.coded - in;   /* that declined, only if its own never has; the clock's time in its code, at the outermost call */
     if (result == S_OK || result == S_NO_PATH || result == S_FAULT) { B(b)->ran += !quiet(); if (result != S_FAULT) W->mode = result == S_OK ? M_RET : M_FAILED; return 1; }
     Status why; H *p = in_hand((uint64_t)c + 4); p[0] = impl; if (c) memcpy(p + 1, a, sizeof(H) * c);   /* the call is handed to the recipe hands holds, given the entry, */
     H t = tried ? mk(1, E(CLOSED), p, c + 1, &why) : 0;   /* what code answered and the recipe closed over the values: the recipe is entered below as the binding's own */
     if (t) { B(b)->ran++; W->hand = W->k = push(F_ASIDE, t, b, from, W->cut, W->reason, W->k, ASIDE_COMPARE);
-      p[0] = B(b)->entry; p[1] = tried; p[2] = t; p[3] = tried_more ? B(b)->fast : E(NO); a = p; c = 4; impl = KID(h, 0); }
+      p[0] = B(b)->entry; p[1] = tried; p[2] = t; p[3] = tried_more ? B(b)->fast : E(NO); a = p; c = 4; impl = compare;
+      uint32_t by = bound(KID(own, 0), 0, ~0ull); while (by && B(by)->impl != impl) by = bound(KID(own, 0), 0, under(by, ~0ull)); if (by) sees = sees_of(by, ~0ull, from); }   /* it compares in its own view: what the program names after it shapes no comparison */
     else { B(b)->fell += !quiet(); if (result == S_DECLINED || (result == S_NO_NATIVE && local_code(B(b)->fast))) cool = COOL; }   /* declined: the walker runs it */
   }
   if (nd[impl].comp) {
@@ -2418,6 +2417,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
         H to = callee(a[0], a + 1, c - 1, &full, &n);    /* a call its own code declined runs wholly on what lies beneath that code */
         if (!to) { fault(S_NOT_A_RECIPE); break; }
         if (!nd[to].trusted) stray(f.env);              /* a recipe no writer's file holds */
+        uint32_t of = quiet() ? fr[W->hand].i : 0, by = fr[W->hand].env; if (of && fr[W->hand].aux == ASIDE_COMPARE && a[0] == B(of)->impl && act[f.env].recipe == act[fr[W->hand].mact].recipe) f.aux = on = sees_of(of, act[by].lim, by) | (act[by].lim & COOL);   /* the walk a comparison asks for sees what the binding it compares sees: the call its own recipe makes, and none beneath that */
         for (lim = f.aux; (b = bound(to, 0, lim)) && !apply(b, lim, full, n, f.env, 0); b = 0) { d = b; lim = under(b, lim); on = (lim & ~OWN) | (on & OWN); }
         if (b) break;
         if (d && d == act[f.env].charged && a[0] == act[f.env].recipe && B(d)->impl == a[0]) B(d)->uses += !quiet();

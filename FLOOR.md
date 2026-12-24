@@ -87,7 +87,9 @@ A run also asks the chooser while it runs. Once the start is over, every 4,096 s
 what the cell `walked.during` holds (`form/walked.ck`). Printing the answer and trimming the cache
 run outside that callback's scope. The active callback frame prevents a nested
 invocation until it returns or unwinds. The callback runs inside an outcome and under whatever choices are
-open. Form decides when to compile. Its first look records each binding's steps in one list. It asks first
+open. Form decides when to compile. The look is a binding (`walked.look`) and sees what its file bound; the choice runs in the
+program's view, where the compiler it loads finds its own names, and is left out where the program has bound a word of the
+operations again. Its first look records each binding's steps in one list. It asks first
 once the program has walked what `walked.during-at` is worth (by default what compiling the compiler is
 taken to cost), then each time it has walked as much again, and not while the program's own compile is
 open. Compiling leaves pages charged to the region. The chooser requires its charged areas to
@@ -236,7 +238,9 @@ answers by the code and leaves a row (`fence.skipped`: entry, call, why, the ans
 named `fence.skipped`. A call is stopped for its length only where neither the code nor the walk
 wrote a cell or a room or took one, and, where the code kept a choice, no operation of the recipe can: otherwise the walk goes on to its end and is the call's one run. A call whose code was refused for acting on the host is walked outside that choice, and a
 call whose code kept no choice leaves none open. The seed's start (`form/walk.ck`) holds the fence over
-the first call through each binding's code and notes `"fence heals"`, so every run heals; a program holds `hands` to fence more.
+the first call through each binding's code and notes `"fence heals"`, so every run heals; a program holds `hands` to fence more. `hands` holds the comparison as a binding, `(bound fence.compare)`,
+so it sees what its file bound: a program that names something `eq` or `lt` shapes no comparison. The walk it asks for sees what the
+program sees. `ground/code-or-walker.ck` binds sixteen words of the operations again, each beside code given to the wrong recipe.
 `FENCE_PLANT` holds it: a planted code answers wrong unfenced, faults fenced, and with the heal answers right,
 takes the code of a compiled caller with it and leaves its row, and a walk past its share is skipped with its row.
 `FENCE_PLANT` and the generator plant of `ground/code-or-walker.ck` show it: their first answers agree.
