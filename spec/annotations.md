@@ -46,7 +46,8 @@ answers missing, or a sentence that says what is wrong. It may use the other fun
     (b.method annotation.refused ..)))
 ```
 
-`data/marks.ck` has these:
+`data/marks.ck` has the first three of these, in every language; `data/json-marks.ck` has the others, which look at
+declared functions while a package loads:
 
 | | On | What it says |
 | --- | --- | --- |
