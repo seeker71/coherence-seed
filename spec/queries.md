@@ -149,4 +149,5 @@ gave rows that fit the made classes or a refusal.
 - The letters of `contains` follow Unicode here and server's locale in PostgreSQL. They were compared for Latin letters.
 - A PostgreSQL column of type `real` is compared by the number it holds, as PostgreSQL does: one that shows `0.1` is not
   equal to the fraction `0.1`. In lists the shown one is what there is, and it is equal.
-- SQLite has no kind for a time. One stored as a number of seconds or days is refused.
+- SQLite has no kind for a time. One stored as a whole number is read by a column that says so, `kept-as<Moment>("seconds")`
+  ([`annotations.md`](annotations.md)); a fraction of seconds is refused.
