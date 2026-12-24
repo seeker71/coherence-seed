@@ -71,9 +71,29 @@ member, and `(reflect.annotation thing class)` the one of that class, or missing
 
 ## The views
 
-BML writes them, and `bml.annotated-blueprint` and `bml.function-decl` read them back into the same nodes; a
-name no annotation has is refused by the resolver. Their arguments are texts, whole numbers and yes or no. The
-other views fault with `e.annotation` and never leave one out.
+Every language writes them, each in its own way:
+
+| | A member | A class or a function | What keeps it |
+| --- | --- | --- | --- |
+| BML | `@Name("nr") id: Int` | `@Name("soil")` | the nodes |
+| C# | `[property: Name("nr")] long Id` | `[Name("soil")]` | an attribute, `NameAttribute` |
+| Java | `@NameMark(said = "nr") long id` | `@NameMark(said = "soil")` | an annotation kept at run time |
+| Python | `id: Annotated[int, Name("nr")]` | `@annotated(Name("soil"))` | the hints of the class; `annotations_of` |
+| TypeScript | `annotated(Soil, "id", new Name("nr"))` | `annotated(Soil, "", new Name("soil"))` | `annotationsOf` |
+| Go | `form.Annotated(Soil{}, "Id", Name{"nr"})` | `form.Annotated(Soil{}, "", Name{"soil"})` | `form.AnnotationsOf` |
+| Rust | a row `("id", ..)` of `soil_annotations()` | a row `("", ..)` | the function itself |
+
+An annotation class that has `annotation.refused` is written in C# and Java with the attribute that carries it.
+Which way a language takes is in its rows (`nums/lang-*.ck`, `write.annotation..` and `write.annotated-..`). A
+language without such rows, or one that names the parts and does not know the class, faults with
+`e.annotation`: none is left out unsaid.
+
+BML is also read back: `bml.annotated-blueprint` and `bml.function-decl` give the same nodes, and a name no
+annotation has is refused by the resolver. Arguments are texts, whole numbers and yes or no.
+
+`ground/marked-package.ck` is one package with annotations on a class, its members, its method and a function.
+The package check writes it in the six other languages, builds and runs each, and reads the annotations back by
+what that language keeps.
 
 `ground/annotations.ck` holds all of this, and `ground/nums-lenses.ck` runs it. What is open:
 `make ask Q='saved("open-parts") [.0 = "annotations"]'`.
