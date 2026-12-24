@@ -958,3 +958,26 @@ Use a completed snapshot for comparisons while other processes are writing the l
 The frame reader checks lengths and page offsets. For the reconstructed state, use
 `make fb DO='play recording.rec -1'`. The stack sample reports blocks containing nonzero
 bytes, which can include earlier calls.
+
+## Inspecting a node
+
+```sh
+make ask Q='42 inspect .what'
+make ask Q='42 inspect inspect .what .form'
+make ask Q='"nums/reflect.ck" inspect-file .where'
+make ask Q='"nums/reflect.ck" inspect-tree {.where .position, .who, .what .form} | take(8)'
+make ask Q='region("/ck.name") inspect-declines {.when .step, .who, .where .offset, .how .told, .why .return-kind, .why .reason}'
+```
+
+`inspect-file` reads the stored root. `inspect-tree` visits each occurrence in
+preorder, including quoted children. `inspect-declines` reads the selected run's
+fallback records. [Reflection](reflect.md) describes the evidence for each field.
+
+For a retained run, replace the region and handle with the ones being examined.
+For a checkpoint, use the object path and the expected lowercase digest from the
+approval. A mismatch returns no rows. Querying a snapshot does not install it.
+
+```sh
+make ask Q='region("/ck.name") 10000 inspect-node {.where, .who, .what .form}'
+make ask Q='"path/to/object" inspect-history("expected-digest") [.where .position # = 1] {.when, .what .content}'
+```
