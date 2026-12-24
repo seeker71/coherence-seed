@@ -370,7 +370,9 @@ identity-restart: ck
 	  cmp "$$work/expected" "$$work/out.$$loser"; stale "$$loser"; stale base; restored; \
 	  current=$$(./ck text "$$work/path"); test "$$current" != "$$original"; \
 	  test "$$current" = "$$(./ck text ground/nums-publish.ck < "$$work/slot.$$winner")"; \
-	  observed '#33'; cold; \
+	  lineage() { printf '"%s" inspect-history("%s") [.where .position # = 1] {.when .ordinal, .when .parent, .when .revision, .what .content}\n' "$$1" "$${1##*/}" | ./ck text nums/ask.ck; }; \
+	  lineage "$$current" > "$$work/chain"; \
+	  observed '#33'; cold; lineage "$$current" | cmp - "$$work/chain"; \
 	  program '(fault (tuple e.image (quote (nums.search-op r.literal))))' > "$$work/lower"; reject "$$work/lower"; cp "$$work/refusal" "$$work/lowered"; \
 	  reject "$$work/watch" < "$$receipt"; cmp "$$work/refusal" "$$work/lowered"; \
 	  refuse_prior() { reject "$$work/watch" < "$$1"; cmp "$$work/expected" "$$work/refusal"; }; \
@@ -379,12 +381,17 @@ identity-restart: ck
 	  mv "$$owner" "$$work/latest"; mv "$$work/prior" "$$owner"; refuse_prior "$$receipt"; \
 	  reject ground/nums-cold.ck < "$$receipt"; cmp "$$work/expected" "$$work/refusal"; \
 	  mv "$$owner" "$$work/prior"; mv "$$work/latest" "$$owner"; restored; \
-	  cp "$$current" "$$work/object"; cp "$$original" "$$current"; reject "$$work/read" < "$$receipt"; \
+	  cp "$$current" "$$work/object"; cp "$$original" "$$current"; lineage "$$current" > "$$work/stale"; test ! -s "$$work/stale"; reject "$$work/read" < "$$receipt"; \
 	  head -c 48 "$$work/object" > "$$current"; reject "$$work/read" < "$$receipt"; cp "$$work/object" "$$current"; \
 	  cp "$$checkpoint" "$$work/won"; head -c 48 "$$work/won" > "$$checkpoint"; reject "$$work/read" < "$$receipt"; cp "$$work/won" "$$checkpoint"; \
 	  publish "undo.$$winner" > "$$work/rollback"; stale "$$winner"; restored; \
 	  rolled=$$(./ck text "$$work/path"); test "$$rolled" != "$$original"; test "$$rolled" != "$$current"; \
-	  observed '#32'; cold; \
+	  observed '#32'; cold; lineage "$$rolled" > "$$work/rolled-chain"; \
+	  head -2 "$$work/rolled-chain" | cmp - "$$work/chain"; \
+	  awk -F'\t' -v start="$${original##*/}" -v edit="$${current##*/}" -v undo="$${rolled##*/}" ' \
+	    BEGIN {want[1]=start; want[2]=edit; want[3]=undo} \
+	    NF!=4 || $$1!=NR-1 || $$3!="[bytes " want[NR] "]" || (NR>1 && $$2!=last) {exit 1} \
+	    {last=$$3; content[NR]=$$4} END {if (NR!=3 || content[1]==content[2] || content[1]!=content[3]) exit 1}' "$$work/rolled-chain"; \
 	  if [ "$$(uname -s)" = Darwin ]; then case "$$(uname -m)" in arm64) cpu=x86_64;; *) cpu=arm64;; esac; $(darwin_test_runner); restored; cold; fi; \
 	  echo "checkpoint: interrupted initialization retried, a restored older directory failed before lowering, interrupted publication kept the old compiler, one competing edit won, stale and damaged histories refused, rollback skipped the superseded body and native addition returned 42 without nums/compile.ck"
 
@@ -3029,6 +3036,10 @@ native-host: ck
 	  awk -F'\t' 'BEGIN {OFS=FS} $$2=="0" {$$2="(b.missing)"} {print}' "$$observed/events" > "$$observed/want"; \
 	  printf 'region("%s") inspect-declines {.when .step, .who, .where .offset, .how .told, .why .return-kind, .why .reason}\n' "$$name" | ./ck text nums/ask.ck > "$$observed/got"; \
 	  cmp "$$observed/want" "$$observed/got" || exit 1; \
+	  printf 'region("%s") 10000 record("nodes") {.bp, .by}\n' "$$name" | ./ck text nums/ask.ck > "$$observed/row"; \
+	  printf 'region("%s") 10000 inspect-node {.what .form, .who .program}\n' "$$name" | ./ck text nums/ask.ck > "$$observed/report"; \
+	  test -s "$$observed/row" && cmp "$$observed/row" "$$observed/report" || exit 1; \
+	  printf 'region("%s") 0 inspect-node\n' "$$name" | ./ck text nums/ask.ck > "$$observed/zero" && test ! -s "$$observed/zero" || exit 1; \
 	    [ "$$rpath" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	    || { echo "running path: $$rpath"; exit 1; }; \
 	    echo "running path: a mark beneath a function that hands its answers on is put back between the answers as the walker does: six sets of cases (values that hold before, between and after their answers, generators that call themselves and computed values, static generators, roots that answer more than once and mark, called by the walker, and searches that call themselves, by number, by (self) or in turn with another, past a take, a bind, a note or a hold, and searches that answer at every level of a deep recursion, walked against flat ranges and compiled) under gathering, first, failing and holding consumers answered as walked with what they held, also under a choice of the walker; the consumers ran as code, the recipes that mark ran as code inside them and kept their marks across each answer without falling, while one that hands several answers to the walker itself and reads or writes a cell, by name, through a value it calls or by native, is refused and answers as walked, over 3000 rounds keeping no more nodes than the walker (within 8), and a search 200,000 calls deep declined to the walker instead of running off the stack, and a root whose answer stands on a note fell to the walker while a 3000-level marked chain stayed compiled; recursions 3,000 deep with an all or a note at every level answered as flat loops do, walked and compiled, holds put back and notes standing; and compiled leaves the same choices open as walked at every answer, over no answer, one, the last of several, a tail call, a cut, a recover, ranges, recursions and passed-on calls, with a host call after each; and a stored file was raised, printed and read back to its nodes with six recipes of the lens as code, none of which fell, while the four that write the print give several answers and note, and are refused; and a cut in a seq that is a body, in a let body, after a need that answers more than once, between the parts of a choice arm and in a first alternative beside others that answer more than once ran as code with the walker's answers, order and holds, under all, first and a counting consumer; and a recipe without code, walked hot inside an all over 400,000 values from -200,000, was given its code by the chooser the run asks while it runs (form/walked.ck, walked.during), its code answered in that run, and the run answered every value as the walker does; and 12 recipes drawn from six writes on two cells in three places (all 216 in the deep run) answered as walked, called from outside by readers that look or write a value of their own at each answer, and inside one code by readers that write a new value, the value already there and both cells, under all, first and count; and a byte past the end that an answer does not need changed no answer, and answers given before a decline were counted once; and a recipe that calls itself and holds on one choice, and a loop of 400 rows with a path inside a path begun at 18 places, left each cell as the walker does; and a recipe that notes at each of three answers is refused code of its own, and gathered inside the code of another it kept every note when the nodes made after them were given back, over five sizes; and code, a handle and a faster form made in the turns of a loop, and those of a path that failed, name afterwards what they name when walked, and rooms taken in the turns of a loop lie where they lie when walked; and loops that bind 88 to 95 names keep nothing of what a turn drops; and the cell of node makes with the leaf it holds after a fail gave another its handle, code that ends leaves its place to the next, and a room names who wrote it before the path that failed, and a room that a failed path noted stands with the note");; esac; \

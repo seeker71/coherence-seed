@@ -972,3 +972,12 @@ make ask Q='region("/ck.name") inspect-declines {.when .step, .who, .where .offs
 `inspect-file` reads the stored root. `inspect-tree` visits each occurrence in
 preorder, including quoted children. `inspect-declines` reads the selected run's
 fallback records. [Reflection](reflect.md) describes the evidence for each field.
+
+For a retained run, replace the region and handle with the ones being examined.
+For a checkpoint, use the object path and the expected lowercase digest from the
+approval. A mismatch returns no rows. Querying a snapshot does not install it.
+
+```sh
+make ask Q='region("/ck.name") 10000 inspect-node {.where, .who, .what .form}'
+make ask Q='"path/to/object" inspect-history("expected-digest") [.where .position # = 1] {.when, .what .content}'
+```

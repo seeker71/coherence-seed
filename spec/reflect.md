@@ -156,3 +156,27 @@ subject nor creates a history of observations.
 an empty path and a false value each retain their own meaning. Equal values share
 a content identifier. Each visit through `reflect.walk` keeps its own path and owner.
 A bare value carries no claim about the file or run that produced it.
+
+## Evidence from a run or a compiler
+
+In a selected region, `inspect-node` resolves a positive handle through the node
+table. Its location includes the region and collection. A change of collection
+during the read leaves no report. The writer is the program stamped on the row.
+A zero stamp supplies no program. A handle can be reused, so retain the content
+identifier with the observation. The collection is an observation context and
+does not date the last write.
+
+A `nums.artifact` describes a compilation. Reflection checks the outer shape,
+digest widths and input list. The entry names the declaration. The content
+identifier locates its source version when there is no file path. The semantic
+and execution identifiers describe the build, and the inputs carry its reasons,
+including any proof dependencies. These are claims from the artifact. Only the
+[compiler and verifier](nums.md) establish their correspondence to a program.
+
+`inspect-history` reads a list of packages under an expected content identifier.
+Each occurrence gets the ordinal of its package, the digest of the preceding
+prefix and the digest through that package. This is the parent relation used by
+`nums.install-history`. Two children of a prefix can disagree without either
+preceding the other. Returning to an earlier package restores its content while
+extending the history. Matching a history digest establishes neither approval
+nor the identity of the publisher. Restart still checks the approval and head.
