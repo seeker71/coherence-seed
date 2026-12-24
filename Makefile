@@ -184,11 +184,22 @@ STAGE_BYTES := 134217728
 # cold start, ignoring repository leaves and forbidding a saved image. On Darwin
 # the same bootstrap can produce and check both files when both CPUs run here.
 start_cpus = case "$$(uname -s)" in Darwin) cpus="arm64 x86_64";; *) cpus="$$(uname -m)";; esac
-start_runner = runner=./ck; case "$$cpu" in arm64|aarch64) ice=ice/start.ck;; x86_64|amd64) ice=ice/start-x86.ck;; *) continue;; esac; if [ "$$(uname -s)" = Darwin ]; then if ! arch -$$cpu /usr/bin/true 2>/dev/null; then continue; fi; $(darwin_test_runner); fi
+start_runner = runner=./ck; case "$$cpu" in arm64|aarch64) ice=ice/start.ck; cipher_ice=ice/cipher.ck;; x86_64|amd64) ice=ice/start-x86.ck; cipher_ice=ice/cipher-x86.ck;; *) continue;; esac; if [ "$$(uname -s)" = Darwin ]; then if ! arch -$$cpu /usr/bin/true 2>/dev/null; then continue; fi; $(darwin_test_runner); fi
+PACK_ICE = cat "$$d"/digests-code/*-start > "$$d/leaves" && \
+  printf '(seq (step (read (file "form/nodes.ck"))) (step (read (file "lens/all.ck"))) (nums.load-search (read (file "form/start-keep.ck")) (child (bound nums.search-function) 1 binding)) (bin.write (all (start.archive (file "%s") 0))))' "$$d/leaves" | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/run" && ./ck text "$$d/run"
 START_ICE = ( d=$(scratch_dir) || exit 1; trap 'rm -rf "$$d"' EXIT; mkdir -m 700 "$$d/digests" "$$d/digests-code" "$$d/images" && mkdir -m 500 "$$d/images/coherence-seed-images" && printf x > "$$d/digests-code/ice-off" && \
   env -u CK_FB -u CK_SHARE -u CK_NO_BOOT CK_DIGESTS="$$d/digests" CK_IMAGES="$$d/images" "$$runner" run ground/add.ck > /dev/null && \
-  cat "$$d"/digests-code/*-start > "$$d/leaves" && \
-  printf '(seq (step (read (file "form/nodes.ck"))) (step (read (file "lens/all.ck"))) (nums.load-search (read (file "form/start-keep.ck")) (child (bound nums.search-function) 1 binding)) (bin.write (all (start.archive (file "%s") 0))))' "$$d/leaves" | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/run" && ./ck text "$$d/run" )
+  $(PACK_ICE) )
+# The service uses the same archive format as the walker. Rebuild it without
+# consulting its own archive or requiring CPU support to execute the emitted code.
+CIPHER_ICE = ( d=$(scratch_dir) || exit 1; trap 'rm -rf "$$d"' EXIT; mkdir -m 700 "$$d/digests" "$$d/digests-code" "$$d/images" && \
+  result=$$(env -u CK_FB -u CK_SHARE -u CK_NO_BOOT CK_DIGESTS="$$d/digests" CK_IMAGES="$$d/images" "$$runner" run ice/ciphers.ck </dev/null) && \
+  { test "$$result" = 'node \#33' || { echo "cipher archive: $$result" >&2; exit 1; }; } && $(PACK_ICE) )
+
+.PHONY: cipher-ice
+cipher-ice: ck
+	@set -eu; work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; $(start_cpus); \
+	  for cpu in $$cpus; do $(start_runner); $(CIPHER_ICE) > "$$work/cipher.ck"; mv "$$work/cipher.ck" "$$cipher_ice"; done
 STAGED = env -u CK_IMAGES ./ck text
 # Fold unsigned constants even with NUMS installed. Its binding of ult must leave the compiler at its fixed point.
 STAGE_FIXED = printf '(seq (step (read (file "form/ult.ck"))) (step (read (file "form/nodes.ck"))) (step (read (file "region/layout.ck"))) (step (read (file "form/baseline.aarch64.ck"))) (step (read (file "form/base.aarch64.ck"))) (let held-leaf (held base.stage) (if held-leaf (if ((outcome (native (first (child held-leaf (range 0 (count held-leaf)))) (base.staged))) = (tuple "node" held-leaf)) "fixed point" "moved") "walked")))' | ./ck text lens/to-nodes.ck lens/all.ck | $(STAGED) /dev/stdin $(STAGE)
@@ -2679,6 +2690,7 @@ define start_keep
       n=$$(ls "$$d"/digests-code/*-start 2>/dev/null | wc -l | tr -d ' '); \
       [ "$$n" = 0 ] || { echo "start-keep: a cold start compiled $$n leaves $$ice should hold; run make header"; exit 1; }; \
       $(START_ICE) > "$$d/ice" && cmp -s "$$d/ice" $$ice || { echo "start-keep: $$ice is not what a cold start compiles; run make header"; exit 1; }; \
+    $(CIPHER_ICE) > "$$d/cipher" && cmp -s "$$d/cipher" "$$cipher_ice" || { echo "start-keep: $$cipher_ice differs from a fresh build; run make cipher-ice"; exit 1; }; \
     for f in "$$d"/digests-made-code/*-start; do cp "$$f" "$$d/whole"; printf '\377' | dd of="$$f" bs=1 seek=100 conv=notrunc 2>/dev/null; \
       cmp -s "$$d/whole" "$$f" && { echo "start-keep: the plant changed nothing in $$f"; exit 1; }; cp "$$f" "$$d/$$(basename "$$f").planted"; cp "$$d/whole" "$$d/$$(basename "$$f").whole"; done; \
     a=$$(made ground/recursion.ck); [ "$$a" = "$$(taken ground/recursion.ck)" ] || { echo "start-keep: a damaged kept leaf changed the answer to $$a"; exit 1; }; \

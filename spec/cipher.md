@@ -27,8 +27,16 @@ answer, `no`, and nothing is decrypted before the tag has held.
 ## How it runs
 
 SHA-256 of a whole text is the operation `id`, which every start holds as code. The other work is done by a few
-recipes, which `crypto.entries` names. The first call compiles the recipe it needs, and the code is kept in the user's cache for later processes. Where no compiler
-is at hand, or the code gives no answer, the walker runs the same recipe and answers the same, only slowly.
+recipes, which `crypto.entries` names. The cipher, curve and processor-specific routines first check the
+local code cache, then the host's archive in `ice/cipher.ck` or `ice/cipher-x86.ck`. The archive uses the
+same input keys and code digests as the local cache. An absent or mismatched entry falls through to
+compilation and the result can be kept locally. Where no compiler is at hand, or the code gives no
+answer, the walker runs the same recipe.
+
+`make cipher-ice` rebuilds the archives for the processors available here. `ice/ciphers.ck` emits the
+processor instructions without executing them. Runtime selection still checks them before use.
+The native comparison rebuilds each archive in isolation and compares it with the stored nodes.
+
 Code that stops midway leaves what it wrote in the rooms, so each of the recipes sets its own beginning.
 
 A text joins the key stream and its tag in one room of the region, which is taken once for each size and used again.
