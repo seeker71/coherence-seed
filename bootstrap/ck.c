@@ -964,18 +964,19 @@ static uint64_t code_target(H leaf) {
 }
 static int local_code(H leaf) { return HOST_ABI && code_target(leaf) == HOST_ABI; }
 /* The rows that name nodes from outside them: the program's bindings, those from outside, the rooms. For each, places before which no row names a node newer than below (outside, below); a row written cuts them back to itself. The last place of a kind is what the last look can say widest, that none names a node made since its mark. reaches: the newest any of them names. */ enum { OWNED, OUTER, STANDING, BORN }; static struct { uint64_t from; H below; } clear[4][9]; static H reaches[4] = { UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX };
-static void outward(int k, uint64_t at, H h) { if (h > reaches[k]) reaches[k] = h; for (int i = 0; i < 9; i++) if (clear[k][i].from > at && h > clear[k][i].below) clear[k][i].from = at; }
+static H ours(H h) { return shared && (uint64_t)(h ^ lb) >> LS ? 0 : h; }   /* a node of another lane: no fail here gives it back, so no row that names it names one made since */
+static void outward(int k, uint64_t at, H h) { if (h != UINT32_MAX) h = ours(h); if (h > reaches[k]) reaches[k] = h; for (int i = 0; i < 9; i++) if (clear[k][i].from > at && h > clear[k][i].below) clear[k][i].from = at; }
 static uint32_t tight;   /* the rows before it leave no gap */ static uint64_t code_end(uint32_t i) { return born[i].off + ((nd[born[i].leaf].n + 15) & ~15ull); } static void *birth(H leaf) {              /* the leaf's instructions, runnable; NULL if this host cannot */
   uint8_t *code = (uint8_t *)(uintptr_t)W->code; uint64_t n = nd[leaf].n; H h; uint32_t i; uint8_t *slot = fb->me.entries + sizeof i * (leaf % (sizeof fb->me.entries / sizeof i));
   fb->me.births++; memcpy(&i, slot, sizeof i); if (i < nborn && born[i].leaf == leaf) { fb->me.recent++; return code + born[i].off; }
-  for (i = leaf > reaches[BORN] ? nborn : 0; i < nborn; i++) if (born[i].leaf == leaf) { memcpy(slot, &i, sizeof i); return code + born[i].off; }
+  for (i = ours(leaf) > reaches[BORN] ? nborn : 0; i < nborn; i++) if (born[i].leaf == leaf) { memcpy(slot, &i, sizeof i); return code + born[i].off; }
   uint64_t cap = fb->a[A_TEXT].cap < CODE_REGION ? fb->a[A_TEXT].cap : CODE_REGION; if (!n) return NULL;
   if (tight > nborn) tight = nborn; for (; tight < nborn && born[tight].off == (tight ? code_end(tight - 1) : 0); tight++) {} uint64_t at = tight ? code_end(tight - 1) : 0, next = 0; for (i = tight; i < nborn && (next = at + ((n + 15) & ~15ull)) > born[i].off; i++) at = code_end(i);   /* the first gap code that ended left, or the end */
   if ((next = at + ((n + 15) & ~15ull)) > cap) area_full(A_BORN_CODE); room(A_BORN_CODE, (uint64_t)nborn + 1);
   if (next > farthest) { if (!fits_growth(farthest > W->ncode ? farthest : W->ncode, next)) area_full(A_BORN_CODE); farthest = (uint32_t)next; }
   if (!code) { if (!(code = host.code_map((size_t)cap))) return NULL; W->code = (uint64_t)(uintptr_t)code; } void *fn = code + at; if (!host.code_publish(fn, bytes + nd[leaf].off, n)) return NULL;
   memcpy(slot, &i, sizeof i); memmove(born + i + 1, born + i, (nborn++ - i) * sizeof *born); born[i] = (Code){ E(CODE), W->at, leaf, (uint32_t)at }; if (next > W->ncode) W->ncode = (uint32_t)next;
-  h = leaf > W->at ? leaf : W->at; if (reaches[BORN] > h) h = reaches[BORN]; outward(BORN, i, UINT32_MAX); reaches[BORN] = h; return fn;
+  h = ours(leaf) > ours(W->at) ? ours(leaf) : ours(W->at); if (reaches[BORN] > h) h = reaches[BORN]; outward(BORN, i, UINT32_MAX); reaches[BORN] = h; return fn;
 }
 
 static uint32_t foreign;                  /* how often a step of a clean activation ran what no writer vouches for: an activation
@@ -1181,21 +1182,22 @@ static void rekey(int a, void *t, H h, H n, int values) {   /* what a table keye
   uint64_t v = 0, s = L[a].size; if (later(a, h)) memcpy(&v, (uint8_t *)t + s * h, s); if (v) { memset((uint8_t *)t + s * h, 0, s); charge(a, n); v = values ? fwd((H)v) : v; memcpy((uint8_t *)t + s * n, &v, s); } }
 static int64_t look, bound_gen;   /* bound_gen: up where a binding changes */
 static void ended_keys(H to) { int a[] = { A_CELLS, A_BOUND_BY_NODE, A_PRINT_NUMBERS, A_FOREIGN_CELLS }; uint64_t was = fb->me.charged; if (N(A_CELLS) > gives->crest) gives->crest = (uint32_t)N(A_CELLS);   /* each table keyed by handle ends at to alone, and for a member past the last key it holds, since its keys are every lane's handles. A page wholly past the end goes back to the host, and its account; gives names the give-back, and its crest the most the cells came to (an ask sets it to where it began) */
-  for (int i = 0; i < 4; i++) { uint8_t *t = (uint8_t *)fb + fb->a[a[i]].off; uint64_t hue = fb->a[a[i]].off % FB_PAGE, b, s = L[a[i]].size, none = 0; while (N(a[i]) > to && !(shared && on_page(a[i], N(a[i]) - 1) && memcmp(t + s * (N(a[i]) - 1), &none, s))) if ((hue + s * --N(a[i])) % FB_PAGE == 0 && on_page(a[i], N(a[i]))) {   /* past the first key of its page */
-      b = page_bit(a[i], N(a[i])); tbits[b >> 3] &= (uint8_t)~(1u << (b & 7)); fb->me.charged--; gives->returning = gives->count; GIVE_PAGE(t + s * N(a[i]), 0); }
-    if (PAGE_KEY(a[i],dense) > N(a[i])) PAGE_KEY(a[i],dense) = N(a[i]); } machine_takes(was * FB_PAGE, fb->me.charged * FB_PAGE); }
+  for (int i = 0; i < 4; i++) { int k = a[i]; uint8_t *t = (uint8_t *)fb + fb->a[k].off; uint64_t hue = fb->a[k].off % FB_PAGE, b, s = L[k].size, none = 0, n, at, low;
+    while ((n = N(k)) > to) { int on = on_page(k, n - 1); at = (hue + s * (n - 1)) / FB_PAGE * FB_PAGE; low = at > hue ? (at - hue) / s : 0; if (low < to) low = to;   /* a page at a time: the keys between two lanes are many and hold nothing */
+      if (shared && on) while (n > low && !memcmp(t + s * (n - 1), &none, s)) n--; else n = low; N(k) = n; if (n > low) break; if (on && hue + s * low == at) { b = page_bit(k, low); tbits[b >> 3] &= (uint8_t)~(1u << (b & 7)); fb->me.charged--; gives->returning = gives->count; GIVE_PAGE(t + s * low, 0); } }
+    if (PAGE_KEY(k,dense) > N(k)) PAGE_KEY(k,dense) = N(k); } machine_takes(was * FB_PAGE, fb->me.charged * FB_PAGE); }
 /* What stands outside the nodes and names one: the code born, the bindings, the rooms below upto. way 0 forwards what a commit moved, 1 roots, 2 follows what was kept. Fast code lives as long as its binding;
  * code born ends with its leaf, its place is taken again, and no address is kept past here beside a handle. A fail and a loop of code read the rows that can name a node made since, a collection and a commit all of them. */
 static H named(H *x, int by, int way) { if (way == 1) { if (!by || fb->me.forwarding) root(*x); } else if (!way) FW(*x); else *x = by ? byfwd(*x) : fwd(*x); return *x; }   /* a writer given back is the choice's */
 static void outside(int way, uint64_t upto) { int all = !way || fb->me.forwarding; H low = fb->me.low, h; if (way != 1 && (all || reaches[BORN] >= low || node_door >= low || ret_door >= low)) node_door = ret_door = UINT32_MAX;
   if ((all || reaches[BORN] >= low) && (way != 1 || all)) { uint32_t w = all || clear[BORN][8].below >= low ? 0 : (uint32_t)clear[BORN][8].from, first = UINT32_MAX; if (w > nborn) w = nborn; H over = w ? clear[BORN][8].below : 0;
-    for (uint32_t i = w; i < nborn; i++) { Code c = born[i]; H leaf = way == 1 ? 0 : named(&c.leaf, 0, way); h = named(&c.by, 1, way); if (way == 1) continue; if ((h = h > leaf ? h : leaf) > over) over = h; if (!leaf) { if (w < tight) tight = w; continue; } if (h >= low && first == UINT32_MAX) first = w; born[w++] = c; }
+    for (uint32_t i = w; i < nborn; i++) { Code c = born[i]; H leaf = way == 1 ? 0 : named(&c.leaf, 0, way); h = ours(named(&c.by, 1, way)); if (way == 1) continue; if ((h = h > ours(leaf) ? h : ours(leaf)) > over) over = h; if (!leaf) { if (w < tight) tight = w; continue; } if (h >= low && first == UINT32_MAX) first = w; born[w++] = c; }
     if (way != 1) reaches[BORN] = over, clear[BORN][8].from = first < w ? first : w, clear[BORN][8].below = low - 1; if (way == 2) nborn = w, W->ncode = w ? (uint32_t)code_end(w - 1) : 0; }
   for (int k = 0; k < 3; k++) if (all || reaches[k] >= low) {   /* what a walk of the rows found stands in place of one it says more than, or of the least */
     uint64_t at = 0, end = k == OWNED ? nbind : k == OUTER ? nout : upto, next, first = UINT64_MAX; H below = 0, over = 0; int i, to = 0;
     for (i = 0; !all && i < 9; i++) if (clear[k][i].below < low && clear[k][i].from > at) at = clear[k][i].from, below = clear[k][i].below;
     for (; at < end; at = next) { Room *r = (Room *)(rooms + at); Binding *b = k ? out + at : bd + at; int room = k == STANDING; next = at + (room ? roomlen(at) : 1); H *x[] = { room ? &r->by : &b->by, room ? &r->bp : &b->entry, &b->impl, &b->fast }, most = 0;
-      for (i = 0; i < (room ? 2 : 4); i++) if ((h = named(x[i], !i, way)) > most) most = h;
+      for (i = 0; i < (room ? 2 : 4); i++) if ((h = ours(named(x[i], !i, way))) > most) most = h;
       if (most > over) over = most; if (first == UINT64_MAX && most >= low) first = at; else if (first == UINT64_MAX && most > below) below = most; }
     if (first == UINT64_MAX) first = at; for (i = 0; i < 8; i++) if (clear[k][i].from <= first && clear[k][i].below >= below) { to = i; break; } else if (clear[k][i].from < clear[k][to].from) to = i;
     if (way != 1) clear[k][to].from = first, clear[k][to].below = below, reaches[k] = over > below ? over : below, clear[k][8].from = first, clear[k][8].below = low - 1; } }
@@ -1550,12 +1552,6 @@ static void stay(int made, int suspends) {   /* what a call that stays did, writ
   }
   nnoted = 0;
 }
-static void uncells(uint32_t from) {      /* the holds on the cells' trail since from put back; what no fail undoes stays on it */
-  uint32_t w = from;
-  for (uint32_t i = ntrail; i-- > from; ) if (trail[i].bp == E(TRAIL)) held[trail[i].key] = trail[i].old;
-  for (uint32_t i = from; i < ntrail; i++) if (trail[i].bp != E(TRAIL)) trail[w++] = trail[i];
-  ntrail = w;
-}
 static H truth(int x) { return x ? E(YES) : E(NO); }   /* yes or no, as a node */
 static H answered(Ret r) { return r.k == 0 ? mki(r.v) : r.k == 1 ? truth(r.v != 0) : r.k == 4 ? known(r.v) : 0; }
 static int declined(Ret r) { return r.k == 3 || (r.k == 4 && !r.v) || (r.k == 5 && NOTHING_WHY(r.v) == S_DECLINED); }
@@ -1661,7 +1657,10 @@ static void again_in(uint64_t at) {
   who = &as; Status got = landed((uint8_t *)fn + off, args, leaf, (int)s.own, 0); who = outer; code_frozen = froze;
   if (got != S_DECLINED) { if (got != S_FAULT) W->mode = got == S_NO_PATH ? M_FAILED : M_RET; return; }
   if (!s.impl) { fault(S_DECLINED); return; }    /* code asked for as it is has no recipe: a nothing after its answers would end them as all there are */
-  restood(&s.began); uncells(s.began.trail);   /* what the function did before its answers is done again by the walker */
+  restood(&s.began); uint32_t w = s.began.trail, i;   /* the holds on the cells' trail since then are put back; what no fail undoes stays on it */
+  for (i = ntrail; i-- > w; ) if (trail[i].bp == E(TRAIL)) held[trail[i].key] = trail[i].old;
+  for (i = w; i < ntrail; i++) if (trail[i].bp != E(TRAIL)) trail[w++] = trail[i];
+  ntrail = w;   /* what the function did before its answers is done again by the walker */
   B(s.b)->fell++; if (W->k && fr[W->k].t == F_ALL && !fr[W->k].i) ncoll = s.gathered;   /* a count keeps no answers to take back: the walker passes those counted */
   else { uint32_t i = ncp; choice(W->at, CHOICE_PASS, s.given + 1, 0, W->env);
     W->k = push(F_ASIDE, 0, i, W->env, W->cut, 0, W->k, ASIDE_PASS); }
