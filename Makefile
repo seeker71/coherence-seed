@@ -3017,7 +3017,23 @@ native-engine: ck
 	  cat "$$work/yes.ck" >&8; exec 8>&-; wait $$holder || true; \
 	  echo "remake: a start's nodes, made alone, are made again by the leaf in a lane of the maker's and in three joiners' at once; the bootstrap's make finds each by content and by id; the leaf's pointing of the tables, called on a room laid as a substrate and a head, leaves each field its reference says for one lane and for the first, second and last of four; each lane's charge is what its tables' peaks say; two members join a maker whose start was cold, the first from the walk and the second from its image"
 
+# Compare the program's returned value with the room header visible to another process.
+define observe_room_writes
+( set -eu; name=/ck.room-writes.$$$$; work=$(scratch_dir); \
+  trap '$(call fb,drop '$$name') >/dev/null 2>&1 || :; rm -rf "$$work"' EXIT; \
+  printf '%s' '(let firstRoom (take list 5) block (take list 13) a (store block 0 4 41) b (cas block 0 4 41 42) c (cas block 0 4 41 43) trial (first (choice (seq (store block 0 4 99) (need no)) yes)) (tuple (handle firstRoom) (handle block) (load block 0 4) (handle [room 0800000000000000]) (handle [room ffffffffffffffff])))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/write"; \
+  CK_FB=$$name ./ck run "$$work/write" | sed -n 's/^node //p' | ./ck text lens/show-canonical.ck lens/all.ck > "$$work/answer"; \
+  set -- $$(sed -n 's/^(list \(.*\))$$/\1/p' "$$work/answer"); test "$$#" = 5 && test "$$3" = 42 || exit 1; \
+  inspect_room() { printf 'region("%s") %s inspect-node %s\n' "$$name" "$$1" "$$2" | ./ck text nums/ask.ck; }; \
+  inspect_room "$$1" '{.who .program, .when .writes, .how .layout, .how .capacity, .how .last-writer blueprint}' > "$$work/rooms"; \
+  inspect_room "$$2" '{.who .program, .when .writes, .how .layout, .how .capacity, .how .last-writer blueprint, .how .last-writer .4}' >> "$$work/rooms"; \
+  for invalid in "$$4" "$$5"; do inspect_room "$$invalid" '{.what .form, .when, .how}' >> "$$work/rooms"; done; \
+  printf '(take list 5)\t0\tlist\t5\ttake\n(take list 13)\t2\tlist\t13\tcas\t%s\nroom\t(b.missing)\t(b.missing)\nroom\t(b.missing)\t(b.missing)\n' "$$3" | cmp - "$$work/rooms" || { cat "$$work/rooms"; exit 1; }; \
+  echo 'room reflection: allocation, writes, failed swap, rollback and invalid references agree with the retained region' )
+endef
+
 native-host: ck
+	@$(observe_room_writes)
 	@set -e; $(SAID) if [ -n "$$CK_IMAGES" ]; then export CK_IMAGES="$$CK_IMAGES/host"; mkdir -p "$$CK_IMAGES"; fi; if ./ck text ground/paths.ck ground/for-host.ck | grep -Fxq ground/host-refused.ck; then \
 	    work=$(scratch_dir); name=/ck.channel.$$$$; over() { $(call fb,drop $$name) 2> /dev/null || :; rm -rf "$$work"; }; \
 	    as="env CK_SHARE=$$name CK_SHARE_BYTES=67108864 CK_MEMORY_BYTES=268435456 ./ck run ground/member-channel.ck"; \

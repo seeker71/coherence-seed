@@ -166,6 +166,20 @@ A zero stamp supplies no program. A handle can be reused, so retain the content
 identifier with the observation. The collection is an observation context and
 does not date the last write.
 
+For a room reference, `who.program` still names the writer of the immutable
+reference. The room header separately records the program that allocated
+the room or most recently stored into it (`how.last-writer`), its declared
+layout and its capacity in bytes. `when.writes` is the room's 32-bit store
+counter. A failed compare-and-swap leaves it alone. A rolled-back store
+restores the counter and writer together. It can wrap, so it cannot serve
+as a timestamp or an ordering between rooms.
+
+The reader follows room boundaries from the start of the selected region
+and rechecks the counter, writer and reclamation state. An unresolved
+reference supplies no room evidence. Metadata describes the room currently
+at that offset. Reuse can change the room, and concurrent reads do not
+provide an atomic snapshot. Reading metadata never loads the room payload.
+
 A `nums.artifact` describes a compilation. Reflection checks the outer shape,
 digest widths and input list. The entry names the declaration. The content
 identifier locates its source version when there is no file path. The semantic
