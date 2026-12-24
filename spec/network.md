@@ -224,9 +224,11 @@ rest are fragments, padding, an empty list of protocols, limits, wrong hosts, ro
 
 ## The workers
 
-The first process opens the port and starts the others, which take clients from it side by side. They are
-processes, not threads: each has its own nodes and its own database connection. One that ends is started
-again after a second, and all of them end when the first one does.
+The first process reserves the public port and starts the workers. The first data worker to finish TLS
+preparation, route setup and its initial database connection attempt starts listening. Connections can be
+refused until then. Check `/api/ready` for database readiness. Each worker has its own nodes and database
+connection. Data workers and their replacements share the listening socket. A worker that ends is started
+again after a second, and all workers end when the first process does.
 
 A run of `ck` stops now and then to compile what it walks most, which takes seconds. A worker that answers from the
 database does not, since a client would wait them out: where the clients, the database or the other service speak TLS, the
