@@ -107,6 +107,8 @@ as `$.beds[1].nr`: `a whole number of 64 bits is wanted, a text stands here`. Th
 
 - A member is a text, an int, yes or no, an amount, a list, or a class with `mark.json`; each may also be missing.
 - A member that is not written has its default, or is missing where its kind allows it, or is refused.
+- Writing a value its function has no answer for is a fault, `(list e.json-value MEMBER VALUE)`; no part of the
+  JSON is answered.
 - An amount keeps its digits. A whole number has 64 bits and no fraction.
 - A name written twice is refused, and so is a source longer than 1048576 octets.
 - A load refuses a class with a member without a name, two members of one written name, a kind without a JSON
