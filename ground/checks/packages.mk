@@ -508,6 +508,14 @@ define verify_packages
     if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then printf '%s\n' "$$PACKAGES_JAVA" > "$$work/Drive.java"; "$$javac" -proc:none -cp "$$work/built" -d "$$work/built" "$$work/Drive.java" 2>&1 || exit 1; \
       said=$$("$${jhome:+$$jhome/bin/}java" -cp "$$work/built" Drive 2>&1) || :; [ "$$said" = alike ] || { printf '%s\n' "$$said" | head -10; echo "packages: the Java of data/linq.ck answers other than Java's own streams"; exit 1; }; \
       echo "packages: the Java of data/linq.ck answers as Java's own streams"; fi; \
+    if [ -n "$$views" ]; then \
+      java=$${jhome:+$$jhome/bin/}java; \
+      cp "$$work/nums-reflect.java" "$$work/Reflection.java"; \
+      printf java | ./ck text nums/reflect-reference.ck > "$$work/Reports.java"; \
+      "$$javac" -proc:none -cp "$$work/built" -d "$$work/built" "$$work/Reflection.java" "$$work/Reports.java"; \
+      "$$java" -cp "$$work/built" Reports; \
+      echo "packages: Java agrees with Form on values, reflection reports and nested reports"; \
+    fi; \
       else echo "packages: NOT JUDGED: the Java of the packages was neither parsed nor compiled, nor its errors counted: this host has no JDK (JAVA_HOME, /usr/libexec/java_home, Homebrew's openjdk)"; fi; \
   if [ -n "$${PACKAGES_COUNTS_TO:-}" ]; then :; elif command -v dotnet > /dev/null 2>&1 && version=$$(dotnet --version 2> /dev/null) && python3 -I -c 'import sqlite3' > /dev/null 2>&1; then \
     cw="$$work/cs"; mkdir "$$cw"; for p in $$packages data/linq.ck; do cp "$$work/$$(named "$$p").csharp" "$$cw/$$(named "$$p").cs"; done; \
@@ -875,7 +883,7 @@ define verify_packages
     [ -n "$${PACKAGES_COUNTS_TO:-}" ] || test "$$(clash "$$work/ts-clash")" -gt 0 || { echo "a runtime import that clashes with a declaration of the package was not found by the type check"; exit 1; }; \
     echo "packages: the TypeScript of the packages type-checks (strict) against the runtime made from the nodes with $$errors errors of its own, and writes $$anys kinds the nodes do not say as any"; \
     if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then \
-    cp "$$work/nums-reflect.typescript" "$$ts/nums-reflect.ts"; ./ck text nums/reflect-reference.ck > "$$ts/reflect-reference.ts"; \
+    cp "$$work/nums-reflect.typescript" "$$ts/nums-reflect.ts"; ./ck text nums/reflect-reference.ck </dev/null > "$$ts/reflect-reference.ts"; \
     (cd "$$ts" && deno check reflect-reference.ts && deno run reflect-reference.ts); \
     mkdir "$$work/ts-probe"; cp "$$ts/form.ts" "$$work/ts-probe/"; \
     printf 'import { count } from "./form.ts";\nexport const n: number = count([1]);\n' > "$$work/ts-probe/clean.ts"; \
