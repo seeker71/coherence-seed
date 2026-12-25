@@ -464,9 +464,16 @@ selectors in one commit. `what.value` is the requested value. Compare its
 `id` with `how.before-id` and `how.after-id` to tell which side matched.
 The reserved markers `git.absent` and `git.unreadable` yield no claim.
 
-Results follow parent links from the starting commit, even when dates run
-backwards. A merge is compared with its first parent. Other parents remain
-in `when.parents`. Both names and times are recorded claims. A match links
+The limit counts distinct commits across all parents, including commits
+without a match. The walk starts at the requested revision and visits
+parents breadth first in recorded order. Two paths to one commit use
+one place in the limit. Each merge shows what changed relative to its
+first parent. A side branch can therefore show the original change and
+the merge can show its arrival on the receiving branch. Follow
+`when.parents` for causal links. Neither display order nor timestamps
+establish an order between branches.
+
+Both names and times are recorded claims. A match links
 a change to an occurrence, without establishing authorship of identical
 values elsewhere. A bounded search can end before an earlier change.
 The query does not infer a time from the file or a reason beyond the
