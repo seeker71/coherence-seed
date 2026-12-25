@@ -174,12 +174,12 @@ define verify_packages
     if [ -z "$$base" ]; then held="git names no $(BASE) here, so it is held against nothing"; \
     elif git diff --quiet "$$base" -- . && [ -z "$$(git ls-files -o --exclude-standard)" ]; then held="this tree is $(BASE)'s own, so the count is its"; base=; \
     else short=$$(printf %s "$$base" | cut -c1-7); \
-      counted=$$({ echo "$$base"; echo "$(CC) $(CFLAGS)"; $(CC) --version; shasum -a 256 ground/checks/packages.mk nums/queries.ck nums/compilers-apart.ck nums/libraries.ck | cut -c1-64; echo "$${JAVA_HOME:-}"; \
-        for tool in "javac -version" "deno --version" "go version" "rustc --version"; do $$tool 2>&1 || echo "no $$tool"; done; uname -sm; } | shasum -a 256 | cut -c1-64); \
+      counted=$$({ echo "$$base"; echo "$(CC) $(CFLAGS)"; $(CC) --version; shasum -a 256 ground/checks/packages.mk nums/queries.ck nums/compilers-apart.ck nums/libraries.ck nums/runtime-text.ck | cut -c1-64; echo "$${JAVA_HOME:-}"; \
+        for tool in "javac -version" "deno --version" "go version" "rustc --version" "dotnet --version"; do $$tool 2>&1 || echo "no $$tool"; done; uname -sm; } | shasum -a 256 | cut -c1-64); \
       if [ -s "$(BASE_COUNTS)/$$counted" ]; then touch "$(BASE_COUNTS)/$$counted"; cp "$(BASE_COUNTS)/$$counted" "$$work/base.counts"; based=; \
         echo "packages: the counts of $(BASE) ($$short) were asked by an earlier run at the same content, kept in $(BASE_COUNTS)"; \
       else ( trap 'echo $$? > "$$work/base.status"' EXIT; bt="$$work/base"; mkdir "$$bt"; git archive "$$base" | tar -x -C "$$bt"; \
-        cp ground/checks/packages.mk "$$bt/ground/checks/"; cp nums/queries.ck nums/compilers-apart.ck nums/libraries.ck "$$bt/nums/"; \
+        cp ground/checks/packages.mk "$$bt/ground/checks/"; cp nums/queries.ck nums/compilers-apart.ck nums/libraries.ck nums/runtime-text.ck "$$bt/nums/"; \
         cd "$$bt" || exit 1; \
         $(MAKE) --no-print-directory ck; \
         counts() { PACKAGES_COUNTS_TO="$$work/base.counts" $(MAKE) --no-print-directory TURN="$(TURN)" TURN_DIR="$(TURN_DIR)" held-back-packages; }; \
@@ -409,6 +409,32 @@ define verify_packages
     no_more javac-errors "$$errors" "javac errors across the generated packages"; \
     [ -n "$${PACKAGES_COUNTS_TO:-}" ] || test "$$errors" = 0 || { head -20 "$$work/javac.out"; echo "generated Java packages failed to compile"; exit 1; }; \
       else echo "packages: NOT JUDGED: the Java of the packages was neither parsed nor compiled, nor its errors counted: this host has no JDK (JAVA_HOME, /usr/libexec/java_home, Homebrew's openjdk)"; fi; \
+  if command -v dotnet > /dev/null 2>&1 && version=$$(dotnet --version 2> /dev/null) && python3 -I -c 'import sqlite3' > /dev/null 2>&1; then \
+    cw="$$work/cs"; mkdir "$$cw"; for p in $$packages; do cp "$$work/$$(named "$$p").csharp" "$$cw/$$(named "$$p").cs"; done; \
+    printf 'Form.cs' | ./ck text nums/runtime-text.ck > "$$work/Form.cs"; \
+    csproject() { mkdir "$$1"; { printf '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>%s</OutputType><TargetFramework>net%s.0</TargetFramework><EnableDefaultCompileItems>false</EnableDefaultCompileItems><WarningLevel>0</WarningLevel></PropertyGroup><ItemGroup>' "$$2" "$${version%%.*}"; \
+      shift 2; printf '<Compile Include="%s"/>' "$$@"; printf '</ItemGroup></Project>\n'; } > "$$1/Packages.csproj"; }; \
+    cserrors() { status=0; dotnet build "$$1/Packages.csproj" -nodeReuse:false -p:UseSharedCompilation=false -o "$$1/net" --nologo --verbosity quiet > "$$1/said" 2>&1 || status=$$?; \
+      n=$$(sed -nE 's/^.*\/([^/]*\([0-9]+,[0-9]+\): error CS[0-9]+: .*) \[.*$$/\1/p' "$$1/said" | sort -u | tee "$$1/errors" | wc -l | tr -d ' '); \
+      if [ "$$status" = 0 ]; then echo 0; elif [ "$$n" = 0 ]; then echo 999999; elif grep -qE 'error CS(10[0-5][0-9]|151[0-9]|152[0-9]):' "$$1/errors"; then echo 900000; else echo "$$n"; fi; }; \
+    csproject "$$work/csall" Library "$$work/Form.cs" "$$cw"/*.cs; cserrors "$$work/csall" > "$$work/csall.count" & csall=$$!; \
+    if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then \
+      ALLOTMENT="$$work/allotment.db"; export ALLOTMENT; \
+      python3 -I -c 'import sqlite3, sys; sqlite3.connect(sys.argv[1]).executescript(sys.argv[2])' "$$ALLOTMENT" 'create table plant(id integer primary key, name text not null, "group" text, bed integer, weight real, seen timestamp, born date, kept boolean not null, about json, leaf blob, price decimal(10,2)); create table visits(id text primary key, plant_id integer not null references plant(id), "order" bigint, "from" text, old_id int);'; \
+      $(MAKE) --no-print-directory -s types FROM=ALLOTMENT NAME=allotment INTO="$$work/allotment.ck" NAMED=visits.plant_id=grower > "$$work/allotment.said" 2>&1 || { cat "$$work/allotment.said"; echo "packages: make types wrote no classes for the C# check"; exit 1; }; \
+      printf '%s\nnums/lang-csharp.ck\n' "$$work/allotment.ck" | ./ck text nums/write-text.ck > "$$work/Allotment.cs"; \
+      printf 'using System;\nusing System.Linq;\nusing Form;\nusing static Form.Data.WorkedValues;\nusing static Form.Types.AllotmentTypes;\n\nforeach (var words in new[] { "2026-12-25 17:48:01.25+08", "2024-02-29 00:00:00+00", "infinity" }) Console.WriteLine(MomentRead(words).First());\nforeach (var moment in new[] { 0L, 1766656081250000L, 951782399999999L }) Console.WriteLine(MomentSaid(moment));\nforeach (var pattern in new[] { "south_%%", "%%_7", "s%%h" }) Console.WriteLine(Runtime.AnyHolds(Like("south 7", pattern)) ? "yes" : "no");\nConsole.WriteLine(Small("GRÜN Éa"));\nvar visit = new Visit("a", 7, null, "gate", null);\nConsole.WriteLine(Runtime.Same(visit, new Visit("a", 7, null, "gate", null)) && !Runtime.Same(visit, visit with { Order = 3 }) && visit.Grower == 7 ? "same" : "other");\n' > "$$work/Drive.cs"; \
+      printf '%s' '(seq (step (read (file "lens/all.ck"))) (lens.ready) (step (read (file "data/all.ck"))) (pack text (all (choice (let w (choice "2026-12-25 17:48:01.25+08" "2024-02-29 00:00:00+00" "infinity") (choice (lens.dec (first (choice (data.moment-read w) 0))) 10)) (let m (choice 0 1766656081250000 951782399999999) (choice (lens.bytes-of (data.moment-said m)) 10)) (let p (choice "south_%" "%_7" "s%h") (choice (lens.bytes-of (if (first (choice (data.like? "south 7" p) no)) "yes" "no")) 10)) (lens.bytes-of (data.small "GRÜN Éa")) 10))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/csref.ck"; ./ck text "$$work/csref.ck" > "$$work/csref"; echo same >> "$$work/csref"; \
+      csneeds=$$(awk -v roots="$$(ls "$$cw"/data-*.cs | tr '\n' ' ')" '/^namespace / { space = substr($$2, 1, length($$2) - 1) } /^public static class / { file[space "." $$4] = FILENAME } /^using static Form\./ { used[++n] = substr($$3, 1, length($$3) - 1); by[n] = FILENAME } END { m = split(roots, r, " "); for (i = 1; i <= m; i++) want[r[i]] = 1; do { more = 0; for (i = 1; i <= n; i++) if (by[i] in want && used[i] in file && !(file[used[i]] in want)) { want[file[used[i]]] = 1; more = 1 } } while (more); for (f in want) print f }' "$$cw"/*.cs | sort); \
+      csproject "$$work/csdata" Exe "$$work/Form.cs" "$$work/Drive.cs" "$$work/Allotment.cs" $$csneeds; \
+      sed 's/Column("bed", Plant\.BED, WHOLE_KIND)/Column("bed", Plant.BED, TEXT_KIND)/' "$$work/Allotment.cs" > "$$work/Planted.cs"; ! cmp -s "$$work/Allotment.cs" "$$work/Planted.cs" || { echo "packages: the C# plant changed nothing"; exit 1; }; \
+      csproject "$$work/csplant" Exe "$$work/Form.cs" "$$work/Drive.cs" "$$work/Planted.cs" $$csneeds; cserrors "$$work/csplant" > "$$work/csplant.count" & csplant=$$!; \
+      n=$$(cserrors "$$work/csdata"); [ "$$n" = 0 ] || { head -20 "$$work/csdata/errors"; [ "$$n" != 999999 ] || tail -5 "$$work/csdata/said"; echo "packages: the C# of the data packages and of what make types writes does not compile"; exit 1; }; \
+      dotnet "$$work/csdata/net/Packages.dll" > "$$work/csran" 2>&1 || :; cmp -s "$$work/csref" "$$work/csran" || { diff "$$work/csref" "$$work/csran" | head -10; echo "packages: the C# of the data packages answers other than run code"; exit 1; }; \
+      wait $$csplant; n=$$(cat "$$work/csplant.count"); [ "$$n" = 1 ] && grep -q '^Planted\.cs' "$$work/csplant/errors" || { head -5 "$$work/csplant/errors"; echo "packages: a text kind for a whole-number column was not the one thing refused in C# ($$n errors)"; exit 1; }; \
+      echo "packages: the C# of the data packages and of those they need ($$(printf '%s\n' "$$csneeds" | wc -l | tr -d ' ') in all), with the classes make types writes, compiles on the generated runtime (dotnet $$version) and answers as run code; a text kind for a whole-number column is refused"; fi; \
+    wait $$csall; no_more csharp-errors "$$(cat "$$work/csall.count")" "C# errors across the generated packages"; \
+  else echo "packages: NOT JUDGED: the C# of the packages was not compiled, nor its errors counted: this host has no dotnet or no python3 with sqlite3"; fi; \
   if python3 -I -c 'import ast' > /dev/null 2>&1; then \
     parses_python() { python3 -I -c 'import ast,sys; ast.parse(open(sys.argv[1]).read())' "$$1" > /dev/null 2>&1; }; \
     for f in "$$work"/*.python; do parses_python "$$f" || { echo "the Python of $$(basename "$$f") does not parse"; exit 1; }; done; \
