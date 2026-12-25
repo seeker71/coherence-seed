@@ -50,7 +50,7 @@ make types FROM=SHOP NAME=shop INTO=shop.ck KEPT=customers.joined=seconds,custom
 ```
 
 The member is then a time, `@Name("joined") @KeptAs("seconds") joined: Moment`, in queries, rows and JSON, and the column stays a whole
-number. The ways are the rows of `table.kept-rows`: `seconds`, `milliseconds` and `microseconds` since 1970 for a time, `days` for a date.
+number. The ways are the rows of `mark.kept-ways`: `seconds`, `milliseconds` and `microseconds` since 1970 for a time, `days` for a date.
 A column that is not there, or whose kind does not keep a member that way, is refused, all of them at once.
 
 ## Asking
