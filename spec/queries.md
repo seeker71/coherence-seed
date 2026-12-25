@@ -115,9 +115,9 @@ view, a virtual table, a virtual column and a space other than `main`.
 
 ## How it is known
 
-`ground/query-package.ck` holds 54 queries over made-up tables, with ties, missing values, capitals, `É`, patterns, an empty
+`ground/query-package.ck` holds queries over made-up tables, with ties, missing values, capitals, `É`, patterns, an empty
 table and JSON. `ground/queries.ck` asks them of lists, of a file sqlite3 made and of a file written here, and compares
-the rows with those PostgreSQL 14 gave. It also compares pages read with and without an index, asks a question that was made
+the rows with the reference answers in the ground program. It also compares pages read with and without an index, asks a question that was made
 ready before the index was there, and sees each refusal above, a wrong value found, and the file unchanged. `ground/kind-projections.ck` has eight wrong queries, each
 named by the solver, and a right one it leaves alone. `ground/proof-lenses.ck` writes six conditions in the five languages and reads them back to the same nodes.
 
