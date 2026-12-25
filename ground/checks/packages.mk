@@ -139,6 +139,105 @@ ends_started = ends() { for k in $$(pgrep -P $$1 2> /dev/null); do kill -STOP $$
 # way out: $(leaves) in its EXIT trap, after `ends`. What a shell killed outright leaves goes as later ones end (region/ended.ck).
 leaves = echo leave $$$$ | $(FB) > /dev/null 2>&1 || :
 
+# What the compiled C# and Java are asked. Each line of the C# but the queries is compared with run code, the queries with the statements
+# Form makes, and LINQ with the library of the language itself, over rows with none, one, and several alike.
+define PACKAGES_CSHARP
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Form;
+using static Form.Data.DatabaseSchema;
+using static Form.Data.WorkedValues;
+using static Form.Types.AllotmentTypes;
+using Rows = Form.Linq.Enumerable;
+
+foreach (var words in new[] { "2026-12-25 17:48:01.25+08", "2024-02-29 00:00:00+00", "infinity" }) Console.WriteLine(MomentRead(words).First());
+foreach (var moment in new[] { 0L, 1766656081250000L, 951782399999999L }) Console.WriteLine(MomentSaid(moment));
+foreach (var pattern in new[] { "south_%", "%_7", "s%h" }) Console.WriteLine(Runtime.AnyHolds(Like("south 7", pattern)) ? "yes" : "no");
+Console.WriteLine(Small("GRÜN Éa"));
+Reference Grower(string column) => new("grower", new[] { column }, "", "plant", new[] { "id" });
+Tell("lists", Runtime.Same(Grower("plant_id"), Grower("plant_id")) && !Runtime.Same(Grower("plant_id"), Grower("bed")));
+var came = new Form.Data.Plans.Moment("2025-12-25 09:48:01+00");
+var visit = new Visit("a", 7, null, "gate", null, 4, came, null);
+var seconds = Form.Data.CountedColumns.CountedAs("seconds", Form.Data.Tables.TIME_KIND).PlanIn().Through;
+foreach (var moment in new[] { "2025-12-25 09:48:01+00", "2025-12-25 09:48:01.5+00" }) Console.WriteLine(seconds.IntoColumn(new Form.Data.Plans.Moment(moment)) is long whole ? ((Form.Data.Plans.Moment)seconds.FromColumn(whole)).Said : "refused");
+Tell("records", Runtime.Same(visit, new Visit("a", 7, null, "gate", null, 4, came, null)) && !Runtime.Same(visit, visit with { Order = 3 }) && visit.Grower == 7 && visit.X == 4);
+foreach (var made in Form.Network.GraphQueries.StatementsIn(Form.Network.GraphQueries.Views())) Console.WriteLine(made.Name + "\n" + made.Sql);
+
+long[] other = { 2, 9, 11, 2 };
+foreach (var own in new[] { new long[] { }, new long[] { 5 }, new long[] { 3, 1, 2, 3, 9, -4, 2 }, Enumerable.Range(0, 40).Select(i => i * 7919L % 31 - 9).ToArray() })
+{
+    var rows = Rows.From<long>(own);
+    var others = Rows.From<long>(other);
+    Alike("where", () => rows.Where(v => v % 2 == 0).ToList(), () => own.Where(v => v % 2 == 0));
+    Alike("order", () => rows.OrderBy(v => v % 3).ThenByDescending(v => v).ToList(), () => own.OrderBy(v => v % 3).ThenByDescending(v => v));
+    Alike("group", () => rows.GroupBy(v => v % 4, (k, g) => k + "=" + g.Sum()).ToList(), () => own.GroupBy(v => v % 4, (k, g) => k + "=" + g.Sum()));
+    Alike("join", () => rows.Join(others, v => v, v => v, (a, b) => a * 100 + b).ToList(), () => own.Join(other, v => v, v => v, (a, b) => a * 100 + b));
+    Alike("sets", () => rows.Union(others).Except(rows.Intersect(others)).ToList(), () => own.Union(other).Except(own.Intersect(other)));
+    Alike("while", () => rows.SkipWhile(v => v > 1).TakeWhile(v => v < 9).ToList(), () => own.SkipWhile(v => v > 1).TakeWhile(v => v < 9));
+    Alike("ends", () => rows.Skip(1).Take(3).Concat(rows.TakeLast(2)).ToList(), () => own.Skip(1).Take(3).Concat(own.TakeLast(2)));
+    Alike("zip", () => rows.Zip(others, (a, b) => a * b).ToList(), () => own.Zip(other, (a, b) => a * b));
+    Alike("average", () => new[] { rows.Average(v => v / 4.0) }, () => new[] { (double?)own.Average(v => v / 4.0) });
+    Alike("missing", () => new[] { rows.Average(v => v > 2 ? (long?)v : null) }, () => new[] { own.Average(v => v > 2 ? (long?)v : null) });
+    Alike("folded", () => new[] { rows.Aggregate((a, b) => a * 3 + b) }, () => new[] { own.Aggregate((a, b) => a * 3 + b) });
+    Alike("left join", () => rows.LeftJoin(others, v => v, w => w, (v, w) => v + " " + w).ToList(), () => own.GroupJoin(other, v => v, w => w, (v, found) => found.Any() ? found.Select(w => v + " " + w) : new[] { v + " 0" }).SelectMany(found => found));
+    Alike("lookup", () => rows.ToLookup(v => v % 3).At(0).ToList(), () => own.ToLookup(v => v % 3)[0]);
+}
+
+static void Tell(string what, bool holds) => Console.WriteLine(holds ? what : what + " differ");
+
+static string Shown<T>(Func<IEnumerable<T>> made)
+{
+    try { return string.Join(" ", made().Select(one => one is null ? "none" : one.ToString())); }
+    catch (Exception wrong) when (wrong is Fault or InvalidOperationException) { return "refused"; }
+}
+
+static void Alike<T>(string what, Func<IEnumerable<T>> ours, Func<IEnumerable<T>> theirs)
+{
+    if (Shown(ours) != Shown(theirs)) Console.WriteLine(what + ": " + Shown(ours) + " and not " + Shown(theirs));
+}
+endef
+define PACKAGES_JAVA
+import form.Runtime;
+import form.linq.Enumerable;
+import java.util.List;
+import java.util.function.Supplier;
+import java.util.stream.LongStream;
+import java.util.stream.Stream;
+
+public final class Drive {
+    static final List<Long> OTHER = List.of(2L, 9L, 11L, 2L);
+
+    static void alike(String what, Supplier<List<?>> ours, Supplier<Stream<?>> theirs) {
+        String one = ours.get().toString(), other = theirs.get().toList().toString();
+        if (!one.equals(other)) System.out.println(what + ": " + one + " and not " + other);
+    }
+
+    public static void main(String[] none) {
+        for (List<Long> own : List.of(List.<Long>of(), List.of(5L), List.of(3L, 1L, 2L, 3L, 9L, -4L, 2L), LongStream.range(0, 40).map(i -> i * 7919 % 31 - 9).boxed().toList())) {
+            var rows = Enumerable.from(own);
+            var others = Enumerable.from(OTHER);
+            alike("where", () -> rows.where(v -> v % 2 == 0).select(v -> v * 2).toList(), () -> own.stream().filter(v -> v % 2 == 0).map(v -> v * 2));
+            alike("order", () -> rows.orderBy(v -> v % 3).thenBy(v -> v).toList(), () -> own.stream().sorted(java.util.Comparator.comparing((Long v) -> v % 3).thenComparing(v -> v)));
+            alike("distinct", () -> rows.concat(others).distinct().toList(), () -> Stream.concat(own.stream(), OTHER.stream()).distinct());
+            alike("sets", () -> rows.distinct().intersect(others).toList(), () -> own.stream().distinct().filter(OTHER::contains));
+            alike("while", () -> rows.skipWhile(v -> v > 1).takeWhile(v -> v < 9).toList(), () -> own.stream().dropWhile(v -> v > 1).takeWhile(v -> v < 9));
+            alike("ends", () -> rows.skip(1L).take(3L).toList(), () -> own.stream().skip(1).limit(3));
+            alike("last", () -> rows.takeLast(2L).toList(), () -> own.stream().skip(Math.max(0, own.size() - 2)));
+            alike("group", () -> rows.groupBy(v -> v % 4).select(g -> g.key() + "=" + g.sum()).toList(),
+                () -> own.stream().map(v -> v % 4).distinct().map(k -> k + "=" + own.stream().filter(v -> v % 4 == k).mapToLong(v -> v).sum()));
+            alike("zip", () -> rows.zip(others, (a, b) -> a * b).toList(), () -> LongStream.range(0, Math.min(own.size(), 4)).mapToObj(i -> own.get((int) i) * OTHER.get((int) i)));
+            alike("fractions", () -> List.of(rows.append(1L).averageOf(v -> v / 4.0)), () -> Stream.of(Stream.concat(own.stream(), Stream.of(1L)).mapToDouble(v -> v / 4.0).average().getAsDouble()));
+            alike("left join", () -> rows.leftJoin(others.distinct(), v -> v, w -> w, (v, w) -> v + " " + w).toList(), () -> own.stream().map(v -> v + " " + (OTHER.contains(v) ? v : null)));
+            alike("folded", () -> List.of(rows.aggregateFrom("s", (a, b) -> a + b)), () -> Stream.of("s" + own.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining())));
+        }
+        for (long place : new long[] {-1, 0, 2, 3}) alike("octet " + place, () -> Runtime.offer(() -> Runtime.byteAt("né", place)).toList(), () -> 0 <= place && place < 3 ? Stream.of((long) "né".getBytes(java.nio.charset.StandardCharsets.UTF_8)[(int) place] & 255) : Stream.of());
+        System.out.println("alike");
+    }
+}
+endef
+export PACKAGES_CSHARP PACKAGES_JAVA
+
 # $(call stage_folder,FOLDER) makes FOLDER begin its starts with the stage's leaves and the passes (AArch64), as the full run
 # does for the targets Form's estimator says emit for. A start of it that fails says which and what it said, as its last words.
 stage_folder = for staged in 1 2; do said=$$(if [ $$staged = 1 ]; then CK_NO_BOOT=1 CK_IMAGES=$(1) ./ck run ground/add.ck "$$(pwd -P)/form/stage.aarch64.ck" "$$(pwd -P)/form/passes.aarch64.ck"; else CK_IMAGES=$(1) ./ck run ground/add.ck; fi 2>&1) || { echo "stage: start $$staged of 2 of the folder $(1) (1: the stage's leaves and passes, walked; 2: entered through them) ended with $$?, saying: $$(printf %s "$$said" | tail -c 600)"; exit 1; }; done
@@ -398,7 +497,7 @@ define verify_packages
     if parses "$$work/Planted.java"; then echo "javac took a statement that is only true; for Java"; exit 1; fi; \
     echo "packages: every generated Java package parses (JDK $$("$$javac" -version 2>&1))"; \
     tree="$$work/tree"; mkdir -p "$$tree/form"; \
-    for p in $$packages; do f="$$work/$$(named "$$p").java"; pkg=$$(sed -n 's/^package \(.*\);$$/\1/p' "$$f"); cls=$$(sed -n 's/^public final class \([A-Za-z]*\) {$$/\1/p' "$$f"); mkdir -p "$$tree/$$(echo "$$pkg" | tr . /)"; cp "$$f" "$$tree/$$(echo "$$pkg" | tr . /)/$$cls.java"; done; \
+    for p in $$packages $$([ -n "$${PACKAGES_COUNTS_TO:-}" ] || echo data/linq.ck); do f="$$work/$$(named "$$p").java"; pkg=$$(sed -n 's/^package \(.*\);$$/\1/p' "$$f"); cls=$$(sed -n 's/^public final class \([A-Za-z]*\) {$$/\1/p' "$$f"); mkdir -p "$$tree/$$(echo "$$pkg" | tr . /)"; cp "$$f" "$$tree/$$(echo "$$pkg" | tr . /)/$$cls.java"; done; \
     for c in Entry Blueprinted Fault Recipe Node Runtime; do printf '%s' "$$c" | ./ck text nums/runtime-text.ck > "$$tree/form/$$c.java"; done; \
     if printf 'Nothing' | ./ck text nums/runtime-text.ck | grep -q '^fault '; then :; else echo "the runtime writer answered for a class it has no row for"; exit 1; fi; \
     errors_of() { status=0; out=$$("$$javac" -proc:none -Xmaxerrs 100000 -d "$$work/built" "$$@" 2>&1) || status=$$?; case $$status in 0) echo 0;; 1) printf '%s\n' "$$out" > "$$work/javac.out"; n=$$(printf '%s\n' "$$out" | sed -n 's/^\([0-9][0-9]*\) errors\{0,1\}$$/\1/p' | tail -1); echo "$${n:-999999}";; *) echo 999999;; esac; }; \
@@ -408,6 +507,9 @@ define verify_packages
     errors=$$(errors_of $$(find "$$tree" -name '*.java')); \
     no_more javac-errors "$$errors" "javac errors across the generated packages"; \
     [ -n "$${PACKAGES_COUNTS_TO:-}" ] || test "$$errors" = 0 || { head -20 "$$work/javac.out"; echo "generated Java packages failed to compile"; exit 1; }; \
+    if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then printf '%s\n' "$$PACKAGES_JAVA" > "$$work/Drive.java"; "$$javac" -proc:none -cp "$$work/built" -d "$$work/built" "$$work/Drive.java" 2>&1 || exit 1; \
+      said=$$("$${jhome:+$$jhome/bin/}java" -cp "$$work/built" Drive 2>&1) || :; [ "$$said" = alike ] || { printf '%s\n' "$$said" | head -10; echo "packages: the Java of data/linq.ck answers other than Java's own streams"; exit 1; }; \
+      echo "packages: the Java of data/linq.ck answers as Java's own streams"; fi; \
     if [ -n "$$views" ]; then \
       java=$${jhome:+$$jhome/bin/}java; \
       cp "$$work/nums-reflect.java" "$$work/Reflection.java"; \
@@ -417,32 +519,27 @@ define verify_packages
       echo "packages: Java agrees with Form on values, reflection reports and nested reports"; \
     fi; \
       else echo "packages: NOT JUDGED: the Java of the packages was neither parsed nor compiled, nor its errors counted: this host has no JDK (JAVA_HOME, /usr/libexec/java_home, Homebrew's openjdk)"; fi; \
-  if command -v dotnet > /dev/null 2>&1 && version=$$(dotnet --version 2> /dev/null) && python3 -I -c 'import sqlite3' > /dev/null 2>&1; then \
-    cw="$$work/cs"; mkdir "$$cw"; for p in $$packages; do cp "$$work/$$(named "$$p").csharp" "$$cw/$$(named "$$p").cs"; done; \
+  if [ -n "$${PACKAGES_COUNTS_TO:-}" ]; then :; elif command -v dotnet > /dev/null 2>&1 && version=$$(dotnet --version 2> /dev/null) && python3 -I -c 'import sqlite3' > /dev/null 2>&1; then \
+    cw="$$work/cs"; mkdir "$$cw"; for p in $$packages data/linq.ck; do cp "$$work/$$(named "$$p").csharp" "$$cw/$$(named "$$p").cs"; done; \
     printf 'Form.cs' | ./ck text nums/runtime-text.ck > "$$work/Form.cs"; \
-    csproject() { mkdir "$$1"; { printf '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>%s</OutputType><TargetFramework>net%s.0</TargetFramework><EnableDefaultCompileItems>false</EnableDefaultCompileItems><WarningLevel>0</WarningLevel></PropertyGroup><ItemGroup>' "$$2" "$${version%%.*}"; \
-      shift 2; printf '<Compile Include="%s"/>' "$$@"; printf '</ItemGroup></Project>\n'; } > "$$1/Packages.csproj"; }; \
-    cserrors() { status=0; dotnet build "$$1/Packages.csproj" -nodeReuse:false -p:UseSharedCompilation=false -o "$$1/net" --nologo --verbosity quiet > "$$1/said" 2>&1 || status=$$?; \
-      n=$$(sed -nE 's/^.*\/([^/]*\([0-9]+,[0-9]+\): error CS[0-9]+: .*) \[.*$$/\1/p' "$$1/said" | sort -u | tee "$$1/errors" | wc -l | tr -d ' '); \
-      if [ "$$status" = 0 ]; then echo 0; elif [ "$$n" = 0 ]; then echo 999999; elif grep -qE 'error CS(10[0-5][0-9]|151[0-9]|152[0-9]):' "$$1/errors"; then echo 900000; else echo "$$n"; fi; }; \
-    csproject "$$work/csall" Library "$$work/Form.cs" "$$cw"/*.cs; cserrors "$$work/csall" > "$$work/csall.count" & csall=$$!; \
-    if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then \
-      ALLOTMENT="$$work/allotment.db"; export ALLOTMENT; \
-      python3 -I -c 'import sqlite3, sys; sqlite3.connect(sys.argv[1]).executescript(sys.argv[2])' "$$ALLOTMENT" 'create table plant(id integer primary key, name text not null, "group" text, bed integer, weight real, seen timestamp, born date, kept boolean not null, about json, leaf blob, price decimal(10,2)); create table visits(id text primary key, plant_id integer not null references plant(id), "order" bigint, "from" text, old_id int);'; \
-      $(MAKE) --no-print-directory -s types FROM=ALLOTMENT NAME=allotment INTO="$$work/allotment.ck" NAMED=visits.plant_id=grower > "$$work/allotment.said" 2>&1 || { cat "$$work/allotment.said"; echo "packages: make types wrote no classes for the C# check"; exit 1; }; \
-      printf '%s\nnums/lang-csharp.ck\n' "$$work/allotment.ck" | ./ck text nums/write-text.ck > "$$work/Allotment.cs"; \
-      printf 'using System;\nusing System.Linq;\nusing Form;\nusing static Form.Data.DatabaseSchema;\nusing static Form.Data.WorkedValues;\nusing static Form.Types.AllotmentTypes;\n\nforeach (var words in new[] { "2026-12-25 17:48:01.25+08", "2024-02-29 00:00:00+00", "infinity" }) Console.WriteLine(MomentRead(words).First());\nforeach (var moment in new[] { 0L, 1766656081250000L, 951782399999999L }) Console.WriteLine(MomentSaid(moment));\nforeach (var pattern in new[] { "south_%%", "%%_7", "s%%h" }) Console.WriteLine(Runtime.AnyHolds(Like("south 7", pattern)) ? "yes" : "no");\nConsole.WriteLine(Small("GRÜN Éa"));\nReference Grower(string column) => new("grower", new[] { column }, "", "plant", new[] { "id" });\nif (!Runtime.Same(Grower("plant_id"), Grower("plant_id")) || Runtime.Same(Grower("plant_id"), Grower("bed"))) Console.WriteLine("lists");\nvar visit = new Visit("a", 7, null, "gate", null);\nConsole.WriteLine(Runtime.Same(visit, new Visit("a", 7, null, "gate", null)) && !Runtime.Same(visit, visit with { Order = 3 }) && visit.Grower == 7 ? "same" : "other");\n' > "$$work/Drive.cs"; \
-      printf '%s' '(seq (step (read (file "lens/all.ck"))) (lens.ready) (step (read (file "data/all.ck"))) (pack text (all (choice (let w (choice "2026-12-25 17:48:01.25+08" "2024-02-29 00:00:00+00" "infinity") (choice (lens.dec (first (choice (data.moment-read w) 0))) 10)) (let m (choice 0 1766656081250000 951782399999999) (choice (lens.bytes-of (data.moment-said m)) 10)) (let p (choice "south_%" "%_7" "s%h") (choice (lens.bytes-of (if (first (choice (data.like? "south 7" p) no)) "yes" "no")) 10)) (lens.bytes-of (data.small "GRÜN Éa")) 10))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/csref.ck"; ./ck text "$$work/csref.ck" > "$$work/csref"; echo same >> "$$work/csref"; \
-      csneeds=$$(awk -v roots="$$(ls "$$cw"/data-*.cs | tr '\n' ' ')" '/^namespace / { space = substr($$2, 1, length($$2) - 1) } /^public static class / { file[space "." $$4] = FILENAME } /^using static Form\./ { used[++n] = substr($$3, 1, length($$3) - 1); by[n] = FILENAME } END { m = split(roots, r, " "); for (i = 1; i <= m; i++) want[r[i]] = 1; do { more = 0; for (i = 1; i <= n; i++) if (by[i] in want && used[i] in file && !(file[used[i]] in want)) { want[file[used[i]]] = 1; more = 1 } } while (more); for (f in want) print f }' "$$cw"/*.cs | sort); \
-      csproject "$$work/csdata" Exe "$$work/Form.cs" "$$work/Drive.cs" "$$work/Allotment.cs" $$csneeds; \
-      sed 's/Column("bed", Plant\.BED, WHOLE_KIND)/Column("bed", Plant.BED, TEXT_KIND)/' "$$work/Allotment.cs" > "$$work/Planted.cs"; ! cmp -s "$$work/Allotment.cs" "$$work/Planted.cs" || { echo "packages: the C# plant changed nothing"; exit 1; }; \
-      csproject "$$work/csplant" Exe "$$work/Form.cs" "$$work/Drive.cs" "$$work/Planted.cs" $$csneeds; cserrors "$$work/csplant" > "$$work/csplant.count" & csplant=$$!; \
-      n=$$(cserrors "$$work/csdata"); [ "$$n" = 0 ] || { head -20 "$$work/csdata/errors"; [ "$$n" != 999999 ] || tail -5 "$$work/csdata/said"; echo "packages: the C# of the data packages and of what make types writes does not compile"; exit 1; }; \
-      dotnet "$$work/csdata/net/Packages.dll" > "$$work/csran" 2>&1 || :; cmp -s "$$work/csref" "$$work/csran" || { diff "$$work/csref" "$$work/csran" | head -10; echo "packages: the C# of the data packages answers other than run code"; exit 1; }; \
-      wait $$csplant; n=$$(cat "$$work/csplant.count"); [ "$$n" = 1 ] && grep -q '^Planted\.cs' "$$work/csplant/errors" || { head -5 "$$work/csplant/errors"; echo "packages: a text kind for a whole-number column was not the one thing refused in C# ($$n errors)"; exit 1; }; \
-      echo "packages: the C# of the data packages and of those they need ($$(printf '%s\n' "$$csneeds" | wc -l | tr -d ' ') in all), with the classes make types writes, compiles on the generated runtime (dotnet $$version) and answers as run code; a text kind for a whole-number column is refused"; fi; \
-    wait $$csall; no_more csharp-errors "$$(cat "$$work/csall.count")" "C# errors across the generated packages"; \
-  else echo "packages: NOT JUDGED: the C# of the packages was not compiled, nor its errors counted: this host has no dotnet or no python3 with sqlite3"; fi; \
+    ALLOTMENT="$$work/allotment.db"; export ALLOTMENT; \
+    python3 -I -c 'import sqlite3, sys; sqlite3.connect(sys.argv[1]).executescript(sys.argv[2])' "$$ALLOTMENT" 'create table plant(id integer primary key, name text not null, "group" text, bed integer, weight real, seen timestamp, born date, kept boolean not null, about json, leaf blob, price decimal(10,2)); create table visits(id text primary key, plant_id integer not null references plant(id), "order" bigint, "from" text, old_id int, x int, came int not null, day int);'; \
+    $(MAKE) --no-print-directory -s types FROM=ALLOTMENT NAME=allotment INTO="$$work/allotment.ck" NAMED=visits.plant_id=grower KEPT=visits.came=seconds,visits.day=days > "$$work/allotment.said" 2>&1 || { cat "$$work/allotment.said"; echo "packages: make types wrote no classes for the C# check"; exit 1; }; \
+    printf '%s\nnums/lang-csharp.ck\n' "$$work/allotment.ck" | ./ck text nums/write-text.ck > "$$work/Allotment.cs"; \
+    printf '%s\n' "$$PACKAGES_CSHARP" > "$$work/Drive.cs"; \
+    csbuild() { mkdir "$$1"; { printf '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net%s.0</TargetFramework><EnableDefaultCompileItems>false</EnableDefaultCompileItems><WarningLevel>0</WarningLevel></PropertyGroup><ItemGroup>' "$${version%%.*}"; \
+        printf '<Compile Include="%s"/>' "$$work/Form.cs" "$$work/Drive.cs" "$$2" "$$cw"/*.cs; printf '</ItemGroup></Project>\n'; } > "$$1/Packages.csproj"; \
+      dotnet build "$$1/Packages.csproj" -nodeReuse:false -p:UseSharedCompilation=false -o "$$1/net" --nologo --verbosity quiet > "$$1/said" 2>&1 || : ; \
+      sed -nE 's/^.*\/([^/]*\([0-9]+,[0-9]+\): error CS[0-9]+: .*) \[.*$$/\1/p' "$$1/said" | sort -u > "$$1/errors"; }; \
+    sed 's/Column("bed", Plant\.BED, WHOLE_KIND)/Column("bed", Plant.BED, TEXT_KIND)/' "$$work/Allotment.cs" > "$$work/Planted.cs"; ! cmp -s "$$work/Allotment.cs" "$$work/Planted.cs" || { echo "packages: the C# plant changed nothing"; exit 1; }; \
+    csbuild "$$work/csplant" "$$work/Planted.cs" & csplant=$$!; csbuild "$$work/cs-all" "$$work/Allotment.cs"; \
+    [ -f "$$work/cs-all/net/Packages.dll" ] || { head -20 "$$work/cs-all/errors"; [ -s "$$work/cs-all/errors" ] || tail -5 "$$work/cs-all/said"; echo "packages: the C# of the packages does not compile ($$(wc -l < "$$work/cs-all/errors" | tr -d ' ') errors)"; exit 1; }; \
+    wait $$csplant; [ "$$(cut -d'(' -f1 "$$work/csplant/errors")" = Planted.cs ] || { head -5 "$$work/csplant/errors"; echo "packages: a text kind for a whole-number column was not the one thing refused in C#"; exit 1; }; \
+    { printf '%s' '(seq (step (read (file "lens/all.ck"))) (lens.ready) (step (read (file "data/all.ck"))) (pack text (all (choice (let w (choice "2026-12-25 17:48:01.25+08" "2024-02-29 00:00:00+00" "infinity") (choice (lens.dec (first (choice (data.moment-read w) 0))) 10)) (let m (choice 0 1766656081250000 951782399999999) (choice (lens.bytes-of (data.moment-said m)) 10)) (let p (choice "south_%" "%_7" "s%h") (choice (lens.bytes-of (if (first (choice (data.like? "south 7" p) no)) "yes" "no")) 10)) (lens.bytes-of (data.small "GRÜN Éa")) 10))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/values.ck"; ./ck text "$$work/values.ck"; echo lists; echo '2025-12-25 09:48:01+00'; echo refused; echo records; \
+      printf '%s' '(seq (step (read (file "network/port.ck"))) (part.load (read (file "crypto/cipher.ck"))) (part.load (read (file "crypto/curve.ck"))) (part.load (read (file "crypto/certificate.ck"))) (part.load (read (file "network/tls.ck"))) (part.load (read (file "network/wire.ck"))) (part.load (read (file "data/plan.ck"))) (part.load (read (file "data/table.ck"))) (part.load (read (file "data/postgres.ck"))) (part.load (read (file "data/json.ck"))) (part.load (read (file "network/queries.ck"))) (let made (network.statements-in (network.views)) (pack text (all (let one (child made (range 0 (count made))) (let part (choice (child one 0) "\n" (child one 1) "\n") (byte part (range 0 (count part)))))))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/statements.ck"; ./ck text "$$work/statements.ck"; } > "$$work/csref"; \
+    dotnet "$$work/cs-all/net/Packages.dll" > "$$work/csran" 2>&1 || :; cmp -s "$$work/csref" "$$work/csran" || { diff "$$work/csref" "$$work/csran" | head -10; echo "packages: the C# of the packages answers other than run code"; exit 1; }; \
+    echo "packages: the C# of every package ($$(ls "$$cw" | wc -l | tr -d ' ')) and of the classes make types writes compiles on the generated runtime (dotnet $$version). It reads and says values and makes the statements of network/queries.ck as Form does, and its LINQ answers as .NET's own; a text kind for a whole-number column is refused"; \
+  else echo "packages: NOT JUDGED: the C# of the packages was not compiled: this host has no dotnet or no python3 with sqlite3"; fi; \
   if python3 -I -c 'import ast' > /dev/null 2>&1; then \
     parses_python() { python3 -I -c 'import ast,sys; ast.parse(open(sys.argv[1]).read())' "$$1" > /dev/null 2>&1; }; \
     for f in "$$work"/*.python; do parses_python "$$f" || { echo "the Python of $$(basename "$$f") does not parse"; exit 1; }; done; \

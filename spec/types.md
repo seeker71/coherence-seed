@@ -53,6 +53,9 @@ The member is then a time, `@Name("joined") @KeptAs("seconds") joined: Moment`, 
 number. The ways are the rows of `mark.kept-ways`: `seconds`, `milliseconds` and `microseconds` since 1970 for a time, `days` for a date.
 A column that is not there, or whose kind does not keep a member that way, is refused, all of them at once.
 
+In the other languages the table says it, from `data/counts.ck`: `Column("joined", Customer.JOINED, CountedAs("seconds", TIME_KIND))`
+in C#. A time that falls between two steps is refused there too.
+
 ## Asking
 
 A query over the classes is a package of its own:
@@ -146,7 +149,6 @@ octets; the two queries on the server, with the same rows but for the digits of 
   the database is not reached.
 - References and other unique sets of columns are in the description; no function follows a reference yet. An index that is unique
   without a constraint is not read.
-- A package with `KEPT` is written in BML only: the other languages have no conversion between a column and its member yet, and
-  writing one there ends with the fault `types kept`. A text column that holds JSON for a class stays a text, since the class is not known.
+- A text column that holds JSON for a class stays a text, since the class is not known.
 - A list, a range and an enumeration of PostgreSQL are carried as written, and so is a time without a zone.
 - When a database is not reached, the report does not say why, so that nothing of its address is shown.

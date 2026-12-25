@@ -74,6 +74,9 @@ rows up to `linq.most-rows`. A key or a step given by a caller goes through `lin
 `ground/linq.ck` runs every operator against a plain reference over generated lists, counts how many
 rows each asks of its source, and runs the refusals.
 
+The package is also written in C# and in Java, where it compiles on the runtime `nums/runtime-text.ck` writes. The package
+check asks it there the same questions as .NET's own LINQ and Java's streams, and compares the answers.
+
 `IQueryable`, a query kept as a tree and given to a database, is the work of the typed queries, not of
 this package. PLINQ and the asynchronous operators are left out. What is open is in
 `make ask Q='saved("open-gaps")'`.
