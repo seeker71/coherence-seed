@@ -169,6 +169,36 @@ This describes syntax. Even an unquoted site can be in an untaken branch.
 The walk follows stored children only, so a recursive call contributes a
 site without causing another visit to the callee's definition.
 
+### Declared purpose
+
+Use `intent` on an inspection report to see what the language writers
+were told about a package, definition or method.
+
+```sh
+make ask Q='"nums/antt.ck" inspect-file intent .why .statements * .message'
+make ask Q='"nums/antt.ck" inspect-tree [.who = math.add-bits] intent .why .statements * {.target, .where .source, .where .position, .message} | take(1)'
+```
+
+The query indexes the two writer tables when it prepares an `intent` step.
+A package root matches its exact path in `nums/packages.ck`. A declaration
+and its occurrences use the enclosing name in `nums/names.ck`. A method
+declaration uses both the owner and the method name. Each statement carries
+its lookup key, the table path, the table's content ID and a zero-based row
+position. The table ID identifies the edition of the statement. A name
+match alone cannot establish that it describes this version of the code.
+
+`why.statements` retains every matching text in table order, including
+disagreements. `why.basis` keeps the prior reason, such as an argument's
+role in a call. The statement describes the owner even for a quoted
+occurrence. It supplies no evidence that a call ran or that a particular
+person wrote it. With no match the original report stands. Applying
+`intent` twice leaves a declared reason unchanged.
+
+In Form, bind `(reflect.index-docs path rows)` to a catalog and pass it to
+`(reflect.intent report catalog)` in the same process. The index belongs
+to that path and content ID. A changed table gets its own catalog. The
+report retains the statements as nodes and can itself be inspected.
+
 ## Evidence from a run or a compiler
 
 In a selected region, `inspect-node` resolves a positive handle through the node
