@@ -372,3 +372,27 @@ with the signature, source ID, target and recorded goal and receipt. Mixing
 the proof from a different implementation into the decision leaves the raw
 node inspectable without presenting it as a publication. Reflection grants
 no authority to install code.
+
+### Comparing two installation journals
+
+Use the same `compare-history` step with two pinned journals for one entry.
+For example, this asks about the first decision on the left after the two
+journals separate.
+
+```sh
+make ask Q='"left.ck" compare-history("left-id","right.ck","right-id") .left .value inspect {.who, .when .previous, .how .execution, .why .check-result}'
+```
+
+Replace the paths and IDs with the two saved paths and their full content IDs.
+The in-memory operation is `(reflect.compare-history left right)`. The comparison checks
+the links and entry in both journals. Mixed package and decision histories,
+broken chains and unrelated entries yield no comparison.
+
+The shared depth counts identical records. Even two refusals of the same
+candidate can have different supporting evidence. Each branch carries the
+first unshared record as `value`, or `(b.missing)` at the end. This works
+for package histories too. The revision in `next` identifies the prefix
+including that record. A decision's `previous` identifies the preceding
+decision itself. Equal journals establish equal recorded evidence. They
+cannot establish that two processes were the same writer or ran at the
+same time.

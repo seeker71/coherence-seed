@@ -2826,7 +2826,25 @@ define native_cpus
           mkdir "$$d/tree"; cp -R nums "$$d/tree/"; \
           for dir in */; do case "$$dir" in nums/) continue;; esac; ln -s "$$PWD/$$dir" "$$d/tree/$${dir%/}"; done; \
           printf '%s\n%s\n%s' nums/antt.ck '(list 0 1 1 2 1 2 2 3)' '(list 0 1 1 2 1 2 2 4)' | ./ck text lens/replace.ck lens/all.ck > "$$d/tree/nums/antt.ck"; \
-          cd "$$d/tree"; expect 'node #33' ground/verified-wadd.ck "$$d/$$phase" \
+          mkdir "$$d/peer-images"; cp -R "$$CK_DIGESTS-code" "$$d/peer-digests-code"; cp -R "$$CK_DIGESTS" "$$d/peer-digests"; \
+          printf '(seq (note "wadd phase" "restored") (note "wadd archive" "%s/peer.history") %s)' "$$d" "$$prior" | ./ck text lens/to-nodes.ck lens/all.ck >"$$d/peer"; \
+          (export CK_IMAGES="$$d/peer-images" CK_DIGESTS="$$d/peer-digests"; expect 'node #33' ground/verified-wadd.ck "$$d/peer") & peer=$$!; \
+          status=0; (cd "$$d/tree" && expect 'node #33' ground/verified-wadd.ck "$$d/$$phase") || status=$$?; \
+          wait "$$peer"; test "$$status" = 0; \
+          for side in proof-refused peer; do \
+            path="$$d/$$side.history"; digest=$$(printf '"%s" open id\n' "$$path" | ./ck text nums/ask.ck); echo "$$digest" >"$$d/$$side.id"; \
+            printf '"%s" inspect-attempts("%s") {.what .value id, .why .check-result}\n' "$$path" "$$digest" | ./ck text nums/ask.ck >"$$d/$$side.rows"; \
+          done; \
+          left=$$(cat "$$d/proof-refused.id"); right=$$(cat "$$d/peer.id"); \
+          relation() { printf '"%s" compare-history("%s","%s","%s") %s\n' "$$1" "$$2" "$$3" "$$4" "$$5" | ./ck text nums/ask.ck; }; \
+          relation "$$archive" "$$left" "$$d/peer.history" "$$right" '{.relation, .common .depth, .left .value id, .right .value id}' >"$$d/fork"; \
+          paste "$$d/proof-refused.rows" "$$d/peer.rows" | awk -F'\t' 'NF==4 && $$1!=$$3 && !fork {fork=NR; printf "diverged\t%d\t%s\t%s\n", NR-1,$$1,$$3} NF==4 && $$2=="proof-refused" && $$4=="proved" {splitProof=1} END {if (!fork || !splitProof) exit 1}' >"$$d/expected"; \
+          cmp "$$d/expected" "$$d/fork"; \
+          relation "$$d/saved.history" "$$pin" "$$d/peer.history" "$$right" '.relation' | grep -qx before; \
+          relation "$$archive" "$$left" "$$d/saved.history" "$$pin" '.relation' | grep -qx after; \
+          relation "$$archive" "$$left" "$$archive" "$$left" '{.relation, .left .value blueprint, .right .value blueprint}' >"$$d/same"; \
+          printf 'same\tb.missing\tb.missing\n' | cmp - "$$d/same"; \
+          relation "$$archive" "$$left" "$$d/peer.history" "$$pin" '.relation' >"$$d/stale-peer"; test ! -s "$$d/stale-peer"; \
         ); elif [ "$$phase" = refused ]; then \
           region=/ck.wadd.$$$$; trap '$(call fb,drop '$$region') >/dev/null 2>&1 || :' EXIT; \
           (export CK_FB=$$region; expect 'node #33' ground/verified-wadd.ck "$$d/$$phase"); \
