@@ -435,6 +435,34 @@ the machine, so a restart or comparison that reads earlier notes also
 needs the corresponding environment. An equal recording establishes
 agreement under those inputs. It cannot prove authorship or authority.
 
+### Continuing a recording after restart
+
+Use `(eval.extend-recording initial prefixLimit candidate extra)` to
+verify a saved recording and follow its writers across the checkpoint.
+Supply the original trusted machine and transition budget separately
+from the candidate. Both budgets must be nonnegative.
+
+```
+(let
+  saved (read (file "prefix.ck"))
+  result (eval.extend-recording initial 34 saved 56)
+  (if (result = (list)) (fail "checkpoint refused") (child result 0 list)))
+```
+
+The result is an empty list on refusal or a single recording inside a
+list. Replay compares each event, including writer links, then compares
+the entire boundary machine before the first new step. It uses the
+reconstructed machine, live writers and note environment to run up to
+`extra` further steps. A stopped machine stays stopped. The result
+retains the prefix and continues its numbering. It can itself serve as
+a checkpoint. The combined recording is queried with `inspect-event`.
+
+This is isolated evaluation. Notes from either part remain visible
+inside the resumed computation and leave no writes in the caller.
+Supply the same ambient inputs as for `eval.matches?`. Each restart
+replays the prefix. Bound the total history as well as each extension.
+A fresh `eval.capture` on the final machine begins a separate window.
+
 ### Following an external operation
 
 Load `form/async.ck`. When a task parks, pass its complete pending
