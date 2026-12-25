@@ -198,6 +198,7 @@ static void Alike<T>(string what, Func<IEnumerable<T>> ours, Func<IEnumerable<T>
 }
 endef
 define PACKAGES_JAVA
+import form.Runtime;
 import form.linq.Enumerable;
 import java.util.List;
 import java.util.function.Supplier;
@@ -230,6 +231,7 @@ public final class Drive {
             alike("left join", () -> rows.leftJoin(others.distinct(), v -> v, w -> w, (v, w) -> v + " " + w).toList(), () -> own.stream().map(v -> v + " " + (OTHER.contains(v) ? v : null)));
             alike("folded", () -> List.of(rows.aggregateFrom("s", (a, b) -> a + b)), () -> Stream.of("s" + own.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining())));
         }
+        for (long place : new long[] {-1, 0, 2, 3}) alike("octet " + place, () -> Runtime.offer(() -> Runtime.byteAt("né", place)).toList(), () -> 0 <= place && place < 3 ? Stream.of((long) "né".getBytes(java.nio.charset.StandardCharsets.UTF_8)[(int) place] & 255) : Stream.of());
         System.out.println("alike");
     }
 }
