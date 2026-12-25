@@ -215,7 +215,13 @@ def told(plant: Plant): String = to-json<Plant>(plant);
 `from-json<Plant>(source)` answers a `Plant`, or a `data.refusal` with the place and what is wrong there, such
 as `$.beds[1].nr`: `a whole number of 64 bits is wanted, a text stands here`. The value itself is not repeated.
 
-- A member is a text, an int, yes or no, an amount, a list, or a class with `mark.json`; each may also be missing.
+- A member is a text, an int, yes or no, an amount, a time, a date, a uuid, stored JSON, a list, or a class with
+  `mark.json`; each may also be missing.
+- A `Moment` is written in UTC, `2024-03-01T08:00:00.5Z`, and read from any text of RFC 3339 that names its zone. One
+  finer than a microsecond is refused, not rounded. A day and clock is the same without a zone, a date is `2024-03-01`. A
+  year before 1 or after 9999 and an endless time have no JSON form, so writing one is a fault.
+- A `Document` is written as the JSON it holds, not as a text, and takes any JSON value when read. Where the member may be
+  missing, `null` is read as missing.
 - A member that is not written has its default, or is missing where its kind allows it, or is refused.
 - Writing a value its function has no answer for is a fault, `(list e.json-value MEMBER VALUE)`; no part of the
   JSON is answered.
@@ -224,7 +230,8 @@ as `$.beds[1].nr`: `a whole number of 64 bits is wanted, a text stands here`. Th
 - A load refuses a class with a member without a name, two members of one written name, a kind without a JSON
   form, a default its member does not take, or functions that do not go from the member's kind and back.
 
-`ground/json-package.ck` has these classes, and `ground/json-classes.ck` reads and writes them.
+`ground/json-package.ck` has these classes, and `ground/json-classes.ck` reads and writes them. `ground/formats.ck` does so with times, dates,
+uuids and stored JSON.
 
 ## XML
 
@@ -241,6 +248,7 @@ def shown(shrub: Shrub): String = to-xml<Shrub>(shrub);
 
 - A member is an element, one with `mark.attribute` an attribute, and a list an element for each of its values. One
   that is missing is left out, so a list itself is never missing.
+- Times, dates and uuids are written as in JSON. Stored JSON has no XML form: such a member is skipped with `mark.skip-in`.
 - Members are written in their order and read in any. `mark.default`, `mark.through` and `mark.skip` do what they do
   for JSON.
 - `from-xml<Shrub>(source)` answers a `Shrub` or a `data.refusal` with the place, such as `$.bed[1].nr`.
