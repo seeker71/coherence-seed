@@ -2138,6 +2138,50 @@ Both evaluators prepare a zero-argument body of fixed constructors, literals and
 as data once, while the standard constructor and literal handlers are installed. Other
 direct expressions stay delayed. Preparation costs are measured separately.
 
+### Explaining a generated plan
+
+After a package installation, pass the complete function node to
+`(nums.explain-plan fn)` in the same compilation environment. The function
+comes from `nums.package-bodies`. An absent or stale cache entry gives no
+answer. An unapproved cache row faults. The explanation does not install a
+plan, repair the cache or run the generated recipe.
+
+The compiler replays the lowering with observation enabled. It requires
+both the generated recipe and the complete sequence of rule reads to equal
+the approved row. It restores the previous observation state before checking
+that equality. The result is a `nums.plan-replay` containing the declaration,
+the recipe, the content ID of the ordered reads and the completed steps.
+A repeated source node can occur more than once. The positions distinguish
+its occurrences in this replay.
+
+Bind the result to `replay` and keep it with `(note "plan" replay)`, or
+write it as a node with `bin.write`. Then ask through either view.
+
+```sh
+make ask Q='region("/ck.name") cell("plan") inspect-plan {.when .step, .who, .how .operands, .how .emitted}'
+make ask Q='"plan.ck" open inspect-plan {.what .value, .how .begin, .why .basis}'
+```
+
+The interval from `how.begin` through `when.step` includes nested work.
+The final step relates the entire function to its recipe. The rule key
+identifies the handler. The reason carries content IDs for the handler
+when present, the function, the plan and the reads. For a natural reduction,
+`why.basis` names the evaluator, its content ID and the primitive. A rejected
+fold can leave the original operation in the output. For a specialized branch
+the basis records the matched template and both endpoint results. AnTT meet
+and union supply the results for conjunction and disjunction. An ordinary
+conditional uses its two arms directly.
+
+The order describes the compiler replay. It cannot establish which arm ran
+at execution time. A stored replay is a claim. Reflection checks the record
+shapes, indices and final recipe. Only the compiler with its live environment
+can repeat the comparison against an approved cache entry.
+
+`make bench-plan-replay` checks the package registry. It compares installation
+and reuse with fresh compilation and checks each replay against the fresh
+plan. The replay interval includes validation. Ordinary compilation does
+not collect the observations.
+
 ### Reusing plans during a build
 
 `nums.plan-revisions` takes a list of ordered function lists and a timing flag.
