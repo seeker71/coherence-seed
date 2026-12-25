@@ -720,7 +720,7 @@ define verify_packages
     pooled rustmutate pruned 's/return cut_back(popped(m\.clone(), k\.clone()), k\.cut\.clone());/return popped(m.clone(), k.clone());/' evaluator.rs; \
     pooled rustmutate kind 's/form::count_ref(\&entry), Val::Int(8)/form::count_ref(\&entry), Val::Int(7)/' evaluator.rs; \
     pooled rustmutate number '/^fn bytes_in(/,/^}/ s/Val::Entry(name) => NUMBERS.with(.*),/Val::Entry(_) => Some(Default::default()),/'; \
-    pooled rustmutate noted 's/form::lt(held_.order.clone(), noted_.order.clone())/form::lt(noted_.order.clone(), held_.order.clone())/' evaluator.rs; \
+    pooled rustmutate noted 's/form::lt(held_.order.clone(), noted.order.clone())/form::lt(noted.order.clone(), held_.order.clone())/' evaluator.rs; \
     pooled rustmutate hookfirst 's/let mut found = binding_at(state.bindings.clone(), entry.clone(), form::count(state.bindings.clone()), Val::Int(-1), Val::Bool(true));/let mut found = binding_at(state.bindings.clone(), entry.clone(), form::count(state.bindings.clone()), Val::Int(1), Val::Bool(true));/' evaluator.rs; \
     pooled rustmutate hookswaps 's/let next = step(state, name.into(), implementation.into());/let next = step(state, implementation.into(), name.into());/' form.rs; \
     pooled rustmutate hookforgets 's/hooks.borrow_mut().as_mut().unwrap().state = next);/drop(next));/' form.rs; \
@@ -869,7 +869,7 @@ define verify_packages
     pooled mutate budget 's/BUDGET: number = 2097152;/BUDGET: number = 209715;/' nums-evaluate.ts ts.reference; \
     pooled mutate kind 's/count(entry) === 8/count(entry) === 7/' nums-evaluate.ts; \
     pooled mutate number 's/return value.number.length;/return 8;/'; \
-    pooled mutate noted 's/held.order < noted_.order/held.order > noted_.order/' nums-evaluate.ts; \
+    pooled mutate noted 's/held.order < noted.order/held.order > noted.order/' nums-evaluate.ts; \
     pooled mutate again '/^export function heldIn(/,/^}/ s/continue;$$/void 0;/' nums-evaluate.ts; \
     pooled mutate hookfirst 's/const found = bindingAt(state.bindings, entry, count(state.bindings), -1, true);/const found = bindingAt(state.bindings, entry, count(state.bindings), 1, true);/' nums-evaluate.ts; \
     pooled mutate hookdrops 's/\[\.\.\.state\.bindings, new Binding(entry, implementation, count(state\.bindings))\]/[new Binding(entry, implementation, count(state.bindings))]/' nums-evaluate.ts; \

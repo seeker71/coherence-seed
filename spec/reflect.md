@@ -336,7 +336,7 @@ through `part.load`. Given an evaluator machine from `eval.start`, call
 A zero limit preserves the machine. A negative limit faults. Done, broken
 and parked states stop the walk, including a request for an external
 operation. The caller can resume from the returned machine. Recording
-retains intermediate states while building events, so use bounded
+builds each event while its step is current. Use bounded
 windows for a long evaluation.
 
 Run `inspect-event` on each event for a report. Each report describes a step of the NUMS evaluator. `who` names
@@ -394,6 +394,22 @@ note. A window can start after the original write. The query checks
 structure and action consistency. Replay from the initial machine is
 needed to verify the computed key and the changes. Older events with
 only a pending control still display without these claims.
+
+To see which store supplied a direct `held` read, ask for its event.
+
+```sh
+make ask Q='"run.ck" open .events * inspect-event [.how blueprint = reflect.cell-read] {.when .step, .how .supplier, .how .key, .what .value, .how .cell-id}'
+```
+
+The recorder checks the visible cell against the returned value at
+that step, before running the next one. The evaluator and recorder
+share the selection rule. A newer note wins and a hold wins a tie.
+For `eval.held-source`, the single ID in `cell-id` links to a held
+cell, including one restored by a rewind. Identical writes can share
+that ID. For `eval.note-source` and `eval.empty-source` the list is
+empty. A note can come from outside the recording. A miss returns
+the evaluator's empty value. The report describes which store
+answered, without assigning a unique writer from a matching value.
 
 `(eval.matches? machine limit candidate)` replays from a trusted initial
 machine under the supplied limit and compares the complete recording.
