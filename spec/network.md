@@ -242,6 +242,10 @@ It serves one request per ready client on each pass and carries the resulting wo
 A local HTTP/1.1 reply can keep its connection after a successful write. The request must end exactly at its
 declared boundary and have either no Connection header or one keep-alive value. A worker stops waiting for
 another request after ten seconds, checked when the event loop wakes. Pipelined requests are unsupported.
+An idle connection can retain one validated bodyless request head of at most 4096 bytes. Only an exact byte match
+reuses the framing. Parsing the target, dispatching with current worker state and producing the reply still happen
+for every request. A socket read takes at most the remaining TLS header or record bytes. With no pending output
+the worker keeps the resulting TLS session directly.
 
 A worker passes each part of a forwarded answer on as it comes. If a service sends nothing for a minute
 or closes without an answer, the client receives a 503. A client closing its side leaves five
