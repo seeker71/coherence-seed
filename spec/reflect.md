@@ -559,6 +559,32 @@ publication boundary as for return links. Keep `eval.checked-path` in
 the private process. It contains intermediate machines, including
 bindings, pending work and values that a rollback can later remove.
 
+### Which parameters a function read
+
+Use `(eval.frozen-uses initial limit expected saved)` with the same
+trusted inputs as `eval.frozen-operands`. A mismatch gives no answer.
+A verified window gives one list. Every successful `arg` evaluation
+has a row. Quoted occurrences and untaken branches produce no reads.
+
+```sh
+make ask Q='"uses.ck" open * {.to-step, .parameter-index, .application-step, .argument-index}'
+make ask Q='region("/ck.name") cell("uses") * [.parameter-index = 0] .to-step'
+```
+
+The read is at `to-step` and looks up `parameter-index` in the current
+frame. Within the same window match `application-step` and `argument-index`
+to the operand row's `to-step` and `argument-index` to find the producer.
+For `(call {a b c | ((a + a) + c)} 7 7 7)`, the first parameter is read
+twice and the second goes unread. The explicit operands start at one
+because the recipe occupies position zero. Named recipes start at zero.
+
+A closure can supply a captured position. Its application can be known
+while the direct operand is missing. A local binding, a lazy frame, an
+unobserved entry or a slot that may have been overwritten can leave both
+origins missing. A read establishes access to a value. A later step can
+still discard it. The rows omit values but expose usage patterns, so
+apply the publication boundary above.
+
 ### Continuing a recording after restart
 
 Use `(eval.extend-recording initial prefixLimit candidate extra)` to
