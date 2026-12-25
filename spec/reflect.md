@@ -492,6 +492,32 @@ answer or reason. Cancellation has no response. The query checks the
 record shape and combinations of outcomes. A saved receipt alone cannot
 establish who operated the provider, external I/O or a global time.
 
+### Replaying a task after restart
+
+Keep the initial machine, first pending result and ordered receipts
+from a trusted run. Keep the provider responses private. With the
+same starting environment, ask
+
+```
+(async.replay? initial limit firstPending receipts replies)
+```
+
+Supply one task's receipts in capture order and one response per
+receipt. Use the fault or decline reason for a rejected request and
+`no` for a cancellation. The limit covers evaluator steps and replies
+together. The verifier reconstructs each request and checks the task,
+ticket generation, capture order, response ID, links between pending
+results and the final outcome. Other tasks can account for gaps in
+the scheduler's sequence. A partial chain, a mismatch or an exhausted
+budget answers `no`.
+
+Replay uses the evaluator's isolated notes and leaves the live
+scheduler alone. It never asks the provider again. The initial
+machine must have the same external bindings as the recorded task.
+A match checks consistency with the supplied evidence. A party
+able to replace both receipts and answers can invent a consistent
+exchange. Retain the trusted evidence separately.
+
 ### Following the allocating expression
 
 After `inspect-node`, use `inspect-producer` once for each writer link you
