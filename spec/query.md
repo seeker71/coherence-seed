@@ -1049,6 +1049,7 @@ reads independently, so keep the digest guard on the history request.
 
 ```sh
 make ask Q='region("/ck.name") 10000 inspect-node {.where, .who, .what .form}'
+make ask Q='region("/ck.name") 10000 inspect-node inspect-producer {.where .handle, .what .value}'
 make ask Q='region("/ck.name") 48728 inspect-node {.who .program, .when .writes, .how .last-writer}'
 make ask Q='region("/ck.name") 48728 inspect-writes {.when .trail-index, .when .previous-writes, .who .program, .how, .why}'
 make ask Q='region("/ck.name") 48728 inspect-cell-writes {.where, .when .trail-index, .who, .how, .why}'
