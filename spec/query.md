@@ -405,7 +405,7 @@ working copy, with both versions of each method still available as nodes.
 | --- | --- |
 | `(git.status repo)` | Changed paths with separate `.staged`, `.unstaged` and `.conflict` fields. |
 | `(git.diff repo "HEAD" "INDEX")` | Staged file deltas with path, kind, modes, object IDs, before and after values, lines and a binary flag. Two revisions compare trees. `"EMPTY"` starts from an empty tree. |
-| `(git.log repo "HEAD" 5)` | Up to five first-parent commits with `.oid`, `.parents`, `.tree`, `.author`, `.email`, `.time` and `.message`. |
+| `(git.log repo "HEAD" 5)` | Up to five first-parent commits with `.oid`, `.parents`, `.tree`, `.author`, `.email`, `.authored`, `.committer`, `.time` and `.message`. |
 | `(git.show repo "HEAD~1")` | A `.commit` and its `.files` relative to its first parent, or the empty tree for a root. |
 | `(git.show repo "HEAD:nums/query.ck")` | A blob with `.oid`, raw `.content` and the decoded `.node` for stored Form. |
 
@@ -436,6 +436,49 @@ particular expression or why it was necessary.
         report (git.inspect revision)
         (q.go (quote (q.part "when")) report)))))
 ```
+
+### Contributions to a value
+
+Start with a value, including one from a report. Supply a repository path,
+a starting revision and a maximum number of commits. A full commit ID
+pins the starting point.
+
+```sh
+make ask Q='42 contributions(".","HEAD",3) {.when .oid, .where .path, .where .selector, .who .owner, .how .action}'
+make ask Q='42 contributions(".","HEAD",3) {.who .author, .when .authored, .who .committer, .when .unix-time}'
+```
+
+In Form, load `nums/git-libs.ck` and use
+`(git.contributions repo revision limit subject)` with an open repository.
+The query step opens a local repository with no pack list. For packed
+history, supply the pack list through `git.open`. The same operation works
+with `git.memory`. To keep reports in a framebuffer, bind
+`(all (git.contributions repo revision limit subject))` to `reports` and
+use `(note "contributions" reports)`.
+
+Each first-parent comparison visits changed stored nodes and looks for
+the exact value on either side, including inside added or removed bodies.
+Equal subtrees are skipped. Named declarations, members and methods match
+by entry. Other children follow position. Shared values can yield several
+selectors in one commit. `what.value` is the requested value. Compare its
+`id` with `how.before-id` and `how.after-id` to tell which side matched.
+The reserved markers `git.absent` and `git.unreadable` yield no claim.
+
+The limit counts distinct commits across all parents, including commits
+without a match. The walk starts at the requested revision and visits
+parents breadth first in recorded order. Two paths to one commit use
+one place in the limit. Each merge shows what changed relative to its
+first parent. A side branch can therefore show the original change and
+the merge can show its arrival on the receiving branch. Follow
+`when.parents` for causal links. Neither display order nor timestamps
+establish an order between branches.
+
+Both names and times are recorded claims. A match links
+a change to an occurrence, without establishing authorship of identical
+values elsewhere. A bounded search can end before an earlier change.
+The query does not infer a time from the file or a reason beyond the
+recorded message. Older seven-field commit nodes give `(b.missing)` for
+the committer name and author time.
 
 The last argument of `git.open` selects repository-relative paths for status
 and working files. An empty list checks tracked paths. Include untracked

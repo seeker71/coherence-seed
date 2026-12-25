@@ -2140,7 +2140,7 @@ COLD void under_all(void) {
   }
   for (gap = 4096; gap < 4 * depth; gap *= 2) {}   if (!parting && getppid() != parent) ended = SIGHUP;   /* a walker whose parent is gone ends as one hung up on */
 }
-HOT void tick(void) { charged->steps++; W->step++; if (!(W->step & (gap - 1))) under_all(); }   /* a step taken, counted for the binding it runs in */
+HOT void tick(void) { W->step++; if (!(W->step & (gap - 1))) under_all(); }   /* Count the run here. Charge the binding once we know which expression runs. */
 /* A direct value needs no step. A binding, nothing or a fault sends it back to the walker. */
 HOT H own(H y) {
   long long op = nd[y].comp ? catn(nd[y].bp) : -1; const Activation *e = &act[W->env];
@@ -2212,9 +2212,9 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     H bell = !ncp && !nafter && in_cell(E(LANE)) != E(NO) ? in_cell(E(LANE)) : 0; int64_t ba, bo; int bf; uint64_t *bw = 0, bv;   /* the cell of lane, (list area place recipe): a word this member is rung at, */
     if (bell) { if (!(nd[bell].comp && nd[bell].n == 3 && geti(KID(bell, 0), &ba) && geti(KID(bell, 1), &bo) && (bw = (uint64_t *)spot(ba, bo, 8, &bf, 0)))) { fault(S_RANGE); break; } if (*bw && (bv = __atomic_exchange_n(bw, 0, __ATOMIC_SEQ_CST))) { room(A_AFTER, 3); aft[0] = 2; aft[1] = KID(bell, 2); aft[2] = mki((int64_t)bv); nafter = 3; } }   /* what rang is taken */
     int pending = nafter && !ncp; H q = W->one ? 0 : pending ? due() : fb->me.started && !answering && !finishing && W->step >= between && (between = W->step + 4096) && !(during && during < nfr && fr[during].t == F_ASIDE && fr[during].aux == ASIDE_DURING) ? in_cell(txt("walked.during")) : 0;
-    if (q) { W->k = push(F_ASIDE, W->x, 0, W->env, W->cut, W->reason, W->k, pending ? 1 : ASIDE_DURING); if (!pending) during = W->k; W->x = q; W->env = W->one = 0; W->cut = ncp; }   /* and once in a gap of steps what the cell of walked.during holds, under any choice (form/walked.ck) */
+    if (q) { charged = &nobody; W->k = push(F_ASIDE, W->x, 0, W->env, W->cut, W->reason, W->k, pending ? 1 : ASIDE_DURING); if (!pending) during = W->k; W->x = q; W->env = W->one = 0; W->cut = ncp; }   /* and once in a gap of steps what the cell of walked.during holds, under any choice (form/walked.ck) */
     if (ended) { int s = ended; ended = 0; exit(128 + s); } if (seen_slot->name[0] == '?') published(); if (N(A_ASKED) && !N(A_ANSWERED) && !W->one) {   /* asked to end it ends; another process asks: its node is evaluated here, between two steps of the */
-      uint64_t n = LD(N(A_ASKED)), mark = ntext; H q, p, w = 0;  /* run, as from outside and leaving no other trace; in text, */
+      charged = &nobody; uint64_t n = LD(N(A_ASKED)), mark = ntext; H q, p, w = 0;  /* run, as from outside and leaving no other trace; in text, */
       if (n > fb->a[A_ASKED].cap) n = 0;
       room(A_ASKED, n);
       N(A_ANSWERED) = 1;
@@ -2225,7 +2225,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
       W->k = push(F_ASIDE, W->x, 0, W->env, W->cut, W->reason, W->k, 0); if (w) W->k = push(F_ASIDE, w, 0, 0, 0, 0, W->k, 3);
       W->x = q; W->env = W->one = 0; W->cut = ncp;
     }
-    H x = W->x; W->at = x;   /* a node a writer's activation evaluates is its recipe's own, or was asked where it was taken in hand */
+    charged->steps++; H x = W->x; W->at = x;   /* a node a writer's activation evaluates is its recipe's own, or was asked where it was taken in hand */
     long long op = nd[x].comp ? catn(nd[x].bp) : -1; uint32_t c = nd[x].n, b = 0; int given = 0; H v, t, u;
     uint64_t lim = W->one ? W->one - 1 : act[W->env].lim; W->one = 0;
     /* The newest binding that says what runs x: its blueprint's, which may be a composite such as
@@ -2318,7 +2318,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     }
     break; }
   case M_RET: {
-    if (!W->k) { tick();
+    if (!W->k) { charged->steps++; tick();
       if (W->v && (nafter || (!answering && nd[in_cell(txt("walked.end"))].comp))) {   /* the run ends with an answer: its choices are closed, what waited is done, then what the cell walked.end holds */
         ncp = 0; H q = nafter ? due() : in_cell(txt("walked.end")); W->k = push(F_ASIDE, W->v, 0, 0, 0, 0, 0, 2); W->x = q; W->env = W->cut = 0; W->mode = M_EVAL; break;
       }
@@ -2341,7 +2341,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     if (busy_proto && r.v < -1) fault((Status)(-r.v - 2));
     if (r.v <= 0) { declined = !r.v && W->mode == M_EVAL; break; }
     if (from_eval) break;                 /* Form took the eval step (walk.value); continue with the head it wrote */
-    tick();
+    charged->steps++; tick();
     f = fr[r.v];
     switch (f.t) {
     case F_CUT: cutto(f.cut); break;
@@ -2441,7 +2441,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     default: die("the cell of frame left a frame it takes itself");
     }
     } break; }
-  case M_FAILED: { tick();
+  case M_FAILED: { charged->steps++; tick();
     if (!ncp) { if (!W->reason) W->reason = notice(S_NO_PATH); W->v = 0; W->outcome = '0'; W->mode = M_DONE; return; }
     ChoicePoint *q = &cp[ncp-1]; W->at = q->node; W->v = 0;      /* a fail carries no answer: what the failed path last answered is not kept */
     void *fn = cell_leaf(E(CHOICE_POINT)); Ret r; rewriting(q->mroom);
@@ -2478,7 +2478,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     W->x = KID(q->node, q->i); W->cut = ncp - 1; W->mode = M_EVAL;
     if (q->i + 1 >= nd[q->node].n) ncp--; else { q->i++; q->by = W->at; if (fb->me.top) rise(q); }
     break; }
-  case M_FAULT: { tick();
+  case M_FAULT: { charged->steps++; tick();
     uint32_t j = W->k, a = W->env;                    /* an all's frame keeps the way out of it in vals; its own k is nothing */
     while (j && fr[j].t != F_RECOVER && fr[j].t != F_OUTCOME) j = fr[j].t == F_ALL ? fr[j].vals : fr[j].k;
     if (!j && !quiet() && in_cell(fault_at) > E(NO)) {   /* a fault nothing recovers is handed to the node the cell of walked.fault holds (not nothing, not no), at the call it met: the frames of that call and those it made are given back down to the */
