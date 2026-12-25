@@ -787,6 +787,14 @@ test-inventory: ck gap-balance
 	  printf '"%s" inspect-tree {.where .position, .how .target, .how .quoted}\n' "$$work/uses" | ./ck text nums/ask.ck > "$$work/sites"; \
 	  printf '(list 0 1)\tjson.peek\tno\n(list 0 1 2)\tlist\tno\n(list 1 1 0)\tjson.peek\tyes\n(list 2 0)\tlist\tyes\n(list 2 0 1)\tjson.digit?\tyes\n' | cmp - "$$work/sites"; \
 	  test "$$(printf '%s\n' '42 inspect inspect .what .form' | ./ck text nums/ask.ck)" = reflect.report; \
+	  printf '%s' '(list (r.type arm.field (b.object (b.method arm.fits? (b.function int)))) (r.type math.add-bits (r.call math.add-bits 42)) (quote 42))' | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/documented"; \
+	  printf '"%s" inspect-tree intent .why .statements * [.target at(1) = arm.fits?] .message\n' "$$work/documented" | ./ck text nums/ask.ck >"$$work/read-docs"; \
+	  printf '"%s" inspect-tree [.what .value = 42] intent [.why .basis .child-index = 1] .why .statements * .message\n' "$$work/documented" | ./ck text nums/ask.ck >>"$$work/read-docs"; \
+	  printf '%s\n' '"nums/antt.ck" inspect-file intent .why .statements * .message' | ./ck text nums/ask.ck >>"$$work/read-docs"; \
+	  printf '%s\n' '"nums/names.ck" open * :write.row [at(0) at(0) = arm.field] [at(0) at(1) = arm.fits?] at(1)' | ./ck text nums/ask.ck >"$$work/docs"; \
+	  printf '%s\n' '"nums/names.ck" open * :write.row [at(0) at(0) = math.add-bits] at(1)' | ./ck text nums/ask.ck >>"$$work/docs"; \
+	  printf '%s\n' '"nums/packages.ck" open * [at(0) = "nums/antt.ck"] at(3)' | ./ck text nums/ask.ck >>"$$work/docs"; \
+	  test "$$(wc -l <"$$work/docs")" -eq 3 && cmp "$$work/docs" "$$work/read-docs" || { echo "intent: declared statements differ from writer inputs"; exit 1; }; \
 	  printf '%s' 'malformed' > "$$work/broken"; \
 	  edition=$$(printf '"%s" open id\n' "$$work/origins" | ./ck text nums/ask.ck); \
 	  other=$$(printf '"ground/recursion.ck" open id\n' | ./ck text nums/ask.ck); \
