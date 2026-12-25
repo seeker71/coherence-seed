@@ -195,8 +195,8 @@ subject nor creates a history of observations.
 The generated Java view exposes `form.reflect.Reflection.inspect(value)`.
 For example, `Reflection.inspect(42L).what().extent()` returns one.
 The Java runtime can inspect a local value without a host. It uses the
-generated numeric bindings for entries, UTF-8 for text and signed octets
-for integers. `Runtime.Raw.bytes` wraps octets and `Runtime.Raw.composite`
+generated numeric bindings for entries, UTF-8 for text, signed octets
+for integers and eight octets for fractions, NaN in its one form. `Runtime.Raw.bytes` wraps octets and `Runtime.Raw.composite`
 takes a numbered blueprint and ordered parts. Named access on an anonymous
 node faults. Generated records provide their own blueprint and field order.
 A report can itself be passed to `inspect`.
