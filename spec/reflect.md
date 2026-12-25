@@ -398,7 +398,7 @@ only a pending control still display without these claims.
 To see which store supplied a direct `held` read, ask for its event.
 
 ```sh
-make ask Q='"run.ck" open .events * inspect-event [.how blueprint = reflect.cell-read] {.when .step, .how .supplier, .how .key, .what .value, .how .cell-id}'
+make ask Q='"run.ck" open .events * inspect-event [.how blueprint = reflect.cell-read] {.when .step, .how .supplier, .how .key, .what .value, .how .cell-id, .how .writer-step}'
 ```
 
 The recorder checks the visible cell against the returned value at
@@ -408,8 +408,23 @@ For `eval.held-source`, the single ID in `cell-id` links to a held
 cell, including one restored by a rewind. Identical writes can share
 that ID. For `eval.note-source` and `eval.empty-source` the list is
 empty. A note can come from outside the recording. A miss returns
-the evaluator's empty value. The report describes which store
-answered, without assigning a unique writer from a matching value.
+the evaluator's empty value.
+
+`writer-step` contains the ordinal of the visible write in this
+recording. It is empty on a miss, an inherited value or an older
+read without a link. Look up that step in the same recording.
+For example, to follow a link to step 5, ask
+
+```sh
+make ask Q='"run.ck" open .events * inspect-event [.when .step = 5] {.how .action, .how .key, .what .value, .how .added}'
+```
+
+The recorder tracks write occurrences separately from cell contents.
+When a choice retries or an outcome settles, the recorder drops
+holds made since that point opened, even if the cells compare equal.
+Notes survive. The query checks that a link points backward.
+Replay checks that it selects the visible write. A step number alone
+has no meaning across recordings.
 
 `(eval.matches? machine limit candidate)` replays from a trusted initial
 machine under the supplied limit and compares the complete recording.
