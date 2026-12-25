@@ -287,6 +287,31 @@ preceding the other. Returning to an earlier package restores its content while
 extending the history. Matching a history digest establishes neither approval
 nor the identity of the publisher. Restart still checks the approval and head.
 
+Ask how two histories are related with their expected content IDs.
+
+```
+make ask Q='"left.ck" compare-history("left-id","right.ck","right-id") {.relation, .common, .left, .right}'
+```
+
+Replace the IDs with the full lowercase hexadecimal revisions. The query
+checks both stored nodes before comparing their package sequences. A stale
+ID, unreadable file or value outside the package-list shape yields no answer.
+As with `inspect-history`, the comparison concerns the node. Bytes beside it
+fall outside the content ID.
+
+`reflect.compare-history` reports the left history relative to the right.
+The relation is `before` or `after` for a strict prefix, `same` for equal
+sequences and `diverged` when each has a distinct next package. The common
+tip gives the number of shared packages and the revision through them.
+Each side supplies its final tip and the first version beyond the common
+tip, or a missing value when that side ends there. The versions use the
+same ordinals and parent IDs as `inspect-history`.
+
+A rollback can restore the original compiler and still come after the edit.
+Two branches that later reach equal package content can still have different
+histories. Divergence alone cannot tell which writer published first or
+whether the writers ran at the same time.
+
 The verified AArch64 addition installer also records its latest attempt in
 the cell `"verified.wadd.install"`, separate from the active artifact.
 Query the retained framebuffer with
