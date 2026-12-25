@@ -501,6 +501,34 @@ make ask Q='"transfers.ck" open * [.producer .value = 42] {.producer .ordinal, .
 make ask Q='region("/ck.name") cell("transfers") * .receiver inspect-event {.when .step, .how .goal, .why}'
 ```
 
+### Following links without exposing the events
+
+Use `(eval.frozen-edges initial limit expected saved)` in the private
+process. It runs the same `eval.checked-window` replay as
+`eval.frozen-transfers`. A rejected recording gives no answer. A valid
+one gives a list of `eval.trace-edge` rows, possibly empty. Each row
+carries two step ordinals and one label.
+
+* `eval.return-link` follows a return to the receiving step.
+* `eval.read-link` follows the visible writer to its read. A writer
+  outside the recording has no such edge.
+
+Returns come first, then reads, each in receiver order. Ordinals belong
+to one recording. Keep projections from different windows separate.
+A saved list shows a claim. To verify a copy, compare it with a fresh
+projection under the original trusted inputs.
+
+```sh
+make ask Q='"edges.ck" open * [.link-kind = eval.read-link] {.from-step, .to-step}'
+make ask Q='region("/ck.name") cell("edges") * {.from-step, .to-step, .link-kind}'
+```
+
+The list omits values, keys, expressions, notes and content IDs. The
+execution pattern can still be sensitive. Share it only with authorized
+readers. For a separate framebuffer, serialize only this list with
+`bin.write` and pass it to a fresh publisher. A cell in the evaluator's
+own framebuffer leaves the rest of that region visible to its readers.
+
 ### Continuing a recording after restart
 
 Use `(eval.extend-recording initial prefixLimit candidate extra)` to

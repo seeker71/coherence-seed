@@ -789,6 +789,9 @@ test-inventory: ck gap-balance
 	  printf '"%s" inspect-tree [.what .value = 42] ancestors("%s") {.where .position, .how .target, .how .quoted}\n' "$$work/uses" "$$work/uses" | ./ck text nums/ask.ck > "$$work/parents"; \
 	  printf '(list 0 1)\tjson.peek\tno\n(list 0 1 2)\tlist\tno\n(list 0 1)\tjson.peek\tno\n(list 1 1 0)\tjson.peek\tyes\n(list 2 0 1)\tjson.digit?\tyes\n(list 2 0)\tlist\tyes\n' | cmp - "$$work/parents"; \
 	  test "$$(printf '%s\n' '42 inspect inspect .what .form' | ./ck text nums/ask.ck)" = reflect.report; \
+	  printf '%s' '(list (eval.trace-edge 2 3 eval.return-link) (eval.trace-edge 1 3 eval.read-link))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/edges"; \
+	  printf '"%s" open * [.link-kind = eval.read-link] {.from-step, .to-step}\n' "$$work/edges" | ./ck text nums/ask.ck > "$$work/suppliers"; \
+	  printf '1\t3\n' | cmp - "$$work/suppliers"; \
 	  printf '%s' '(list (r.type arm.field (b.object (b.method arm.fits? (b.function int)))) (r.type math.add-bits (r.call math.add-bits 42)) (quote 42))' | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/documented"; \
 	  printf '"%s" inspect-tree intent .why .statements * [.target at(1) = arm.fits?] .message\n' "$$work/documented" | ./ck text nums/ask.ck >"$$work/read-docs"; \
 	  printf '"%s" inspect-tree [.what .value = 42] intent [.why .basis .child-index = 1] .why .statements * .message\n' "$$work/documented" | ./ck text nums/ask.ck >>"$$work/read-docs"; \
