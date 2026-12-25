@@ -985,6 +985,7 @@ make ask Q='42 inspect .what'
 make ask Q='42 inspect inspect .what .form'
 make ask Q='"nums/reflect.ck" inspect-file .where'
 make ask Q='"nums/reflect.ck" inspect-tree {.where .position, .who, .what .form} | take(8)'
+make ask Q='"nums/antt.ck" inspect-tree [.who = math.add-bits] {.where .position, .how .target, .how .quoted}'
 make ask Q='region("/ck.name") inspect-declines {.when .step, .who, .where .offset, .how .told, .why .return-kind, .why .reason}'
 ```
 
@@ -1007,6 +1008,17 @@ reads independently, so keep the digest guard on the history request.
 make ask Q='region("/ck.name") 10000 inspect-node {.where, .who, .what .form}'
 make ask Q='region("/ck.name") 48728 inspect-node {.who .program, .when .writes, .how .last-writer}'
 make ask Q='region("/ck.name") 48728 inspect-writes {.when .trail-index, .when .previous-writes, .who .program, .how, .why}'
+make ask Q='region("/ck.name") 48728 inspect-cell-writes {.where, .when .trail-index, .who, .how, .why}'
 make ask Q='"path/to/object" check-source("expected-digest") {.verdict, .requested, .observed}'
 make ask Q='"path/to/object" inspect-history("expected-digest") [.where .position # = 1] {.when, .what .content}'
+```
+
+To compare a later report with a previous observation, first project
+`{.where, .what .content}`. Pass the region, handle, collection, process
+ID and reclamation count from that location, followed by the lowercase
+hex content ID. Use the earlier values even if the current ones differ.
+For example, a caller with those values in shell variables can ask
+
+```sh
+make ask Q="region(\"$region\") $handle inspect-cell-writes at-node(\"$region\",$handle,$collection,$pid,$reclaims,\"$digest\") {.who, .how}"
 ```

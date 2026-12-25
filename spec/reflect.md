@@ -157,6 +157,18 @@ an empty path and a false value each retain their own meaning. Equal values shar
 a content identifier. Each visit through `reflect.walk` keeps its own path and owner.
 A bare value carries no claim about the file or run that produced it.
 
+For an explicit NUMS call or construction, `inspect-tree` reports the site
+in `how`. Its operator is `r.call` or `r.make`. The site keeps the target,
+argument count and source position. Each immediate child points back to
+that site through `why.enclosing`. The target has `why.child-index` zero
+and the arguments start at one. Any reason already carried by that child
+remains under `why.basis`.
+
+A site beneath Form `quote` or NUMS `r.literal` has `quoted` set to yes.
+This describes syntax. Even an unquoted site can be in an untaken branch.
+The walk follows stored children only, so a recursive call contributes a
+site without causing another visit to the callee's definition.
+
 ## Evidence from a run or a compiler
 
 In a selected region, `inspect-node` resolves a positive handle through the node
@@ -180,6 +192,25 @@ reference supplies no room evidence. Metadata describes the room currently
 at that offset. Reuse can change the room, and concurrent reads do not
 provide an atomic snapshot. Reading metadata never loads the room payload.
 
+A handle is local to one mapping. After a restart even the region name,
+handle and collection together can point to a different subject. The Form
+reader gives each successful watch a local number and marks cached nodes
+with that number. Reopening the region rebuilds the cached value on first
+use. The number stays local to the reader.
+
+For comparison across observations, `where.process-id` is the PID in the
+framebuffer header. It identifies the publishing process as recorded there.
+It does not identify the author of a node. `where.reclaims` counts
+reclamations observed in that region. The reader checks these fields and
+the collection again after loading a report.
+
+Use `at-node` after `inspect-node`, `inspect-writes` or `inspect-cell-writes`
+to require the recorded location and content. It recomputes the subject
+facts before comparing the content ID. A mismatch leaves no row. Process
+IDs can be reused and counters can wrap. Matching observations cannot
+prove continuity, an unchanged mutable payload or the authenticity of an
+event.
+
 ### Writes still on the rollback trail
 
 `inspect-writes` starts from the same room reference as `inspect-node`.
@@ -201,6 +232,25 @@ or when the runtime releases it. An empty result cannot establish that
 no store occurred. For a consistent comparison, hold the writer at a
 known checkpoint while reading.
 
+`inspect-cell-writes` takes a region handle for any node used as a cell
+key. A room can also be a key. Its cell and its payload have separate
+trails, so the same handle can answer both queries.
+
+Each report identifies the key in `what` and `where`, the observed writer
+in `who` when available and the cell trail index in `when`. For a hold,
+`how` is `reflect.was-empty` or `reflect.undo-hold` with the prior value.
+For a note, `reflect.keep-note` carries the noted value. Failure keeps
+that note, so only holds report covering rollback checkpoints in `why`.
+A hold saves the state at that step. A note on the same key can survive
+a rollback past earlier holds. The saved value alone cannot tell us
+what a hold wrote or what the final value will be.
+
+The reader checks the key, trail length and reclamation count again.
+Indices order one observation within one trail. They cannot order cell
+writes against room stores. Pause the writer for a consistent view.
+Once entries are released the query can return nothing even when a
+note still has a value.
+
 A `nums.artifact` describes a compilation. Reflection checks the outer shape,
 digest widths and input list. The entry names the declaration. The content
 identifier locates its source version when there is no file path. The semantic
@@ -215,3 +265,25 @@ prefix and the digest through that package. This is the parent relation used by
 preceding the other. Returning to an earlier package restores its content while
 extending the history. Matching a history digest establishes neither approval
 nor the identity of the publisher. Restart still checks the approval and head.
+
+The verified AArch64 addition installer also records its latest attempt in
+the cell `"verified.wadd.install"`, separate from the active artifact.
+Query the retained framebuffer with
+
+```sh
+make ask Q='region("/ck.name") cell("verified.wadd.install") inspect {.who, .when, .how, .why}'
+```
+
+The entry and source ID identify the declaration. `when.previous` links
+to the preceding decision by content ID when one was available. The link
+orders attempts in that installer. It does not preserve older records or
+establish a timeline across restarts.
+
+`how.execution` names the attempted code on its target. `how.publication`
+holds the artifact published by this attempt or a missing value.
+`why.check-result` distinguishes an unsupported target, a source or encoding
+that did not match, a refused proof and a proved goal. When decoding
+succeeded, `why.goal` and `why.receipt` hold the equality and proposed proof.
+A proof alone cannot establish publication. Reflection checks the recorded
+shape and compares a claimed publication with the entry, source, execution
+and verdict. It grants no authority to install code.

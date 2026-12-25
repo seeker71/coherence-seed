@@ -765,6 +765,11 @@ test-inventory: ck gap-balance
 	  printf '%s' '(seq (bind json.peek {| 42}) (bind json.digit? {| 42}) (quote 42))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/origins"; \
 	  printf '"%s" inspect-tree [.what .value = 42] {.where .position, .who, .when, .why}\n' "$$work/origins" | ./ck text nums/ask.ck > "$$work/found"; \
 	  printf '%s\t(b.missing)\t(b.missing)\n' "$$(printf '(list 0 1 0)\tjson.peek')" "$$(printf '(list 1 1 0)\tjson.digit?')" "$$(printf '(list 2 0)\t(b.missing)')" | cmp - "$$work/found"; \
+	  printf '%s' '(list (r.type json.peek (r.call json.peek 42 (r.make list 42))) (r.type json.digit? (r.literal (r.call json.peek 42))) (quote (r.make list (r.call json.digit? 42))) (r.call) 42)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/uses"; \
+	  printf '"%s" inspect-tree [.what .value = 42] {.where .position, .who, .why .enclosing .where .position, .why .enclosing .operator, .why .enclosing .target, .why .enclosing .argument-count, .why .child-index, .why .enclosing .quoted}\n' "$$work/uses" | ./ck text nums/ask.ck > "$$work/arguments"; \
+	  printf '(list 0 1 1)\tjson.peek\t(list 0 1)\tr.call\tjson.peek\t2\t1\tno\n(list 0 1 2 1)\tjson.peek\t(list 0 1 2)\tr.make\tlist\t1\t1\tno\n(list 1 1 0 1)\tjson.digit?\t(list 1 1 0)\tr.call\tjson.peek\t1\t1\tyes\n(list 2 0 1 1)\t(b.missing)\t(list 2 0 1)\tr.call\tjson.digit?\t1\t1\tyes\n' | cmp - "$$work/arguments"; \
+	  printf '"%s" inspect-tree {.where .position, .how .target, .how .quoted}\n' "$$work/uses" | ./ck text nums/ask.ck > "$$work/sites"; \
+	  printf '(list 0 1)\tjson.peek\tno\n(list 0 1 2)\tlist\tno\n(list 1 1 0)\tjson.peek\tyes\n(list 2 0)\tlist\tyes\n(list 2 0 1)\tjson.digit?\tyes\n' | cmp - "$$work/sites"; \
 	  test "$$(printf '%s\n' '42 inspect inspect .what .form' | ./ck text nums/ask.ck)" = reflect.report; \
 	  printf '%s' 'malformed' > "$$work/broken"; \
 	  edition=$$(printf '"%s" open id\n' "$$work/origins" | ./ck text nums/ask.ck); \
@@ -2792,7 +2797,12 @@ define native_cpus
           for dir in */; do case "$$dir" in nums/) continue;; esac; ln -s "$$PWD/$$dir" "$$d/tree/$${dir%/}"; done; \
           printf '%s\n%s\n%s' nums/antt.ck '(list 0 1 1 2 1 2 2 3)' '(list 0 1 1 2 1 2 2 4)' | ./ck text lens/replace.ck lens/all.ck > "$$d/tree/nums/antt.ck"; \
           cd "$$d/tree"; expect 'node #33' ground/verified-wadd.ck "$$d/$$phase" \
-        ); else expect 'node #33' ground/verified-wadd.ck "$$d/$$phase"; fi; \
+        ); elif [ "$$phase" = refused ]; then \
+          region=/ck.wadd.$$$$; trap '$(call fb,drop '$$region') >/dev/null 2>&1 || :' EXIT; \
+          (export CK_FB=$$region; expect 'node #33' ground/verified-wadd.ck "$$d/$$phase"); \
+          printf 'region("%s") cell("verified.wadd.install") inspect {.who, .when .previous blueprint, .how .publication blueprint, .why .check-result, .why .goal}\n' "$$region" | ./ck text nums/ask.ck > "$$d/refusal"; \
+          printf 'verified.wadd\tbytes\tb.missing\tproof-refused\t(antt.equal (antt.sum 0 1) (antt.sum 0 0))\n' | cmp - "$$d/refusal" || { cat "$$d/refusal"; exit 1; }; \
+        else expect 'node #33' ground/verified-wadd.ck "$$d/$$phase"; fi; \
       done; echo "wadd: checked and entered on cold start and restart, refused a changed proof and intact code for x+x before entry" \
     );; esac; \
     if [ "$$host" = Darwin ] || [ "$$host" = Linux ]; then \
@@ -2861,7 +2871,10 @@ define native_cpus
       CK_SHARE_BYTES=$$sb CK_SHARE=$$r86.l "$$runner" run "$$work/lane-joiner.ck" $(MEMBER) > /dev/null 2>&1 || true; cat ground/lane-read.ck >&7; exec 7>&-; wait $$l86 || true; $(call fb,drop $$r86.l) 2>/dev/null || :; \
       [ "$$(cat "$$work/lane-read.$$cpu")" = 'node (#16)' ] || { echo "native: $$cpu code x64.floor writes answers otherwise than the walker: $$(cat "$$work/lane-read.$$cpu")"; exit 1; }; fi; \
     case "$$host" in Darwin|Linux) said=$$("$$runner" run ground/sqlite.ck </dev/null 2>&1) || :; [ "$$said" = 'node (#16 [#4 19] [#4 0a] [#4 a000] (#16))' ] || { echo "native: $$cpu: the SQLite files read, written and taken back in ground/sqlite.ck differ from what sqlite3 holds: $$said"; exit 1; }; \
-      said=$$("$$runner" run ground/queries.ck </dev/null 2>&1) || :; [ "$$said" = 'node (#16 [#4 36] [#4 2a] (#16))' ] || { echo "native: $$cpu: the shared queries of ground/queries.ck are answered otherwise than PostgreSQL 14 does, by lists, a file sqlite3 made or a file written here: $$said"; exit 1; };; esac; \
+      said=$$("$$runner" run ground/queries.ck </dev/null 2>&1) || { echo "native: $$cpu: ground/queries.ck failed: $$said"; exit 1; }; \
+      compared=$$(printf '%s\n' "$$said" | sed -n 's/^node //p' | ./ck text lens/show-canonical.ck lens/all.ck); \
+      printf '%s\n' "$$compared" | grep -Eqx '\(list [1-9][0-9]* [1-9][0-9]* \(list\)\)' || { echo "native: $$cpu: query cases, checks and differences against PostgreSQL 14: $$compared"; exit 1; }; \
+      echo "queries: $$cpu cases, checks and differences against PostgreSQL 14: $$compared";; esac; \
     case "$$host" in Darwin|Linux) said=$$("$$runner" run ground/cipher.ck </dev/null 2>&1) || :; [ "$$said" = 'node (#16)' ] || { echo "native: $$cpu: crypto/cipher.ck does not hold in the parts ground/cipher.ck names: $$said"; exit 1; };; esac; \
     said=$$("$$runner" run ground/curve.ck </dev/null 2>&1) || :; [ "$$said" = 'node (#16)' ] || { echo "native: $$cpu: crypto/curve.ck does not hold in the parts ground/curve.ck names: $$said"; exit 1; }; \
     said=$$("$$runner" run ground/certificate.ck </dev/null 2>&1) || :; [ "$$said" = 'node (#16)' ] || { echo "native: $$cpu: crypto/certificate.ck does not hold in the parts ground/certificate.ck names: $$said"; exit 1; }; \
@@ -3022,22 +3035,46 @@ define observe_room_writes
 ( set -eu; name=/ck.room-writes.$$$$; work=$(scratch_dir); \
   writer=; trap 'if [ -n "$$writer" ]; then kill "$$writer" 2>/dev/null || :; wait "$$writer" || :; fi; $(call fb,drop '$$name') >/dev/null 2>&1 || :; rm -rf "$$work"' EXIT; \
   mkfifo "$$work/resume"; \
-  printf '(let firstRoom (take list 5) block (take list 13) a (store block 0 4 41) b (cas block 0 4 41 42) c (cas block 0 4 41 43) shown (file "%s/key" (handle block) store) trial (first (choice (seq (store block 0 4 43) (store firstRoom 0 4 97) (cas block 0 4 43 44) (cas block 0 4 43 45) (store block 5 8 26) (need (file "%s/resume")) (need no)) yes)) (tuple (handle firstRoom) (handle block) (load block 0 4) (handle [room 0800000000000000]) (handle [room ffffffffffffffff])))' "$$work" "$$work" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/write"; \
+  printf '(let firstRoom (take list 5) block (take list 13) a (store block 0 4 41) b (cas block 0 4 41 42) c (cas block 0 4 41 43) shown (file "%s/key" (handle block) store) announced (file "%s/note" (handle firstRoom) store) trial (first (choice (seq (hold block 61) (hold firstRoom 40) (note firstRoom 97) (hold block 62) (hold firstRoom 98) (store block 0 4 43) (store firstRoom 0 4 97) (cas block 0 4 43 44) (cas block 0 4 43 45) (store block 5 8 26) (need (file "%s/resume")) (need no)) yes)) (tuple (handle firstRoom) (handle block) (load block 0 4) (handle [room 0800000000000000]) (handle [room ffffffffffffffff]) (first (choice (seq (need (held block)) 1) 0)) (held firstRoom)))' "$$work" "$$work" "$$work" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/write"; \
   CK_FB=$$name ./ck run "$$work/write" > "$$work/result" & writer=$$!; exec 8>"$$work/resume"; \
   handle=$$(od -An -tu8 "$$work/key" | tr -d '[:space:]'); \
+  note_handle=$$(od -An -tu8 "$$work/note" | tr -d '[:space:]'); \
+  inspect_cell() { printf 'region("%s") %s inspect-cell-writes %s\n' "$$name" "$$1" "$$2" | ./ck text nums/ask.ck; }; \
+  inspect_cell "$$handle" '{.when .trail-index, .who .program blueprint, .how, .why .checkpoints .0 blueprint}' > "$$work/cells"; \
+  inspect_cell "$$note_handle" '{.when .trail-index, .who .program blueprint, .how, .why blueprint}' >> "$$work/cells"; \
+  printf '0\thold\t(reflect.was-empty)\tchoice\n3\thold\t(reflect.undo-hold 61)\tchoice\n1\thold\t(reflect.was-empty)\treflect.undo-context\n2\tnote\t(reflect.keep-note 97)\tb.missing\n4\thold\t(reflect.undo-hold 97)\treflect.undo-context\n' | cmp - "$$work/cells" || { cat "$$work/cells"; exit 1; }; \
   printf 'region("%s") %s inspect-writes {.when .previous-writes, .who .program blueprint, .how .first-word, .how .word-count, .why .checkpoints .0 blueprint}\n' "$$name" "$$handle" | ./ck text nums/ask.ck > "$$work/pending"; \
   printf '2\tstore\t0\t1\tchoice\n3\tcas\t0\t1\tchoice\n4\tstore\t4\t3\tchoice\n' | cmp - "$$work/pending" || { cat "$$work/pending"; exit 1; }; \
   printf resume >&8; exec 8>&-; wait "$$writer"; writer=; \
   sed -n 's/^node //p' "$$work/result" | ./ck text lens/show-canonical.ck lens/all.ck > "$$work/answer"; \
-  set -- $$(sed -n 's/^(list \(.*\))$$/\1/p' "$$work/answer"); test "$$#" = 5 && test "$$3" = 42 || exit 1; \
+  set -- $$(sed -n 's/^(list \(.*\))$$/\1/p' "$$work/answer"); test "$$#" = 7 && test "$$3" = 42 && test "$$6" = 0 && test "$$7" = 97 || exit 1; \
   printf 'region("%s") %s inspect-writes\n' "$$name" "$$2" | ./ck text nums/ask.ck > "$$work/rolled"; test ! -s "$$work/rolled"; \
+  inspect_cell "$$2" "" > "$$work/restored"; test ! -s "$$work/restored"; \
   inspect_room() { printf 'region("%s") %s inspect-node %s\n' "$$name" "$$1" "$$2" | ./ck text nums/ask.ck; }; \
   inspect_room "$$1" '{.who .program, .when .writes, .how .layout, .how .capacity, .how .last-writer blueprint}' > "$$work/rooms"; \
   inspect_room "$$2" '{.who .program, .when .writes, .how .layout, .how .capacity, .how .last-writer blueprint, .how .last-writer .4}' >> "$$work/rooms"; \
   for invalid in "$$4" "$$5"; do inspect_room "$$invalid" '{.what .form, .when, .how}' >> "$$work/rooms"; done; \
   reference_writer=$$(printf 'region("%s") %s record("nodes") .by\n' "$$name" "$$2" | ./ck text nums/ask.ck); test -n "$$reference_writer"; \
   printf '(take list 5)\t0\tlist\t5\ttake\n%s\t2\tlist\t13\tcas\t%s\nroom\t(b.missing)\t(b.missing)\nroom\t(b.missing)\t(b.missing)\n' "$$reference_writer" "$$3" | cmp - "$$work/rooms" || { cat "$$work/rooms"; exit 1; }; \
-  echo 'room reflection: allocation, writes, failed swap, rollback and invalid references agree with the retained region' )
+  publish_key() { \
+    $(call fb,drop $$name) >/dev/null; \
+    printf '(tuple (handle "%s"))' "$$1" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/key.ck"; \
+    CK_FB=$$name ./ck run "$$work/key.ck" > "$$work/posted" & publisher=$$!; wait "$$publisher"; \
+    key=$$(sed -n 's/^node //p' "$$work/posted" | ./ck text lens/show-canonical.ck lens/all.ck | sed -n 's/^(list \([0-9]*\))$$/\1/p'); test -n "$$key"; \
+    set -- $$(inspect_room "$$key" '{.where .collection, .where .process-id, .where .reclaims, .what .content}'); \
+    test "$$#" = 5 && test "$$2" = "$$publisher" || exit 1; collection=$$1; reclaims=$$3; digest=$${5%\]}; \
+  }; \
+  guard_key() { inspect_room "$$key" "at-node(\"$$name\",$$key,$$collection,$$1,$$reclaims,\"$$2\") .what .value"; }; \
+  publish_key six.left; original=$$key; old_collection=$$collection; old_pid=$$publisher; old_digest=$$digest; \
+  printf '(seq (step (read (file "region/all.ck"))) (fb.watch "%s") (let beforeValue (fb.node %s) pauseHere (file "%s/resume") again (fb.watch "%s") (tuple beforeValue (fb.node %s))))' "$$name" "$$key" "$$work" "$$name" "$$key" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/remap"; \
+  ./ck run "$$work/remap" > "$$work/seen" & writer=$$!; exec 8>"$$work/resume"; \
+  publish_key six.next; test "$$original" = "$$key" && test "$$old_collection" = "$$collection" || exit 1; \
+  printf resume >&8; exec 8>&-; wait "$$writer"; writer=; \
+  sed -n 's/^node //p' "$$work/seen" | ./ck text lens/show-canonical.ck lens/all.ck > "$$work/sequence"; \
+  printf '(list "six.left" "six.next")\n' | cmp - "$$work/sequence"; \
+  guard_key "$$publisher" "$$digest" > "$$work/accepted"; printf 'six.next\n' | cmp - "$$work/accepted"; \
+  guard_key "$$old_pid" "$$digest" > "$$work/stale"; guard_key "$$publisher" "$$old_digest" >> "$$work/stale"; test ! -s "$$work/stale"; \
+  echo 'room and cell reflection: writes, notes, failed swap, rollback, invalid references and remapping agree with independent observations' )
 endef
 
 native-host: ck
