@@ -133,6 +133,59 @@ Its methods `reflect.names`, `reflect.calls`, `reflect.answers`, `reflect.steps`
 `reflect.leaves` read the witness cells described in [kinds](kinds.md).
 A missing name table yields an empty list. Counts start at zero.
 
+### Which call returned a value
+
+To keep individual results, add `answers` and a limit after the skip
+count in the [package observer](kinds.md). For example, to observe the
+writer while it prepares a TypeScript view, run
+
+```sh
+make kinds
+printf 'nums/write-text.ck\n127\nanswers\n20\nnums/write.ck\n' | ./ck text nums/kind-observing.ck > flow.ck
+printf 'nums/arm.ck\nnums/lang-typescript.ck\n' | CK_MEMORY_BYTES=2147483648 ./ck text flow.ck > returns.ck
+make ask Q='"returns.ck" open .reports * {.who, .when .ordinal, .how .call-number, .how .answer-number, .what .form}'
+make ask Q='"returns.ck" open .omitted'
+```
+
+`who` names the wrapped function or receiver method. `where.content`
+identifies its original recipe. `when` gives the local window, return
+order and machine steps sampled at call entry and answer. Nested calls
+can finish before their callers. Call and answer numbers in `how` count
+separately for each watched key. A generator can answer several times
+with the same call number, even with the same value. `what` describes
+the actual result. `why.arguments-id` identifies the argument tuple,
+including a method's receiver. It cannot establish the caller's intent.
+
+For a nested result, `why.caller` gives the nearest watched call active
+at entry. Ask for its key and call number alongside the nested result.
+
+```sh
+make ask Q='"returns.ck" open .reports * [.why blueprint = reflect.called-by] {.who, .how .call-number, .why .caller .watched, .why .caller .call-number}'
+```
+
+The caller includes its recipe ID, argument ID, window and entry step.
+It can be identified even when its own answer falls outside the limit.
+A resumed generator keeps its original caller. A failed alternative
+leaves no caller on the next branch. Between watched calls there may
+be unwatched calls. A report with `reflect.applied-to` records arguments
+alone. It makes no claim that the call was the program's entry point.
+Call numbers are local to a watched key in one run. Compare links only
+within the same recorded window. Nesting alone cannot establish which
+returned value a caller used.
+
+The limit bounds retained answers. Later answers still run and count
+toward `omitted`. A call with no answer has no return report. A saved
+window includes the values, which may themselves contain private data.
+Keep it within the original access boundary. To share a subset, project
+only the fields the reader may see.
+
+In Form, load `nums/kind-observe.ck` before the packages being observed.
+Use `kinds.begin-answers` with the limit before installing wrappers.
+`kinds.observe-keys` installs a selection together so nested calls can
+see each other. Pass the returned keys to `kinds.restore-keys` before
+calling `kinds.end-answers` with the window number. A wrapper from an
+earlier window cannot publish into a later one.
+
 ## A value and its occurrences
 
 `reflect.inspect` returns a `reflect.report` in NUMS. The fields are nodes, so a second
@@ -286,6 +339,35 @@ execution keeps its notes. The evaluator's ambient note store is outside
 the machine, so a restart or comparison that reads earlier notes also
 needs the corresponding environment. An equal recording establishes
 agreement under those inputs. It cannot prove authorship or authority.
+
+### Following an external operation
+
+Load `form/async.ck`. When a task parks, pass its complete pending
+result to `(async.capture pending disposition value)` in place of a
+ticket-only reply. Use `(quote async.done)` for an answer,
+`(quote async.faulted)` for a fault, `(quote fail)` to decline or
+`(quote async.cancelled)` with `no` to cancel. This consumes the live
+ticket once. A different task, request or generation returns
+`async.stale` with missing evidence and leaves the live request alone.
+
+Keep the outcome with the owner. To share the observation, publish only
+the receipt after checking access. Even IDs can reveal equality or
+identify a predictable answer. For a list of receipts, ask
+
+```
+make ask Q='region("/ck.name") cell("receipts") * inspect-effect {.who .task, .when .step, .how .disposition, .how .status}'
+make ask Q='"receipts.ck" open * inspect-effect {.where .before-id, .where .after-id, .why .request-id}'
+```
+
+`who` gives the task and ticket generation. `when.step` counts successful
+captures within this scheduler, starting at one. Ordinary replies do
+not advance it. `where` connects the pending result to the next result by
+content ID. If the task parks again, the next capture starts at that ID.
+`what.value` is the receipt. `how` distinguishes a provider fault from
+the outcome after recovery. `why` links the invocation and the supplied
+answer or reason. Cancellation has no response. The query checks the
+record shape and combinations of outcomes. A saved receipt alone cannot
+establish who operated the provider, external I/O or a global time.
 
 ### Following the allocating expression
 

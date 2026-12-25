@@ -49,7 +49,13 @@ static void *h_dlsym(void *handle, const char *name) { return handle == RTLD_DEF
 #define h_profile_clock() ((int64_t)clock_gettime_nsec_np(CLOCK_UPTIME_RAW)) /* elapsed awake time for timed and coded */
 static int64_t h_clock(int work) { return (int64_t)clock_gettime_nsec_np(work ? CLOCK_PROCESS_CPUTIME_ID : CLOCK_MONOTONIC_RAW); }
 #define STAMP(st, w) (st).st_##w##timespec   /* a file's time of change (m) or of status (c) as the host names it */
+/* A jump out of a handler that keeps no signal mask leaves the thread, for macOS, on the handler's stack, where the next overflow would
+ * find none: a signal whose handler returns gives the stack back. Elsewhere the stack pointer alone says it. */
+static void die(const char *); static void h_back(int sig, siginfo_t *info, void *at) { (void)sig; (void)info; ((ucontext_t *)at)->uc_onstack = 0; }
+static void h_landed(void) { struct sigaction sa, was; memset(&sa, 0, sizeof sa); sa.sa_sigaction = h_back; sa.sa_flags = SA_SIGINFO | SA_ONSTACK; sigemptyset(&sa.sa_mask);
+  sigaction(SIGFPE, &sa, &was); raise(SIGFPE); sigaction(SIGFPE, &was, NULL); }
 #else
+#define h_landed() ((void)0)
 static void *h_dlsym(void *handle, const char *name) { return dlsym(handle == (void *)(intptr_t)-2 ? RTLD_DEFAULT : handle, name); }   /* Darwin's default handle is -2, Linux's NULL. */
 #define h_profile_clock() h_clock(0)
 static int64_t h_clock(int work) { struct timespec t; clock_gettime(work ? CLOCK_PROCESS_CPUTIME_ID : CLOCK_MONOTONIC, &t); return (int64_t)t.tv_sec * 1000000000 + t.tv_nsec; }
@@ -270,9 +276,9 @@ static void *win_symbol(void *handle, const char *name) {
   return handle == (void *)(intptr_t)-2 || handle == RTLD_DEFAULT ? h_symbol(name) : h_dlsym(handle, name);
 }
 #endif
-static void h_guard(void (*on)(int), void *stack, size_t n) {
+static void h_guard(void (*on)(int), void *stack, size_t n) {   /* the signal is not held off in its handler: what jumps out of it has no mask to put back */
   stack_t ss; struct sigaction sa; memset(&sa, 0, sizeof sa); memset(&ss, 0, sizeof ss);
-  ss.ss_sp = stack; ss.ss_size = n; sa.sa_handler = on; sa.sa_flags = SA_ONSTACK; sigemptyset(&sa.sa_mask);
+  ss.ss_sp = stack; ss.ss_size = n; sa.sa_handler = on; sa.sa_flags = SA_ONSTACK | SA_NODEFER; sigemptyset(&sa.sa_mask);
   sigaltstack(&ss, NULL); sigaction(SIGSEGV, &sa, NULL); sigaction(SIGBUS, &sa, NULL); sigaction(SIGILL, &sa, NULL); sigaction(SIGFPE, &sa, NULL);
 }
 static uint64_t h_memory(void) {   /* the process's share of the machine's memory, not the free pages of one moment, which a neighbour's passing spike empties */
@@ -724,11 +730,10 @@ static int sha256_file(int fd, int cache, uint64_t prefix, uint8_t out[32], cons
   return 1; }
 
 /* The store compares content for equality and computes ids on demand. */
+static uint64_t natural(H h) { uint64_t v = 0; for (uint64_t i = nd[h].n; i > 0; i--) v = v << 8 | bytes[nd[h].off + i - 1]; return v; }   /* a leaf's bytes as a number, the lowest first */
 static long long catn(H h) {              /* catalogue number of h, or -1 */
   if (h >= 1 && h <= SEEDED) return h - 1;
-  if (!h || nd[h].comp || nd[h].bp != ROOT) return -1;
-  long long v = 0; for (uint32_t i = nd[h].n; i > 0; i--) v = v << 8 | bytes[nd[h].off + i - 1];
-  return v;
+  return !h || nd[h].comp || nd[h].bp != ROOT ? -1 : (long long)natural(h);
 }
 /* The statuses are rows of region/layout.ck (fb.statuses), made into fb.h: a number for each, S_OK the first, and its word. */
 typedef int Status;
@@ -909,17 +914,15 @@ static void store_init(void) {
 static H txt(const char *s) { Status why; return mk(0, E(TEXT), s, strlen(s), &why); }
 static int geti(H h, int64_t *out) {
   if (!h || nd[h].comp || nd[h].bp != E(INT) || nd[h].n > 8) return 0;
-  uint32_t n = (uint32_t)nd[h].n; const uint8_t *b = bytes + nd[h].off;
-  uint64_t u = (n && (b[n-1] & 0x80)) ? ~0ull : 0;
-  for (uint32_t i = n; i > 0; i--) u = u << 8 | b[i-1];
+  uint32_t n = (uint32_t)nd[h].n; const uint8_t *b = bytes + nd[h].off; uint64_t u = n ? (uint64_t)(int64_t)(int8_t)b[n-1] : 0;
+  while (n > 1) u = u << 8 | b[--n - 1];
   *out = (int64_t)u; return 1;
 }
 static H CK_LEAF_ABI mki(int64_t v) {
-  uint8_t b[8]; uint32_t n = 8;   /* The maker can itself box an argument before declining. */
-  for (int i = 0; i < 8; i++) b[i] = (uint8_t)((uint64_t)v >> (8 * i));
-  while (n > 1 && ((b[n-1] == 0x00 && !(b[n-2] & 0x80)) || (b[n-1] == 0xff && (b[n-2] & 0x80)))) n--;
-  if (n == 1 && b[0] == 0) n = 0;
-  return mk(0, E(INT), b, n, NULL);   /* Already minimal. */
+  static H few[256]; H h; int64_t is; uint32_t n = v != 0;   /* hints, as constant's: nearly every number code hands over is a small one */
+  if ((uint64_t)v < 256 && (h = known(few[v])) && geti(h, &is) && is == v) return h;
+  while (n && n < 8 && (int64_t)((uint64_t)v << (64 - 8 * n)) >> (64 - 8 * n) != v) n++;   /* the fewest bytes, lowest first as the processors hold them */
+  h = mk(0, E(INT), &v, n, NULL); if ((uint64_t)v < 256) few[v] = h; return h;   /* The maker can itself box an argument before declining. */
 }
 
 /* ---- section 6: stored nodes, read --------------------------------------------------------
@@ -1033,10 +1036,8 @@ static void unlink_vals(uint32_t vals, uint32_t c) {
   nlink -= c;
 }
 static long long argn(H x) {              /* which argument a node (arg k) names; -1 when it is not one */
-  H i = x && nd[x].comp && nd[x].bp == E(ARG) && nd[x].n == 1 ? KID(x, 0) : 0; long long j = 0;
-  if (!i || nd[i].comp || nd[i].bp != E(NAT) || nd[i].n > 3) return -1;
-  for (uint32_t b = nd[i].n; b > 0; b--) j = j << 8 | bytes[nd[i].off + b - 1];
-  return j;
+  H i = x && nd[x].comp && nd[x].bp == E(ARG) && nd[x].n == 1 ? KID(x, 0) : 0;
+  return !i || nd[i].comp || nd[i].bp != E(NAT) || nd[i].n > 3 ? -1 : (long long)natural(i);
 }
 /* Values in hand: the values of a node's children while its operation runs, and what a call is
  * given. They lie in the area values, taken from its top and all given back at the walker's next
@@ -1408,7 +1409,7 @@ static Ret adopt(int64_t base, int64_t lane, int64_t name, int64_t leave) {
 static void cutto(uint32_t c) { uint32_t i = ncp; while (i > c && cp[i-1].all != 2) i--; ncp = i; }
 /* A processor fault inside code a program gave returns to the walker (landed says what code answers); any other ends the process. */
 static void crashed(int sig) {
-  (void)sig; if (fb && coding && pthread_equal(pthread_self(), walker)) siglongjmp(*(back && !W->in_native ? back : &in_code), 1);   /* decline a replacement, fault a direct call */
+  (void)sig; if (fb && coding && pthread_equal(pthread_self(), walker)) { if (back && !W->in_native) siglongjmp(*back, 3); siglongjmp(in_code, 1); }   /* decline a replacement, fault a direct call */
   reads_flush(); put(2, "ck: the processor faulted outside any code a program gave it\n"); _exit(3);
 }
 static uint32_t left;
@@ -1420,8 +1421,9 @@ static void printing_dropped(uint32_t from) {            /* the marks of a print
 static Ret called(void *fn, const int64_t *a, int again, uint32_t count) {        /* coding: how deep in calls of code; coded, the clock's time in them */
   int was = coding; volatile int64_t t = was ? 0 : h_profile_clock();
   sigjmp_buf here, *outer = back; uint64_t text = ntext, parts = ntb; volatile Ret r = { 0, 3 };
-  if (again) switch (sigsetjmp(here, 1)) {
+  if (again) switch (sigsetjmp(here, 0)) {   /* without the signal mask, which the system is asked for: a hundred times what a call of code takes */
     case 2: r.k = 6; goto unwound;
+    case 3: h_landed();   /* fall through */
     case 1: W->mode = M_EVAL;
     unwound: printing_dropped(left); ntext = text; ntb = parts; goto done; }
   back = again ? &here : NULL;   /* Publish only the initialized checkpoint. */
@@ -1861,10 +1863,8 @@ static void word_store(uint8_t *p, int64_t w, int far, uint64_t v) {
   if (w == 1) ST(*(uint8_t *)p, (uint8_t)v); else if (w == 2) ST(*(uint16_t *)p, (uint16_t)v); else if (w == 4) ST(*(uint32_t *)p, (uint32_t)v); else ST(*(uint64_t *)p, v);
 }
 static uint64_t word_cas(uint8_t *p, int64_t w, uint64_t old, uint64_t v) {   /* what was there; it is v now when that was old */
-  if (w == 1) { uint8_t e = (uint8_t)old; CAS(*(uint8_t *)p, &e, (uint8_t)v); return e; }
-  if (w == 2) { uint16_t e = (uint16_t)old; CAS(*(uint16_t *)p, &e, (uint16_t)v); return e; }
-  if (w == 4) { uint32_t e = (uint32_t)old; CAS(*(uint32_t *)p, &e, (uint32_t)v); return e; }
-  uint64_t e = old; CAS(*(uint64_t *)p, &e, v); return e;
+#define SWAPPED(T) { T e = (T)old; CAS(*(T *)p, &e, (T)v); return e; }
+  if (w == 1) SWAPPED(uint8_t) else if (w == 2) SWAPPED(uint16_t) else if (w == 4) SWAPPED(uint32_t) else SWAPPED(uint64_t)
 }
 static const uint8_t parts_of[FAST + 1][2] = { [QUOTE] = {1, 1}, [ALL] = {1, 1}, [NEED] = {1, 1}, [LAYER] = {1, 1}, [OUTSIDE] = {1, 1}, [OUTCOME] = {0, 1}, [FAULT] = {1, 1}, [ENCODE] = {1, 1}, [DECODE] = {1, 1},
   [NOTHING] = {1, 1}, [UNBIND] = {1, 1}, [AT] = {1, 1}, [PEEK] = {2, 2}, [HELD] = {1, 1}, [NOTE] = {2, 2}, [HOLD] = {2, 2}, [HANDLE] = {1, 1}, [FAST] = {1, 2}, [BOUND] = {1, 2} };   /* the fewest and most parts an operation takes, where they are a row */
@@ -1950,7 +1950,7 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
     for (uint32_t j = 0; j < c && W->mode != M_FAULT; j++) {
       if (!a[j] || nd[a[j]].comp) { fault(S_KIND); return; }
       if (geti(a[j], &arg[j])) continue;
-      if (!j && nd[a[0]].bp == E(NAT)) { uint64_t o = 0; for (uint32_t i = (uint32_t)nd[a[0]].n; i-- > 0; ) o = o << 8 | bytes[nd[a[0]].off + i]; if (nd[a[0]].n > 8 || o % 8 || o + 8 > sizeof(Head)) { fault(S_RANGE); return; } memcpy(&arg[0], (uint8_t *)fb + o, 8); continue; }   /* a nat first is a row of the head: the address is the word it holds, and no node holds it */
+      if (!j && nd[a[0]].bp == E(NAT)) { uint64_t o = natural(a[0]); if (nd[a[0]].n > 8 || o % 8 || o + 8 > sizeof(Head)) { fault(S_RANGE); return; } memcpy(&arg[0], (uint8_t *)fb + o, 8); continue; }   /* a nat first is a row of the head: the address is the word it holds, and no node holds it */
       char *s = cstr(talloc((size_t)nd[a[j]].n + 1), a[j]);
       arg[j] = (int64_t)(intptr_t)(j ? (void *)s : host.symbol(s));
     }
@@ -2159,20 +2159,20 @@ static int foreign_node(H x) {
   for (uint64_t i = 0; i < nd[x].n; i++) if (!stands(KID(x, i), DEEP) && foreign_node(KID(x, i))) return 1;
   return 0;
 }
-static int valued(H y, H *v, int checked) {
-  long long op = nd[y].comp ? catn(nd[y].bp) : -1; uint32_t c = nd[y].n; H b[6], at = W->at;
-  if (!is(op, K_QUICK)) { /* Resolve simple shapes once, with the bindings in force now. */
-    const Activation *e = &act[W->env];
-    if (!checked && (op < 0 ? nd[y].comp : !is(op, K_STANDS))) return 0;
-    if ((nbind || nout) && bound(nd[y].comp && (op >= QUOTE || op < 0) ? nd[y].bp : 0, E(STEP), e->lim)) return 0;
-    if (op == ARG) { long long j = argn(y); return j >= 0 && j < e->n && (*v = ARGS(e->off)[j].v) != 0; }
-    if (op == QUOTE) return c == 1 && (*v = KID(y, 0)) != 0;
-    return (*v = op == SELF ? e->recipe : y) != 0; }
+static int compound_value(H y, H *v, int checked, long long op);
+HOT int valued(H y, H *v, int checked) {
+  long long op = nd[y].comp ? catn(nd[y].bp) : -1; if (is(op, K_QUICK)) return compound_value(y, v, checked, op);
+  const Activation *e = &act[W->env];
+  if (!checked && (op < 0 ? nd[y].comp : !is(op, K_STANDS))) return 0;
+  if ((nbind || nout) && bound(nd[y].comp && (op >= QUOTE || op < 0) ? nd[y].bp : 0, E(STEP), e->lim)) return 0;
+  if (op == ARG) { long long j = argn(y); return j >= 0 && j < e->n && (*v = ARGS(e->off)[j].v) != 0; }
+  return (*v = op == SELF ? e->recipe : op != QUOTE ? y : nd[y].n == 1 ? KID(y, 0) : 0) != 0; }
+static int compound_value(H y, H *v, int checked, long long op) {
+  H b[6], at = W->at; uint32_t c = nd[y].n;
   if ((!checked && !stands(y, DEEP)) || ((nbind || nout) && bound(nd[y].bp, E(STEP), act[W->env].lim))) return 0;
   for (uint32_t j = 0; j < c; j++) if (!valued(KID(y, j), &b[j], 1)) return 0;
   W->at = y; base(op, b, c, W->env, y); if (W->mode == M_FAULT) return 0;
-  W->at = at; *v = W->v; return 1;
-}
+  W->at = at; *v = W->v; return 1; }
 /* A part of a seq done where it stands: a value (0), the need of one (1), the cut of such a need (2); t is the node valued. -1: it is walked. */
 static int part(H s, H *t) {
   int k = 0; uint64_t lim = act[W->env].lim;
@@ -2246,9 +2246,9 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
       break; }
     case SELF: if (!act[W->env].recipe) fault(S_NO_RECIPE); else answer(act[W->env].recipe); break;
     case LET:                             /* (let $k v body): body runs on the same arguments, with argument k being v */
-      if (c != 3 || argn(KID(x, 0)) < 0) { fault(S_ARITY); break; }
+      if (c != 3 || (i = (uint32_t)argn(KID(x, 0))) == UINT32_MAX) { fault(S_ARITY); break; }
       if (valued(KID(x, 1), &v, 0)) {      /* a value that stands: the let's activation is made now, as its return makes it */
-        uint32_t j = (uint32_t)argn(KID(x, 0)); W->env = again(W->env, j + 1); ARGS(act[W->env].off)[j] = (Argument){ v, 0 }; W->x = KID(x, 2); break; }
+        W->env = again(W->env, i + 1); ARGS(act[W->env].off)[i] = (Argument){ v, 0 }; W->x = KID(x, 2); break; }
       if (W->mode == M_FAULT) break;
       W->k = push(F_LET, x, 0, W->env, W->cut, 0, W->k, 0); W->x = KID(x, 1); break;
     case SEQ:                             /* none: yes, as the parts below answer when there are none */
