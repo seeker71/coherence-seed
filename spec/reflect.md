@@ -448,6 +448,31 @@ the machine, so a restart or comparison that reads earlier notes also
 needs the corresponding environment. An equal recording establishes
 agreement under those inputs. It cannot prove authorship or authority.
 
+### Which step received a returned value
+
+Use `(eval.transfers initial limit recording)` with the same trusted inputs
+as `eval.matches?`. It checks the entire recording before answering.
+A mismatch gives no answer. A valid recording gives one list, possibly
+empty. Each `eval.transfer` names the initial machine by content ID and
+pairs a producer ending in `eval.mode-return` with its next event. There
+is no pair across an unfinished boundary. Extend the recording first.
+
+For `((20 + 22) + (21 * 2))`, both inner expressions return 42. Inspect
+the receiver's pending argument position to see which supplied each input.
+A return can also go to a sequence that discards it. The pair establishes
+delivery to a step. It cannot by itself establish dependence of the final
+result on that value. Identical runs can produce identical pairs.
+
+Save the list with `bin.write` or publish it in a cell within the same
+access boundary. The events include expressions and values. Reading a
+saved list displays its claims. Replay the original recording and compare
+the list before trusting a copy.
+
+```sh
+make ask Q='"transfers.ck" open * [.producer .value = 42] {.producer .ordinal, .producer .goal, .receiver .goal, .receiver .context}'
+make ask Q='region("/ck.name") cell("transfers") * .receiver inspect-event {.when .step, .how .goal, .why}'
+```
+
 ### Continuing a recording after restart
 
 Use `(eval.extend-recording initial prefixLimit candidate extra)` to
