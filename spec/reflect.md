@@ -529,6 +529,36 @@ readers. For a separate framebuffer, serialize only this list with
 `bin.write` and pass it to a fresh publisher. A cell in the evaluator's
 own framebuffer leaves the rest of that region visible to its readers.
 
+### Which arguments reached an application
+
+Use `(eval.frozen-operands initial limit expected saved)` with the same
+trusted inputs as `eval.frozen-edges`. It yields one list on agreement,
+including an empty list if no strict argument list was completed.
+An invalid recording gives no answer.
+
+Each `eval.operand` names the step that returned the argument, the step
+that attempted the application and the zero-based argument position.
+The first step is missing if the recording starts after that return.
+Pending arguments produce no rows until the evaluator reaches the last
+slot. An application that starts a function body, parks or faults can
+still have received arguments. This view covers `eval.k-args`. It does
+not claim that a result depended on every argument.
+
+For example, in `((10 + (choice 1 1)) + (10 + 100))` the two attempts
+at the left addition use the same original 10 and distinct returns of 1.
+The right addition has its own 10. Replay restores argument writers at
+choice points, so equal values and reused slots remain distinguishable.
+
+```sh
+make ask Q='"operands.ck" open * {.from-step, .to-step, .argument-index}'
+make ask Q='region("/ck.name") cell("operands") * [.argument-index = 0] {.from-step, .to-step}'
+```
+
+These rows disclose positions and execution patterns. Apply the same
+publication boundary as for return links. Keep `eval.checked-path` in
+the private process. It contains intermediate machines, including
+bindings, pending work and values that a rollback can later remove.
+
 ### Continuing a recording after restart
 
 Use `(eval.extend-recording initial prefixLimit candidate extra)` to
