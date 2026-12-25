@@ -2810,8 +2810,10 @@ define native_cpus
     case "$$cpu" in arm64|aarch64) ( \
       d="$$work/wadd"; mkdir -m 700 "$$d" "$$d/images" "$$d/digests"; \
       unset CK_NO_BOOT CK_SHARE; export CK_IMAGES="$$d/images" CK_DIGESTS="$$d/digests"; \
+      prior=; pin=; \
       for phase in saved proof-refused restored refused; do \
-        printf '(note "wadd phase" "%s")' "$$phase" | ./ck text lens/to-nodes.ck lens/all.ck >"$$d/$$phase"; \
+        archive="$$d/$$phase.history"; \
+        printf '(seq (note "wadd phase" "%s") (note "wadd archive" "%s") %s)' "$$phase" "$$archive" "$$prior" | ./ck text lens/to-nodes.ck lens/all.ck >"$$d/$$phase"; \
         if [ "$$phase" = proof-refused ]; then ( \
           case "$$runner" in /*) ;; *) runner="$$PWD/$$runner";; esac; \
           mkdir "$$d/tree"; cp -R nums "$$d/tree/"; \
@@ -2822,6 +2824,13 @@ define native_cpus
           region=/ck.wadd.$$$$; trap '$(call fb,drop '$$region') >/dev/null 2>&1 || :' EXIT; \
           (export CK_FB=$$region; expect 'node #33' ground/verified-wadd.ck "$$d/$$phase"); \
           printf 'region("%s") cell("verified.wadd.install") inspect {.who, .when .previous blueprint, .how .publication blueprint, .why .check-result, .why .goal}\n' "$$region" | ./ck text nums/ask.ck > "$$d/refusal"; \
+          fields='{.what .content, .when .previous, .how .publication blueprint, .why .check-result}'; \
+          printf 'region("%s") cell("wadd attempts") attempts %s\n' "$$region" "$$fields" | ./ck text nums/ask.ck >"$$d/live"; \
+          latest=$$(printf '"%s" open id\n' "$$archive" | ./ck text nums/ask.ck); \
+          printf '"%s" inspect-attempts("%s") %s\n' "$$archive" "$$latest" "$$fields" | ./ck text nums/ask.ck >"$$d/recorded"; \
+          cmp "$$d/live" "$$d/recorded"; \
+          awk -F'\t' 'BEGIN {parent="(b.missing)"} NF!=4 || $$2!=parent {exit 1} {parent=$$1; answer=answer ($$3=="nums.artifact" && $$4=="proved" ? "+" : ($$3=="b.missing" && $$4=="proof-refused" ? "-" : "?"))} END {if (answer!="-++-+---++-+--") exit 1}' "$$d/recorded"; \
+          printf '"%s" inspect-attempts("%s")\n' "$$archive" "$$pin" | ./ck text nums/ask.ck >"$$d/stale"; test ! -s "$$d/stale"; \
           printf 'verified.wadd\tbytes\tb.missing\tproof-refused\t(antt.equal (antt.sum 0 1) (antt.sum 0 0))\n' | cmp - "$$d/refusal" || { cat "$$d/refusal"; exit 1; }; \
         elif [ "$$phase" = restored ]; then \
           region=/ck.wadd.inputs.$$$$; trap '$(call fb,drop '$$region') >/dev/null 2>&1 || :' EXIT; \
@@ -2836,6 +2845,9 @@ define native_cpus
           printf 'nums.install-decision\tb.missing\tb.missing\n' | cmp - "$$d/mixed"; \
           $(call fb,drop $$region) >/dev/null; trap - EXIT; \
         else expect 'node #33' ground/verified-wadd.ck "$$d/$$phase"; fi; \
+        pin=$$(printf '"%s" open id\n' "$$archive" | ./ck text nums/ask.ck); \
+        cat "$$archive" "$$archive" >"$$d/damaged"; \
+        prior="(note \"wadd prior\" \"$$archive\") (note \"wadd pin\" [bytes $$pin]) (note \"wadd damaged\" \"$$d/damaged\")"; \
       done; echo "wadd: checked and entered on cold start and restart, refused a changed proof and intact code for x+x before entry" \
     );; esac; \
     if [ "$$host" = Darwin ] || [ "$$host" = Linux ]; then \

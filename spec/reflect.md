@@ -321,9 +321,44 @@ make ask Q='region("/ck.name") cell("verified.wadd.install") inspect {.who, .whe
 ```
 
 The entry and source ID identify the declaration. `when.previous` links
-to the preceding decision by content ID when one was available. The link
-orders attempts in that installer. It does not preserve older records or
-establish a timeline across restarts.
+to the preceding decision by content ID when one was available.
+
+### Installation history
+
+`nums.record-install` retains each superseded decision in the same region.
+A decision records an attempt, including a refusal. Its position in a chain
+orders it relative to earlier attempts. It supplies no wall-clock time.
+Recording a successor keeps a reference to the previous node. It does not
+copy the chain or write a file.
+
+Load `form/nodes.ck` and use `part.load` on `nums/reflect.ck` beside the
+installer. In Form, `(nums.attempts "verified.wadd.install")` returns the
+resumed prefix, earlier local decisions and the latest attempt in order.
+To keep that list, bind it to `history` and call
+`(nums.save-attempts path history)` with a dedicated destination. Keep the
+returned content ID separately. To expose the same snapshot in a named
+framebuffer, use `(note "wadd attempts" history)`.
+
+```sh
+make ask Q='region("/ck.name") cell("wadd attempts") attempts {.who, .when .previous, .why .check-result}'
+make ask Q='"decisions.ck" inspect-attempts("expected-id") {.where .position, .what .content, .how .publication blueprint, .why .check-result}'
+```
+
+Replace the expected ID with its full lowercase hexadecimal digits. Both
+queries check the entire sequence before returning a report. The first
+decision has no predecessor. Each later decision must identify the preceding
+one and all must name the same entry. Files must also match the pinned
+content ID and canonical encoding.
+
+In a fresh process, call
+`(nums.resume-attempts "verified.wadd.install" (quote verified.wadd) path expected)`
+before the first attempt. Here `expected` is the 32-byte ID. A successful
+resume attaches the prefix once. The current decision cell stays empty
+until the next installation attempt. The installer still checks the candidate
+and proof before publication. Saved decisions neither authorize execution
+nor establish the authorship or freshness of the supplied checkpoint.
+Separate processes can extend a common prefix independently. Keep each
+branch in its own file.
 
 `how.execution` names the attempted code on its target. `how.publication`
 holds the artifact published by this attempt or a missing value.
