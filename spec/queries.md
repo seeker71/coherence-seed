@@ -52,13 +52,18 @@ The class of the rows goes with a query from its table to its answer:
 `rows` gives a `List<T>`. In the nodes a kind is written `(b.instance table.select (list garden.plant))`; a call need not say its
 kinds, they follow from what it is given.
 
-In BML and C# a condition reads as in the language itself, `Plant.bed == "south" && Plant.seeds > 3`. In Python it has `&`, `|` and `~`,
-since `and` cannot be given a meaning there, and in Java and TypeScript it is a call, `and(equals(..), above(..))`. The signs are rows of each language, `write.operated`. The reader gives the
+In BML a condition reads as in the language itself, `Plant.bed == "south" && Plant.seeds > 3`. In Python it has `&`, `|` and `~`,
+since `and` cannot be given a meaning there, and in C#, Java and TypeScript it is a call, `and(equals(..), above(..))`: a C# record has
+its own `==`, which answers whether two members are the same one. The signs are rows of each language, `write.operated`. The reader gives the
 same nodes back from all five. A comparison between two parameters stays a call everywhere: with the sign it would read as a plain comparison.
 
 What does not fit is refused twice. The kind solver names it without running anything ([`kinds.md`](kinds.md), "Conflicts"), and the
 function that is called refuses it when the query is made: `Plant.bed == 7`, a condition over another class, an order by a member of
 another class, a column whose kind is not its member's.
+
+The C# compiler refuses the same: `Column("bed", Plant.BED, TEXT_KIND)` does not build where `Bed` is a whole number. The package check
+compiles the C# of the data packages, with classes `make types` wrote, on the runtime `nums/runtime-text.ck` writes (`Form.cs`). A member that
+can be missing has the kind of what it holds there, `Field<Plant, long>`, and a list of members of any kind is a list of `Field<Plant>`.
 
 `data/table.ck` holds these kinds, and `data/plan.ck` the plain tree under them that the databases read.
 

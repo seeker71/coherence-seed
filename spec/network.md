@@ -108,14 +108,14 @@ A class describes a row and its members are the columns. One description gives b
 its answer. In the C# view of `network/queries.ck` it reads:
 
 ```csharp
-TableOf(GRAPH_NODE, "graph_nodes", [Column("id", GraphNode.Id, TEXT_KIND), ..,
-    Column("updated_at", GraphNode.Updated, TIME_KIND), ..]);
+TableOf(GRAPH_NODE, "graph_nodes", [Column("id", GraphNode.ID, TEXT_KIND), ..,
+    Column("updated_at", GraphNode.UPDATED, TIME_KIND), ..]);
 
-RowsOf(GraphNodes()).Where(GraphNode.Type == Asks("type"))
-    .OrderBy(Descending(GraphNode.Updated)).Limit(50)
+RowsOf(GraphNodes()).Where(Equals<GraphNode, GraphNode, string>(GraphNode.TYPE, Asks("type")))
+    .OrderBy(Descending(GraphNode.UPDATED)).Limit(50)
 ```
 
-- **Fields**: `GraphNode.Type` is a value of its own in the nodes, a `b.member-ref`. A member the class lacks is
+- **Fields**: `GraphNode.TYPE` is a value of its own in the nodes, a `b.member-ref`. A member the class lacks is
   refused, both by the query and by the view.
 - **Classes**: a query carries the class of its rows, `Select<GraphNode>`, and its rows are a `List<GraphNode>`. A condition over
   another class and a value of another kind are refused before the query runs ([`queries.md`](queries.md), "What a query knows").
