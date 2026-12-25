@@ -287,6 +287,35 @@ the machine, so a restart or comparison that reads earlier notes also
 needs the corresponding environment. An equal recording establishes
 agreement under those inputs. It cannot prove authorship or authority.
 
+### Following an external operation
+
+Load `form/async.ck`. When a task parks, pass its complete pending
+result to `(async.capture pending disposition value)` in place of a
+ticket-only reply. Use `(quote async.done)` for an answer,
+`(quote async.faulted)` for a fault, `(quote fail)` to decline or
+`(quote async.cancelled)` with `no` to cancel. This consumes the live
+ticket once. A different task, request or generation returns
+`async.stale` with missing evidence and leaves the live request alone.
+
+Keep the outcome with the owner. To share the observation, publish only
+the receipt after checking access. Even IDs can reveal equality or
+identify a predictable answer. For a list of receipts, ask
+
+```
+make ask Q='region("/ck.name") cell("receipts") * inspect-effect {.who .task, .when .step, .how .disposition, .how .status}'
+make ask Q='"receipts.ck" open * inspect-effect {.where .before-id, .where .after-id, .why .request-id}'
+```
+
+`who` gives the task and ticket generation. `when.step` counts successful
+captures within this scheduler, starting at one. Ordinary replies do
+not advance it. `where` connects the pending result to the next result by
+content ID. If the task parks again, the next capture starts at that ID.
+`what.value` is the receipt. `how` distinguishes a provider fault from
+the outcome after recovery. `why` links the invocation and the supplied
+answer or reason. Cancellation has no response. The query checks the
+record shape and combinations of outcomes. A saved receipt alone cannot
+establish who operated the provider, external I/O or a global time.
+
 ### Following the allocating expression
 
 After `inspect-node`, use `inspect-producer` once for each writer link you
