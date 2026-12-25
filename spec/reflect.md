@@ -253,3 +253,25 @@ prefix and the digest through that package. This is the parent relation used by
 preceding the other. Returning to an earlier package restores its content while
 extending the history. Matching a history digest establishes neither approval
 nor the identity of the publisher. Restart still checks the approval and head.
+
+The verified AArch64 addition installer also records its latest attempt in
+the cell `"verified.wadd.install"`, separate from the active artifact.
+Query the retained framebuffer with
+
+```sh
+make ask Q='region("/ck.name") cell("verified.wadd.install") inspect {.who, .when, .how, .why}'
+```
+
+The entry and source ID identify the declaration. `when.previous` links
+to the preceding decision by content ID when one was available. The link
+orders attempts in that installer. It does not preserve older records or
+establish a timeline across restarts.
+
+`how.execution` names the attempted code on its target. `how.publication`
+holds the artifact published by this attempt or a missing value.
+`why.check-result` distinguishes an unsupported target, a source or encoding
+that did not match, a refused proof and a proved goal. When decoding
+succeeded, `why.goal` and `why.receipt` hold the equality and proposed proof.
+A proof alone cannot establish publication. Reflection checks the recorded
+shape and compares a claimed publication with the entry, source, execution
+and verdict. It grants no authority to install code.

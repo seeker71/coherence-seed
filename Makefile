@@ -2792,7 +2792,12 @@ define native_cpus
           for dir in */; do case "$$dir" in nums/) continue;; esac; ln -s "$$PWD/$$dir" "$$d/tree/$${dir%/}"; done; \
           printf '%s\n%s\n%s' nums/antt.ck '(list 0 1 1 2 1 2 2 3)' '(list 0 1 1 2 1 2 2 4)' | ./ck text lens/replace.ck lens/all.ck > "$$d/tree/nums/antt.ck"; \
           cd "$$d/tree"; expect 'node #33' ground/verified-wadd.ck "$$d/$$phase" \
-        ); else expect 'node #33' ground/verified-wadd.ck "$$d/$$phase"; fi; \
+        ); elif [ "$$phase" = refused ]; then \
+          region=/ck.wadd.$$$$; trap '$(call fb,drop '$$region') >/dev/null 2>&1 || :' EXIT; \
+          (export CK_FB=$$region; expect 'node #33' ground/verified-wadd.ck "$$d/$$phase"); \
+          printf 'region("%s") cell("verified.wadd.install") inspect {.who, .when .previous blueprint, .how .publication blueprint, .why .check-result, .why .goal}\n' "$$region" | ./ck text nums/ask.ck > "$$d/refusal"; \
+          printf 'verified.wadd\tbytes\tb.missing\tproof-refused\t(antt.equal (antt.sum 0 1) (antt.sum 0 0))\n' | cmp - "$$d/refusal" || { cat "$$d/refusal"; exit 1; }; \
+        else expect 'node #33' ground/verified-wadd.ck "$$d/$$phase"; fi; \
       done; echo "wadd: checked and entered on cold start and restart, refused a changed proof and intact code for x+x before entry" \
     );; esac; \
     if [ "$$host" = Darwin ] || [ "$$host" = Linux ]; then \
