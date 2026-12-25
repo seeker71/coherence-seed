@@ -292,7 +292,7 @@ define verify_packages
   head -1 "$$work/kinds.all" | sed 's/^ok /kinds: /'; \
   echo "kinds: nums/kinds.ck is what the solver answers for the nodes and what the cache keeps under the digest of ck and the node files, whose key moves with either; and in a copy with a scope of four asking again changes nothing; a wrong row, a row with no proof, a dropped row, a changed reason, a changed count, four changes of the nodes (a result that changes kind, a declared result that conflicts, a caller that no longer pays, a make of the wrong count), a reason for a field that has its proof, a reason of an unknown word and a new file that names a function are each refused";) > "$$work/kinds.out" 2>&1 & kinds=$$!; \
   gopackages=$$(compiled go | cut -f1 | tr '\n' ' '); \
-  views=; if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then views=nums/query.ck; fi; \
+  views=; if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then views="nums/query.ck nums/reflect.ck"; fi; \
   { for p in nums/write.ck nums/compile.ck $$views $$packages; do for l in java python csharp typescript bml rust; do echo "$$p $$l"; done; done; for p in $$views $$gopackages; do echo "$$p go"; done; if [ -n "$$views" ]; then for l in java python csharp typescript bml; do echo "data/linq.ck $$l"; done; fi; } | awk '!seen[$$0]++' > "$$work/renders"; \
   export work; xargs -P $(RENDERS) -L 1 sh -c 'name="$$work/$$(printf %s "$${0%.ck}" | tr / -).$$1"; if printf "%s\nnums/lang-%s.ck\n" "$$0" "$$1" | ./ck text nums/write-text.ck > "$$name" 2> "$$name.err"; then echo 0 > "$$name.rc"; else echo 1 > "$$name.rc"; fi' < "$$work/renders"; \
   rendered=$$(ls "$$work"/*.rc | wc -l | tr -d ' '); asked=$$(wc -l < "$$work/renders" | tr -d ' '); \
@@ -392,7 +392,7 @@ define verify_packages
   if "$$javac" -version > /dev/null 2>&1; then \
     parses() { "$$javac" -XDshould-stop.ifError=PARSE -XDshould-stop.ifNoError=PARSE -proc:none -d "$$work/classes" "$$@" > "$$work/javac.out" 2>&1; }; \
     jfiles=; for p in $$packages; do jfiles="$$jfiles $$work/$$(named "$$p").java"; done; \
-    if [ -n "$$views" ]; then parses "$$work/nums-query.java" || { head -20 "$$work/javac.out"; exit 1; }; fi; \
+    for view in $$views; do parses "$$work/$$(named "$$view").java" || { head -20 "$$work/javac.out"; exit 1; }; done; \
     parses $$jfiles || { head -20 "$$work/javac.out"; echo "packages: the Java above does not parse"; exit 1; }; \
     printf 'public final class P {\n    static void f() {\n        true;\n    }\n}\n' > "$$work/Planted.java"; \
     if parses "$$work/Planted.java"; then echo "javac took a statement that is only true; for Java"; exit 1; fi; \
@@ -780,6 +780,8 @@ define verify_packages
     [ -n "$${PACKAGES_COUNTS_TO:-}" ] || test "$$(clash "$$work/ts-clash")" -gt 0 || { echo "a runtime import that clashes with a declaration of the package was not found by the type check"; exit 1; }; \
     echo "packages: the TypeScript of the packages type-checks (strict) against the runtime made from the nodes with $$errors errors of its own, and writes $$anys kinds the nodes do not say as any"; \
     if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then \
+    cp "$$work/nums-reflect.typescript" "$$ts/nums-reflect.ts"; ./ck text nums/reflect-reference.ck > "$$ts/reflect-reference.ts"; \
+    (cd "$$ts" && deno check reflect-reference.ts && deno run reflect-reference.ts); \
     mkdir "$$work/ts-probe"; cp "$$ts/form.ts" "$$work/ts-probe/"; \
     printf 'import { count } from "./form.ts";\nexport const n: number = count([1]);\n' > "$$work/ts-probe/clean.ts"; \
     printf 'export const n: number = "text";\n' > "$$work/ts-probe/broken.ts"; \
