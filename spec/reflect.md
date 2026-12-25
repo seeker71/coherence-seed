@@ -241,6 +241,29 @@ IDs can be reused and counters can wrap. Matching observations cannot
 prove continuity, an unchanged mutable payload or the authenticity of an
 event.
 
+### Following the allocating expression
+
+After `inspect-node`, use `inspect-producer` once for each writer link you
+want to follow. Each step returns a new inspection report. For example,
+the writer of a computed number can be an addition, and the writer of
+the addition can be the expression that joined its operands.
+
+```sh
+make ask Q="region(\"$region\") $handle inspect-node inspect-producer {.where .handle, .what .value}"
+make ask Q="region(\"$region\") $handle inspect-node inspect-producer inspect-producer .what .value"
+```
+
+The writer stamp records the expression active when the runtime
+allocated the node. Equal results can share one handle. A later use of
+that handle leaves the original stamp in place. The stamp alone cannot
+tell which use supplied an argument, or when the expression ran.
+
+The selected region must still agree with the entire input report before
+and after reading the producer. The producer's value must also match the
+recorded program. A missing stamp, a changed report or an out-of-range
+handle gives no row. These checks sample the region and cannot detect
+every change between reads. The query follows only the requested links.
+
 ### Writes still on the rollback trail
 
 `inspect-writes` starts from the same room reference as `inspect-node`.
