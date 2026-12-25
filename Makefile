@@ -3022,22 +3022,28 @@ define observe_room_writes
 ( set -eu; name=/ck.room-writes.$$$$; work=$(scratch_dir); \
   writer=; trap 'if [ -n "$$writer" ]; then kill "$$writer" 2>/dev/null || :; wait "$$writer" || :; fi; $(call fb,drop '$$name') >/dev/null 2>&1 || :; rm -rf "$$work"' EXIT; \
   mkfifo "$$work/resume"; \
-  printf '(let firstRoom (take list 5) block (take list 13) a (store block 0 4 41) b (cas block 0 4 41 42) c (cas block 0 4 41 43) shown (file "%s/key" (handle block) store) trial (first (choice (seq (store block 0 4 43) (store firstRoom 0 4 97) (cas block 0 4 43 44) (cas block 0 4 43 45) (store block 5 8 26) (need (file "%s/resume")) (need no)) yes)) (tuple (handle firstRoom) (handle block) (load block 0 4) (handle [room 0800000000000000]) (handle [room ffffffffffffffff])))' "$$work" "$$work" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/write"; \
+  printf '(let firstRoom (take list 5) block (take list 13) a (store block 0 4 41) b (cas block 0 4 41 42) c (cas block 0 4 41 43) shown (file "%s/key" (handle block) store) announced (file "%s/note" (handle firstRoom) store) trial (first (choice (seq (hold block 61) (hold firstRoom 40) (note firstRoom 97) (hold block 62) (hold firstRoom 98) (store block 0 4 43) (store firstRoom 0 4 97) (cas block 0 4 43 44) (cas block 0 4 43 45) (store block 5 8 26) (need (file "%s/resume")) (need no)) yes)) (tuple (handle firstRoom) (handle block) (load block 0 4) (handle [room 0800000000000000]) (handle [room ffffffffffffffff]) (first (choice (seq (need (held block)) 1) 0)) (held firstRoom)))' "$$work" "$$work" "$$work" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/write"; \
   CK_FB=$$name ./ck run "$$work/write" > "$$work/result" & writer=$$!; exec 8>"$$work/resume"; \
   handle=$$(od -An -tu8 "$$work/key" | tr -d '[:space:]'); \
+  note_handle=$$(od -An -tu8 "$$work/note" | tr -d '[:space:]'); \
+  inspect_cell() { printf 'region("%s") %s inspect-cell-writes %s\n' "$$name" "$$1" "$$2" | ./ck text nums/ask.ck; }; \
+  inspect_cell "$$handle" '{.when .trail-index, .who .program blueprint, .how, .why .checkpoints .0 blueprint}' > "$$work/cells"; \
+  inspect_cell "$$note_handle" '{.when .trail-index, .who .program blueprint, .how, .why blueprint}' >> "$$work/cells"; \
+  printf '0\thold\t(reflect.was-empty)\tchoice\n3\thold\t(reflect.undo-hold 61)\tchoice\n1\thold\t(reflect.was-empty)\treflect.undo-context\n2\tnote\t(reflect.keep-note 97)\tb.missing\n4\thold\t(reflect.undo-hold 97)\treflect.undo-context\n' | cmp - "$$work/cells" || { cat "$$work/cells"; exit 1; }; \
   printf 'region("%s") %s inspect-writes {.when .previous-writes, .who .program blueprint, .how .first-word, .how .word-count, .why .checkpoints .0 blueprint}\n' "$$name" "$$handle" | ./ck text nums/ask.ck > "$$work/pending"; \
   printf '2\tstore\t0\t1\tchoice\n3\tcas\t0\t1\tchoice\n4\tstore\t4\t3\tchoice\n' | cmp - "$$work/pending" || { cat "$$work/pending"; exit 1; }; \
   printf resume >&8; exec 8>&-; wait "$$writer"; writer=; \
   sed -n 's/^node //p' "$$work/result" | ./ck text lens/show-canonical.ck lens/all.ck > "$$work/answer"; \
-  set -- $$(sed -n 's/^(list \(.*\))$$/\1/p' "$$work/answer"); test "$$#" = 5 && test "$$3" = 42 || exit 1; \
+  set -- $$(sed -n 's/^(list \(.*\))$$/\1/p' "$$work/answer"); test "$$#" = 7 && test "$$3" = 42 && test "$$6" = 0 && test "$$7" = 97 || exit 1; \
   printf 'region("%s") %s inspect-writes\n' "$$name" "$$2" | ./ck text nums/ask.ck > "$$work/rolled"; test ! -s "$$work/rolled"; \
+  inspect_cell "$$2" "" > "$$work/restored"; test ! -s "$$work/restored"; \
   inspect_room() { printf 'region("%s") %s inspect-node %s\n' "$$name" "$$1" "$$2" | ./ck text nums/ask.ck; }; \
   inspect_room "$$1" '{.who .program, .when .writes, .how .layout, .how .capacity, .how .last-writer blueprint}' > "$$work/rooms"; \
   inspect_room "$$2" '{.who .program, .when .writes, .how .layout, .how .capacity, .how .last-writer blueprint, .how .last-writer .4}' >> "$$work/rooms"; \
   for invalid in "$$4" "$$5"; do inspect_room "$$invalid" '{.what .form, .when, .how}' >> "$$work/rooms"; done; \
   reference_writer=$$(printf 'region("%s") %s record("nodes") .by\n' "$$name" "$$2" | ./ck text nums/ask.ck); test -n "$$reference_writer"; \
   printf '(take list 5)\t0\tlist\t5\ttake\n%s\t2\tlist\t13\tcas\t%s\nroom\t(b.missing)\t(b.missing)\nroom\t(b.missing)\t(b.missing)\n' "$$reference_writer" "$$3" | cmp - "$$work/rooms" || { cat "$$work/rooms"; exit 1; }; \
-  echo 'room reflection: allocation, writes, failed swap, rollback and invalid references agree with the retained region' )
+  echo 'room and cell reflection: writes, notes, failed swap, rollback and invalid references agree with the retained region' )
 endef
 
 native-host: ck

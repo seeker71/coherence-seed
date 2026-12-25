@@ -1007,6 +1007,7 @@ reads independently, so keep the digest guard on the history request.
 make ask Q='region("/ck.name") 10000 inspect-node {.where, .who, .what .form}'
 make ask Q='region("/ck.name") 48728 inspect-node {.who .program, .when .writes, .how .last-writer}'
 make ask Q='region("/ck.name") 48728 inspect-writes {.when .trail-index, .when .previous-writes, .who .program, .how, .why}'
+make ask Q='region("/ck.name") 48728 inspect-cell-writes {.where, .when .trail-index, .who, .how, .why}'
 make ask Q='"path/to/object" check-source("expected-digest") {.verdict, .requested, .observed}'
 make ask Q='"path/to/object" inspect-history("expected-digest") [.where .position # = 1] {.when, .what .content}'
 ```

@@ -201,6 +201,25 @@ or when the runtime releases it. An empty result cannot establish that
 no store occurred. For a consistent comparison, hold the writer at a
 known checkpoint while reading.
 
+`inspect-cell-writes` takes a region handle for any node used as a cell
+key. A room can also be a key. Its cell and its payload have separate
+trails, so the same handle can answer both queries.
+
+Each report identifies the key in `what` and `where`, the observed writer
+in `who` when available and the cell trail index in `when`. For a hold,
+`how` is `reflect.was-empty` or `reflect.undo-hold` with the prior value.
+For a note, `reflect.keep-note` carries the noted value. Failure keeps
+that note, so only holds report covering rollback checkpoints in `why`.
+A hold saves the state at that step. A note on the same key can survive
+a rollback past earlier holds. The saved value alone cannot tell us
+what a hold wrote or what the final value will be.
+
+The reader checks the key, trail length and reclamation count again.
+Indices order one observation within one trail. They cannot order cell
+writes against room stores. Pause the writer for a consistent view.
+Once entries are released the query can return nothing even when a
+note still has a value.
+
 A `nums.artifact` describes a compilation. Reflection checks the outer shape,
 digest widths and input list. The entry names the declaration. The content
 identifier locates its source version when there is no file path. The semantic
