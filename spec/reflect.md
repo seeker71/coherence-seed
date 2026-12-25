@@ -492,6 +492,37 @@ answer or reason. Cancellation has no response. The query checks the
 record shape and combinations of outcomes. A saved receipt alone cannot
 establish who operated the provider, external I/O or a global time.
 
+### Following a provider settlement
+
+`provider/resume.ck` keeps its latest settlement check in the owner's
+framebuffer. Read it from the owner's region, or inspect a saved
+`reflect.provider-check` with the same query step.
+
+```sh
+make ask Q='region("/ck.name") cell("provider-check") inspect-effect {.who, .when .unix-seconds, .how .disposition, .how .status}'
+```
+
+On external acceptance, `who` records IDs for the pinned roster,
+listener key, dispatch ticket, authorized letter and signed answer.
+The broker checks the signature, rechecks the grant and matches the
+resident reply before recording this attribution. Local results and
+refusals carry `b.missing`. The key identifies a signing credential.
+The person operating it can remain unknown.
+
+`where` links the saved decision to the settlement. Time is the
+broker's host clock in Unix seconds at observation. `what.value`
+contains the check, including the input envelope and reason IDs.
+`how` gives the selected route and the acceptance or refusal.
+For a NUMS task using that route as its external effect with job ID
+and decision ID as arguments, `why.request-id` identifies the
+invocation and `why.response-id` identifies the settlement. Match
+both with the task receipt and retain the task's occurrence separately.
+
+The query checks structure and consistency. A copied check can be
+forged. It grants no access and does not replace verification against
+the signed answer and the current grant. Keep the region and its IDs
+private unless sharing is authorized.
+
 ### Replaying a task after restart
 
 Keep the initial machine, first pending result and ordered receipts

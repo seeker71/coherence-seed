@@ -1,7 +1,7 @@
 define verify_dispatch
 @set -eu; $(SAID) \
   area=$(scratch_dir); \
-  $(ends_started); trap 'ends $$$$; rm -rf "$$area"' EXIT; \
+  $(ends_started); trap 'ends $$$$; $(call fb,drop /ck.provider.$$$$) > /dev/null 2>&1 || :; rm -rf "$$area"' EXIT; \
   printf '#32' > "$$area/none"; \
   pc() { printf %s "$$1" > "$$area/mode"; ./ck text ground/provider-case.ck 3<"$$area/mode" 4<"$${4:-$$area/none}" <"$$2" >"$$3"; }; \
   word() { printf %s "$$1" | $(CANONICAL_WORDS); }; \
@@ -53,7 +53,16 @@ define verify_dispatch
   seal answer-signature "$$area/changed-answer" "$$area/altered"; \
   pc ledger "$$area/job" "$$area/ledger"; \
   unchanged() { pc was-untouched "$$area/settlement" "$$area/unchanged" "$$area/ledger"; testword "$$area/unchanged" yes; }; \
-  consume() { ./ck text provider/resume.ck 3<"$$dir/channel" 4<"$$1" 7<"$$area/dispatch" 8<"$$area/ledger" <"$${2:-$$area/attested}" >"$$area/settlement"; pc settled "$$area/settlement" "$$area/status"; }; \
+  consume() { \
+    response=$${2:-$$area/attested}; \
+    CK_FB=/ck.provider.$$$$ ./ck text provider/resume.ck 3<"$$dir/channel" 4<"$$1" 7<"$$area/dispatch" 8<"$$area/ledger" <"$$response" >"$$area/settlement"; \
+    printf 'region("/ck.provider.%s") cell("provider-check") inspect-effect .what .value\n' $$$$ | ./ck text nums/ask.ck >"$$area/check"; \
+    $(call fb,drop /ck.provider.$$$$) > /dev/null; \
+    ./ck text lens/to-nodes.ck lens/all.ck <"$$area/check" >"$$area/observed"; \
+    printf observed >"$$area/mode"; \
+    ./ck text ground/provider-case.ck 3<"$$area/mode" 4<"$$area/observed" 5<"$$1" 6<"$$area/dispatch" 7<"$$response" 8<"$$area/roster" 9<"$$area/letter" <"$$area/settlement" >"$$area/match"; \
+    testword "$$area/match" yes; pc settled "$$area/settlement" "$$area/status"; \
+  }; \
   consume "$$area/job" "$${PROVIDER_WITNESS:-$$area/attested}"; testword "$$area/status" share.allowed; pc completed "$$area/settlement" "$$area/completed" "$$area/answer"; testword "$$area/completed" yes; \
   for envelope in altered wrong-role; do consume "$$area/job" "$$area/$$envelope"; testword "$$area/status" ed25519.invalid-signature; unchanged; done; \
   consume "$$area/other"; testword "$$area/status" e.id; unchanged; \
@@ -79,6 +88,7 @@ define verify_dispatch
   ./ck text provider/dispatch.ck 5>"$$area/requests" <"$$area/returns" 3<"$$dir/channel" 4<"$$area/local-policy" 7<"$$area/job" >"$$area/served"; \
   wait "$$pid"; pc decision "$$area/served" "$$area/decision"; pc selected "$$area/decision" "$$area/kind"; testword "$$area/kind" provider.local; verify_trace; empty; \
   pc local-answer "$$area/served" "$$area/local-answer"; pc local-value "$$area/local-answer" "$$area/value"; testword "$$area/value" 42; \
+  cp "$$area/decision" "$$area/dispatch"; pc local-ledger "$$area/job" "$$area/ledger"; consume "$$area/job" "$$area/local-answer"; testword "$$area/status" share.allowed; \
   ./ck text provider/dispatch.ck 5>/dev/null </dev/null 3<"$$dir/channel" 4<"$$area/local-policy" 7<"$$area/job" >"$$area/uncertain-local"; \
   check_route "$$area/uncertain-local" provider.unserved '(list provider.local e.short)'; empty; \
   printf 'received canonical letter bytes: '; wc -c <"$$area/letter"; \
