@@ -241,6 +241,52 @@ IDs can be reused and counters can wrap. Matching observations cannot
 prove continuity, an unchanged mutable payload or the authenticity of an
 event.
 
+### Recording Form evaluation
+
+Load `nums/reflect.ck`, `nums/evaluate.ck` and `nums/evaluation-trace.ck`
+through `part.load`. Given an evaluator machine from `eval.start`, call
+`(eval.capture machine limit)` to execute up to that many transitions.
+A zero limit preserves the machine. A negative limit faults. Done, broken
+and parked states stop the walk, including a request for an external
+operation. The caller can resume from the returned machine. Recording
+retains intermediate states while building reports, so use bounded
+windows for a long evaluation.
+
+Each report describes a step of the NUMS evaluator. `who` names
+`eval.step`. The two IDs under `where` identify the input and output
+machines. The output ID of one transition matches the input ID of the
+next, including across windows. `when.step` counts from zero in each
+window. The same machine state can recur. State IDs alone cannot tell
+which process ran it or distinguish two identical runs.
+
+`how` gives both modes and the expression being evaluated, resumed or
+retried when present. `why` describes the pending continuation or choice
+by its kind and place. `what.value` depends on the output mode. For
+`eval.mode-eval` it is the next goal, for `eval.mode-fail` the failure
+reason, and otherwise the value register, including a fault or a parked
+invocation. Filter on the mode before interpreting a value as a result.
+
+```sh
+make ask Q='"run.ck" open .events * [.how .after-mode = eval.mode-return] {.when .step, .how .goal, .what .value}'
+make ask Q='"run.ck" open .final-state .mode'
+make ask Q='region("/ck.name") cell("reports") * {.where .before-id, .where .after-id}'
+```
+
+A recording contains its final machine, including bindings, cells and
+pending work. Keep it within the same access boundary. For a framebuffer
+reader that only needs reports, publish the event list alone with
+`note`, after checking the visible goals and results. Querying those
+reports does not run the program or certify its claims.
+
+`(eval.matches? machine limit candidate)` replays from a trusted initial
+machine under the supplied limit and compares the complete recording.
+It never resumes from the candidate. Evaluator notes made during replay
+are reversible holds, visible to later steps of that replay. Ordinary
+execution keeps its notes. The evaluator's ambient note store is outside
+the machine, so a restart or comparison that reads earlier notes also
+needs the corresponding environment. An equal recording establishes
+agreement under those inputs. It cannot prove authorship or authority.
+
 ### Following the allocating expression
 
 After `inspect-node`, use `inspect-producer` once for each writer link you
