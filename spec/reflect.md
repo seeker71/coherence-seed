@@ -362,8 +362,38 @@ make ask Q='region("/ck.name") cell("reports") * inspect-event {.where .before-i
 A recording contains its final machine, including bindings, cells and
 pending work. Keep it within the same access boundary. For a framebuffer
 reader that only needs events, publish the event list alone with
-`note`, after checking the visible goals and results. Querying those
+`note`, after checking the visible goals, keys and results. Querying those
 reports does not run the program or certify its claims.
+
+For writes and rollbacks inside a captured evaluation, select the events
+whose `how` is a `reflect.cell-step`.
+
+```sh
+make ask Q='"run.ck" open .events * inspect-event [.how blueprint = reflect.cell-step] {.when .step, .how .action, .how .key, .what .value, .how .removed, .how .added, .why .target}'
+```
+
+For `hold` and `note`, the key is the evaluated first argument and the
+value is the returned second argument. The recorder checks the argument
+continuation and both machine modes. A rebound recipe enters its body
+instead of returning a primitive write at that step. A failed argument
+or arity error supplies no write. Identical holds still yield distinct
+events even when the held cells stay the same.
+
+The lists under `removed` and `added` contain content IDs of changed
+`eval.cell` records, including their note counters. A note updates the
+ambient store and leaves these lists empty. It can supersede a held
+value. On `eval.rewind` the machine restored held cells. Match the
+removed IDs to earlier additions, and read `why` for the control that
+restored them. A restoration can affect several keys. Its key is missing
+and the output register still describes the next evaluator state.
+A restored hold can remain hidden behind a later note.
+
+The recording keeps these changes even after a branch ends. The IDs
+alone do not identify a unique occurrence or reveal a prior ambient
+note. A window can start after the original write. The query checks
+structure and action consistency. Replay from the initial machine is
+needed to verify the computed key and the changes. Older events with
+only a pending control still display without these claims.
 
 `(eval.matches? machine limit candidate)` replays from a trusted initial
 machine under the supplied limit and compares the complete recording.
