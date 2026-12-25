@@ -480,6 +480,46 @@ The query does not infer a time from the file or a reason beyond the
 recorded message. Older seven-field commit nodes give `(b.missing)` for
 the committer name and author time.
 
+To ask whether one recorded change precedes another, compare its commit ID
+with a second revision. For example, on a repository with loose commits,
+
+```sh
+make ask Q='"HEAD~1" commit-order(".","HEAD",8) {.left, .right, .relation, .unresolved}'
+make ask Q='42 contributions(".","HEAD",3) .when .oid commit-order(".","HEAD",8) .relation'
+```
+
+In Form use `(git.commit-order repo left right limit)`. The positive limit
+covers distinct commits across both endpoints. The walk starts with the
+resolved IDs in byte order so reversing a comparison visits the same set.
+The result retains both IDs, the `reflect.commit` stamps in `evidence` and
+the references that lack a stamp in `unresolved`. A repeated reference can
+appear more than once. The comparison uses parent links alone.
+
+* `same` means the two observed IDs agree. `before` means the left ID
+  occurs among the right's ancestors. `after` means the converse. A
+  witnessed path suffices even if older history is missing.
+* `incomparable` means neither endpoint can reach the other. An unresolved
+  parent shared by both cannot lead back to either without a cycle.
+  This conclusion assumes acyclic history. It says nothing about simultaneous execution.
+* `incomplete` means an endpoint is missing or the available links leave
+  the question open. Missing repository objects can also fault at read time.
+* `conflict` identifies different stamps for one ID or a cycle found while
+  comparing observed endpoints. Malformed stamps yield no comparison.
+
+To replay an answer, retain it with `(note "revision-order" answer)`. Use
+the full endpoint IDs from that answer in place of the example labels.
+
+```sh
+make ask Q='region("/ck.name") cell("revision-order") .evidence causal-order("left-id","right-id") .relation'
+```
+
+The same operation in NUMS is `(reflect.causal-order leftId rightId evidence)`.
+Each stamp needs a nonempty text ID, a list of nonempty parent IDs, an
+integer committer time and an integer author time or `(b.missing)`.
+Replay compares the supplied claims. It cannot authenticate the source
+or detect a moved branch. Pin the stored evidence ID separately when
+the distinction matters.
+
 The last argument of `git.open` selects repository-relative paths for status
 and working files. An empty list checks tracked paths. Include untracked
 paths explicitly. There is no directory scan, ignore matching or working
