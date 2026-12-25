@@ -786,6 +786,8 @@ test-inventory: ck gap-balance
 	  printf '(list 0 1 1)\tjson.peek\t(list 0 1)\tr.call\tjson.peek\t2\t1\tno\n(list 0 1 2 1)\tjson.peek\t(list 0 1 2)\tr.make\tlist\t1\t1\tno\n(list 1 1 0 1)\tjson.digit?\t(list 1 1 0)\tr.call\tjson.peek\t1\t1\tyes\n(list 2 0 1 1)\t(b.missing)\t(list 2 0 1)\tr.call\tjson.digit?\t1\t1\tyes\n' | cmp - "$$work/arguments"; \
 	  printf '"%s" inspect-tree {.where .position, .how .target, .how .quoted}\n' "$$work/uses" | ./ck text nums/ask.ck > "$$work/sites"; \
 	  printf '(list 0 1)\tjson.peek\tno\n(list 0 1 2)\tlist\tno\n(list 1 1 0)\tjson.peek\tyes\n(list 2 0)\tlist\tyes\n(list 2 0 1)\tjson.digit?\tyes\n' | cmp - "$$work/sites"; \
+	  printf '"%s" inspect-tree [.what .value = 42] ancestors("%s") {.where .position, .how .target, .how .quoted}\n' "$$work/uses" "$$work/uses" | ./ck text nums/ask.ck > "$$work/parents"; \
+	  printf '(list 0 1)\tjson.peek\tno\n(list 0 1 2)\tlist\tno\n(list 0 1)\tjson.peek\tno\n(list 1 1 0)\tjson.peek\tyes\n(list 2 0 1)\tjson.digit?\tyes\n(list 2 0)\tlist\tyes\n' | cmp - "$$work/parents"; \
 	  test "$$(printf '%s\n' '42 inspect inspect .what .form' | ./ck text nums/ask.ck)" = reflect.report; \
 	  printf '%s' '(list (r.type arm.field (b.object (b.method arm.fits? (b.function int)))) (r.type math.add-bits (r.call math.add-bits 42)) (quote 42))' | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/documented"; \
 	  printf '"%s" inspect-tree intent .why .statements * [.target at(1) = arm.fits?] .message\n' "$$work/documented" | ./ck text nums/ask.ck >"$$work/read-docs"; \

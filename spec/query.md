@@ -1073,7 +1073,9 @@ make ask Q='region("/ck.name") inspect-declines {.when .step, .who, .where .offs
 ```
 
 `inspect-file` reads the stored root. `inspect-tree` visits each occurrence in
-preorder, including quoted children. `inspect-declines` reads the selected run's
+preorder, including quoted children. `ancestors("nums/antt.ck")` checks a
+report against that source and returns its parents up to the root.
+`inspect-declines` reads the selected run's
 fallback records. [Reflection](reflect.md) describes the evidence for each field.
 
 For a retained run, replace the region and handle with the ones being examined.

@@ -256,6 +256,19 @@ This describes syntax. Even an unquoted site can be in an untaken branch.
 The walk follows stored children only, so a recursive call contributes a
 site without causing another visit to the callee's definition.
 
+Use `ancestors` on an unmodified `inspect-tree` report to see the surrounding
+expressions, nearest parent first. Select the source explicitly. The reader
+reconstructs the occurrence from that tree and checks the entire report before
+returning any parent. A different path, changed edition, invalid position or
+altered report gives no rows. A root has no parents either.
+
+```sh
+make ask Q='"nums/antt.ck" inspect-tree [.who = math.add-bits] [.what .form = r.parameter] | take(1) | ancestors("nums/antt.ck") {.where .position, .what .form}'
+```
+
+Each parent is a report. Apply `intent` after `ancestors` to read declared
+purpose, or `inspect` to examine the report itself.
+
 ### Declared purpose
 
 Use `intent` on an inspection report to see what the language writers
