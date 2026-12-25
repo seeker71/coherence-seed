@@ -262,8 +262,8 @@ $(KINDS): ck $(filter-out ./nums/kinds.ck,$(shell $(FIND_NODES) -print))
 # its URL or the path of a SQLite file; what the setting holds is not printed.
 .PHONY: types types-check
 types: ck
-	@[ -n "$$FROM" ] && [ -n "$$NAME" ] && [ -n "$$INTO" ] || { echo "make types FROM=<setting> NAME=<name> INTO=<file> [WITH=<table>,... or '*'] [NAMED=<table>=<word>,<table.column>=<word>,...]"; exit 1; }
-	@printf 'do make\nfrom %s\nname %s\ninto %s\nwith %s\nnamed %s\n' "$$FROM" "$$NAME" "$$INTO" "$$WITH" "$$NAMED" | ./ck text data/make-types.ck
+	@[ -n "$$FROM" ] && [ -n "$$NAME" ] && [ -n "$$INTO" ] || { echo "make types FROM=<setting> NAME=<name> INTO=<file> [WITH=<table>,... or '*'] [NAMED=<table>=<word>,<table.column>=<word>,...] [KEPT=<table.column>=<seconds, milliseconds, microseconds or days>,...]"; exit 1; }
+	@printf 'do make\nfrom %s\nname %s\ninto %s\nwith %s\nnamed %s\nkept %s\n' "$$FROM" "$$NAME" "$$INTO" "$$WITH" "$$NAMED" "$$KEPT" | ./ck text data/make-types.ck
 types-check: ck
 	@[ -n "$$FROM" ] && [ -n "$$FILE" ] || { echo "make types-check FROM=<setting> FILE=<file that make types wrote>"; exit 1; }
 	@printf 'do check\nfrom %s\ninto %s\n' "$$FROM" "$$FILE" | ./ck text data/make-types.ck
