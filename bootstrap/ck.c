@@ -2159,20 +2159,20 @@ static int foreign_node(H x) {
   for (uint64_t i = 0; i < nd[x].n; i++) if (!stands(KID(x, i), DEEP) && foreign_node(KID(x, i))) return 1;
   return 0;
 }
-static int valued(H y, H *v, int checked) {
-  long long op = nd[y].comp ? catn(nd[y].bp) : -1; uint32_t c = nd[y].n; H b[6], at = W->at;
-  if (!is(op, K_QUICK)) { /* Resolve simple shapes once, with the bindings in force now. */
-    const Activation *e = &act[W->env];
-    if (!checked && (op < 0 ? nd[y].comp : !is(op, K_STANDS))) return 0;
-    if ((nbind || nout) && bound(nd[y].comp && (op >= QUOTE || op < 0) ? nd[y].bp : 0, E(STEP), e->lim)) return 0;
-    if (op == ARG) { long long j = argn(y); return j >= 0 && j < e->n && (*v = ARGS(e->off)[j].v) != 0; }
-    if (op == QUOTE) return c == 1 && (*v = KID(y, 0)) != 0;
-    return (*v = op == SELF ? e->recipe : y) != 0; }
+static int compound_value(H y, H *v, int checked, long long op);
+HOT int valued(H y, H *v, int checked) {
+  long long op = nd[y].comp ? catn(nd[y].bp) : -1; if (is(op, K_QUICK)) return compound_value(y, v, checked, op);
+  const Activation *e = &act[W->env];
+  if (!checked && (op < 0 ? nd[y].comp : !is(op, K_STANDS))) return 0;
+  if ((nbind || nout) && bound(nd[y].comp && (op >= QUOTE || op < 0) ? nd[y].bp : 0, E(STEP), e->lim)) return 0;
+  if (op == ARG) { long long j = argn(y); return j >= 0 && j < e->n && (*v = ARGS(e->off)[j].v) != 0; }
+  return (*v = op == SELF ? e->recipe : op != QUOTE ? y : nd[y].n == 1 ? KID(y, 0) : 0) != 0; }
+static int compound_value(H y, H *v, int checked, long long op) {
+  H b[6], at = W->at; uint32_t c = nd[y].n;
   if ((!checked && !stands(y, DEEP)) || ((nbind || nout) && bound(nd[y].bp, E(STEP), act[W->env].lim))) return 0;
   for (uint32_t j = 0; j < c; j++) if (!valued(KID(y, j), &b[j], 1)) return 0;
   W->at = y; base(op, b, c, W->env, y); if (W->mode == M_FAULT) return 0;
-  W->at = at; *v = W->v; return 1;
-}
+  W->at = at; *v = W->v; return 1; }
 /* A part of a seq done where it stands: a value (0), the need of one (1), the cut of such a need (2); t is the node valued. -1: it is walked. */
 static int part(H s, H *t) {
   int k = 0; uint64_t lim = act[W->env].lim;
@@ -2246,9 +2246,9 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
       break; }
     case SELF: if (!act[W->env].recipe) fault(S_NO_RECIPE); else answer(act[W->env].recipe); break;
     case LET:                             /* (let $k v body): body runs on the same arguments, with argument k being v */
-      if (c != 3 || argn(KID(x, 0)) < 0) { fault(S_ARITY); break; }
+      if (c != 3 || (i = (uint32_t)argn(KID(x, 0))) == UINT32_MAX) { fault(S_ARITY); break; }
       if (valued(KID(x, 1), &v, 0)) {      /* a value that stands: the let's activation is made now, as its return makes it */
-        uint32_t j = (uint32_t)argn(KID(x, 0)); W->env = again(W->env, j + 1); ARGS(act[W->env].off)[j] = (Argument){ v, 0 }; W->x = KID(x, 2); break; }
+        W->env = again(W->env, i + 1); ARGS(act[W->env].off)[i] = (Argument){ v, 0 }; W->x = KID(x, 2); break; }
       if (W->mode == M_FAULT) break;
       W->k = push(F_LET, x, 0, W->env, W->cut, 0, W->k, 0); W->x = KID(x, 1); break;
     case SEQ:                             /* none: yes, as the parts below answer when there are none */
