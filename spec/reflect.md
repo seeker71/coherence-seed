@@ -296,8 +296,8 @@ make ask Q='"left.ck" compare-history("left-id","right.ck","right-id") {.relatio
 Replace the IDs with the full lowercase hexadecimal revisions. The query
 checks both stored nodes before comparing their package sequences. A stale
 ID, unreadable file or value outside the package-list shape yields no answer.
-As with `inspect-history`, the comparison concerns the node. Bytes beside it
-fall outside the content ID.
+Both history queries require the canonical stored bytes used by restart.
+A matching first node followed by unrelated data cannot establish a checkpoint.
 
 `reflect.compare-history` reports the left history relative to the right.
 The relation is `before` or `after` for a strict prefix, `same` for equal

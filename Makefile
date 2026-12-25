@@ -410,6 +410,7 @@ identity-restart: ck
 	  done > "$$work/orders"; \
 	  printf 'before\t1\tb.missing\treflect.version\nafter\t2\treflect.version\tb.missing\nsame\t3\tb.missing\tb.missing\n' | cmp - "$$work/orders"; \
 	  printf '"%s" compare-history("%s","%s","%s")\n' "$$rolled" "$${rolled##*/}" "$$alternate" "$${current##*/}" | ./ck text nums/ask.ck > "$$work/stale"; test ! -s "$$work/stale"; \
+	  cat "$$original" >> "$$alternate"; compare_history "$$alternate" "$$current" '.relation' > "$$work/extra"; test ! -s "$$work/extra"; \
 	  awk -F'\t' -v start="$${original##*/}" -v edit="$${current##*/}" -v undo="$${rolled##*/}" ' \
 	    BEGIN {want[1]=start; want[2]=edit; want[3]=undo} \
 	    NF!=4 || $$1!=NR-1 || $$3!="[bytes " want[NR] "]" || (NR>1 && $$2!=last) {exit 1} \
