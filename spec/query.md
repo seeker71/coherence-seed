@@ -985,6 +985,7 @@ make ask Q='42 inspect .what'
 make ask Q='42 inspect inspect .what .form'
 make ask Q='"nums/reflect.ck" inspect-file .where'
 make ask Q='"nums/reflect.ck" inspect-tree {.where .position, .who, .what .form} | take(8)'
+make ask Q='"nums/antt.ck" inspect-tree [.who = math.add-bits] {.where .position, .how .target, .how .quoted}'
 make ask Q='region("/ck.name") inspect-declines {.when .step, .who, .where .offset, .how .told, .why .return-kind, .why .reason}'
 ```
 

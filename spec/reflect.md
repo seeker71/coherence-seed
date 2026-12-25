@@ -157,6 +157,18 @@ an empty path and a false value each retain their own meaning. Equal values shar
 a content identifier. Each visit through `reflect.walk` keeps its own path and owner.
 A bare value carries no claim about the file or run that produced it.
 
+For an explicit NUMS call or construction, `inspect-tree` reports the site
+in `how`. Its operator is `r.call` or `r.make`. The site keeps the target,
+argument count and source position. Each immediate child points back to
+that site through `why.enclosing`. The target has `why.child-index` zero
+and the arguments start at one. Any reason already carried by that child
+remains under `why.basis`.
+
+A site beneath Form `quote` or NUMS `r.literal` has `quoted` set to yes.
+This describes syntax. Even an unquoted site can be in an untaken branch.
+The walk follows stored children only, so a recursive call contributes a
+site without causing another visit to the callee's definition.
+
 ## Evidence from a run or a compiler
 
 In a selected region, `inspect-node` resolves a positive handle through the node

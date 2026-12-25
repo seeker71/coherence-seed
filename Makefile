@@ -765,6 +765,11 @@ test-inventory: ck gap-balance
 	  printf '%s' '(seq (bind json.peek {| 42}) (bind json.digit? {| 42}) (quote 42))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/origins"; \
 	  printf '"%s" inspect-tree [.what .value = 42] {.where .position, .who, .when, .why}\n' "$$work/origins" | ./ck text nums/ask.ck > "$$work/found"; \
 	  printf '%s\t(b.missing)\t(b.missing)\n' "$$(printf '(list 0 1 0)\tjson.peek')" "$$(printf '(list 1 1 0)\tjson.digit?')" "$$(printf '(list 2 0)\t(b.missing)')" | cmp - "$$work/found"; \
+	  printf '%s' '(list (r.type json.peek (r.call json.peek 42 (r.make list 42))) (r.type json.digit? (r.literal (r.call json.peek 42))) (quote (r.make list (r.call json.digit? 42))) (r.call) 42)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/uses"; \
+	  printf '"%s" inspect-tree [.what .value = 42] {.where .position, .who, .why .enclosing .where .position, .why .enclosing .operator, .why .enclosing .target, .why .enclosing .argument-count, .why .child-index, .why .enclosing .quoted}\n' "$$work/uses" | ./ck text nums/ask.ck > "$$work/arguments"; \
+	  printf '(list 0 1 1)\tjson.peek\t(list 0 1)\tr.call\tjson.peek\t2\t1\tno\n(list 0 1 2 1)\tjson.peek\t(list 0 1 2)\tr.make\tlist\t1\t1\tno\n(list 1 1 0 1)\tjson.digit?\t(list 1 1 0)\tr.call\tjson.peek\t1\t1\tyes\n(list 2 0 1 1)\t(b.missing)\t(list 2 0 1)\tr.call\tjson.digit?\t1\t1\tyes\n' | cmp - "$$work/arguments"; \
+	  printf '"%s" inspect-tree {.where .position, .how .target, .how .quoted}\n' "$$work/uses" | ./ck text nums/ask.ck > "$$work/sites"; \
+	  printf '(list 0 1)\tjson.peek\tno\n(list 0 1 2)\tlist\tno\n(list 1 1 0)\tjson.peek\tyes\n(list 2 0)\tlist\tyes\n(list 2 0 1)\tjson.digit?\tyes\n' | cmp - "$$work/sites"; \
 	  test "$$(printf '%s\n' '42 inspect inspect .what .form' | ./ck text nums/ask.ck)" = reflect.report; \
 	  printf '%s' 'malformed' > "$$work/broken"; \
 	  edition=$$(printf '"%s" open id\n' "$$work/origins" | ./ck text nums/ask.ck); \
