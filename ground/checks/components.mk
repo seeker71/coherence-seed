@@ -24,7 +24,7 @@ define verify_projection
   "$$java" -cp "$$work/j" Check > "$$work/actual"; compare; echo "projection: the Java view selected and joined callback traces through BMF iteration and matched the Form answers"; \
   fi; \
   if command -v dotnet >/dev/null 2>&1 && version=$$(dotnet --version 2>/dev/null); then \
-  mkdir "$$work/cs"; module csharp "$$work/cs/Writer.cs"; adapter csharp-runtime > "$$work/cs/Program.cs"; \
+  mkdir "$$work/cs"; module csharp "$$work/cs/Writer.cs"; printf Form.cs | ./ck text nums/runtime-text.ck > "$$work/cs/Form.cs"; adapter csharp-reader > "$$work/cs/Program.cs"; \
   printf '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net%s.0</TargetFramework></PropertyGroup></Project>\n' "$${version%%.*}" > "$$work/cs/Fixture.csproj"; \
   dotnet build "$$work/cs/Fixture.csproj" -nodeReuse:false -p:UseSharedCompilation=false -o "$$work/net" --nologo --verbosity quiet; \
   dotnet "$$work/net/Fixture.dll" > "$$work/actual"; compare; echo "projection: C# matched five callback traces and the named-field case"; \
