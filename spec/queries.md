@@ -61,9 +61,11 @@ What does not fit is refused twice. The kind solver names it without running any
 function that is called refuses it when the query is made: `Plant.bed == 7`, a condition over another class, an order by a member of
 another class, a column whose kind is not its member's.
 
-The C# compiler refuses the same: `Column("bed", Plant.BED, TEXT_KIND)` does not build where `Bed` is a whole number. The package check
-compiles the C# of the data packages, with classes `make types` wrote, on the runtime `nums/runtime-text.ck` writes (`Form.cs`). A member that
-can be missing has the kind of what it holds there, `Field<Plant, long>`, and a list of members of any kind is a list of `Field<Plant>`.
+In C# the compiler itself refuses a column whose kind is not its member's: `Column("bed", Plant.BED, TEXT_KIND)` does not build where
+`Bed` is a whole number. The two sides of a comparison are each written as any value there, so a wrong one is refused when the query is
+made. The package check compiles the C# of every package, with classes `make types` wrote, on the runtime `nums/runtime-text.ck` writes
+(`Form.cs`), and compares the statements of `network/queries.ck` with the ones Form makes. A member that can be missing has the kind of
+what it holds there, `Field<Plant, long>`, and a list of members of any kind is a list of `Field<Plant>`.
 
 `data/table.ck` holds these kinds, and `data/plan.ck` the plain tree under them that the databases read.
 

@@ -112,12 +112,12 @@ TableOf(GRAPH_NODE, "graph_nodes", [Column("id", GraphNode.ID, TEXT_KIND), ..,
     Column("updated_at", GraphNode.UPDATED, TIME_KIND), ..]);
 
 RowsOf(GraphNodes()).Where(Equals<GraphNode, GraphNode, string>(GraphNode.TYPE, Asks("type")))
-    .OrderBy(Descending(GraphNode.UPDATED)).Limit(50)
+    .OrderBy(Descending<GraphNode, Moment>(GraphNode.UPDATED)).Limit(50)
 ```
 
 - **Fields**: `GraphNode.TYPE` is a value of its own in the nodes, a `b.member-ref`. A member the class lacks is
   refused, both by the query and by the view.
-- **Classes**: a query carries the class of its rows, `Select<GraphNode>`, and its rows are a `List<GraphNode>`. A condition over
+- **Classes**: a query carries the class of its rows, `Select<GraphNode>`, and its rows are a list of `GraphNode`. A condition over
   another class and a value of another kind are refused before the query runs ([`queries.md`](queries.md), "What a query knows").
 - **Null**: a member that may be null is declared so, `string?` in C# and BML, `str | None` in Python, and its column
   is `Nullable`. A class and a column that say different things about it are refused.
