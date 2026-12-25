@@ -192,6 +192,21 @@ earlier window cannot publish into a later one.
 `inspect` can describe the report itself. Reading a report neither evaluates its
 subject nor creates a history of observations.
 
+The TypeScript view can run `inspect(value)` locally. The writer includes
+each entry's numeric identity alongside its spelling. With no evaluator
+registered, the runtime uses those numbers to compute content IDs for
+values and reports. An unknown entry or a cycle faults. The view has no
+access to a source location, writer or purpose unless supplied separately.
+
+To compare a generated view with Form, put `nums-reflect.ts` beside its
+generated imports and `form.ts`. Run `./ck text nums/reflect-reference.ck`
+from the repository and save the output beside them as `reflect-reference.ts`.
+Run `deno check reflect-reference.ts` and `deno run reflect-reference.ts`
+there. The package check does this when Deno is available. Form supplies
+the expected IDs of the input, the report and the report's own report.
+The other language views are renderings. Rendering alone establishes no
+agreement at runtime.
+
 * **What** includes the value, content identifier, blueprint, leaf flag and extent.
   The root has no enclosing blueprint.
 * **Who** names the nearest syntactic declaration in a file, or the recorded entry
