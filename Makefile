@@ -340,6 +340,7 @@ identity-restart: ck
 	  stale() { reject ground/nums-publish.ck < "$$work/$$1"; cmp "$$work/expected" "$$work/refusal"; }; \
 	  request '' yes > "$$work/base"; \
 	  for side in 31 32; do expr="(r.function (b.function int) (list) (r.block (r.return (r.plus (r.literal $$side) $$((64-side))))))"; \
+	    (owner="$$work/branch"; receipt="$$work/branch-receipt"; request "$$expr" yes) > "$$work/branch.$$side"; \
 	    request "$$expr" "" > "$$work/slot.$$side"; \
 	    request "$$expr" yes > "$$work/$$side"; request "$$expr no" yes > "$$work/undo.$$side"; done; \
 	  request '(r.function (b.function int) (list) (r.block (r.return 32)))' no > "$$work/wrong"; \
@@ -399,6 +400,17 @@ identity-restart: ck
 	  rolled=$$(./ck text "$$work/path"); test "$$rolled" != "$$original"; test "$$rolled" != "$$current"; \
 	  observed '#32'; cold; lineage "$$rolled" > "$$work/rolled-chain"; \
 	  head -2 "$$work/rolled-chain" | cmp - "$$work/chain"; \
+	  cp -R "$$work/prior" "$$work/branch"; publish "branch.$$loser" > "$$work/second"; \
+	  alternate=$$(./ck text ground/nums-publish.ck < "$$work/slot.$$loser"); alternate="$$work/branch/$${alternate##*/}"; \
+	  compare_history() { printf '"%s" compare-history("%s","%s","%s") %s\n' "$$1" "$${1##*/}" "$$2" "$${2##*/}" "$$3" | ./ck text nums/ask.ck; }; \
+	  compare_history "$$rolled" "$$alternate" '{.relation, .common .depth, .common .revision, .left .next .revision, .right .next .revision}' > "$$work/fork"; \
+	  printf 'diverged\t1\t[bytes %s]\t[bytes %s]\t[bytes %s]\n' "$${original##*/}" "$${current##*/}" "$${alternate##*/}" | cmp - "$$work/fork"; \
+	  for pair in "$$original $$rolled" "$$rolled $$current" "$$rolled $$rolled"; do \
+	    set -- $$pair; compare_history "$$1" "$$2" '{.relation, .common .depth, .left .next blueprint, .right .next blueprint}'; \
+	  done > "$$work/orders"; \
+	  printf 'before\t1\tb.missing\treflect.version\nafter\t2\treflect.version\tb.missing\nsame\t3\tb.missing\tb.missing\n' | cmp - "$$work/orders"; \
+	  printf '"%s" compare-history("%s","%s","%s")\n' "$$rolled" "$${rolled##*/}" "$$alternate" "$${current##*/}" | ./ck text nums/ask.ck > "$$work/stale"; test ! -s "$$work/stale"; \
+	  cat "$$original" >> "$$alternate"; compare_history "$$alternate" "$$current" '.relation' > "$$work/extra"; test ! -s "$$work/extra"; \
 	  awk -F'\t' -v start="$${original##*/}" -v edit="$${current##*/}" -v undo="$${rolled##*/}" ' \
 	    BEGIN {want[1]=start; want[2]=edit; want[3]=undo} \
 	    NF!=4 || $$1!=NR-1 || $$3!="[bytes " want[NR] "]" || (NR>1 && $$2!=last) {exit 1} \
