@@ -448,6 +448,34 @@ the machine, so a restart or comparison that reads earlier notes also
 needs the corresponding environment. An equal recording establishes
 agreement under those inputs. It cannot prove authorship or authority.
 
+### Replaying after ambient notes change
+
+Use `(eval.freeze initial limit)` for a bounded observation that keeps its
+note inputs. It runs with reversible notes. The resulting `eval.frozen`
+contains the starting machine ID, limit, starting note counter, original
+note cells in read order and the recording. A repeated external read can
+appear more than once. A read supplied by a writer in the recording needs
+no external cell. Keep this evidence within the original access boundary.
+The recording still contains the final machine and expressions.
+
+Retain the content ID of this result separately from the saved file.
+Supply that trusted ID as bytes, the original initial machine and the
+same limit to `(eval.frozen-transfers initial limit expected saved)`.
+The check reconstructs the entire observation with a private note store.
+Unlisted keys start empty there. It returns one list of transfers on
+agreement and no answer on mismatch. The caller supplies the trusted
+inputs. An ID taken from an untrusted file proves no authority.
+
+```sh
+make ask Q='"saved.ck" open {.initial-id, .window-limit, .starting-order}'
+make ask Q='"saved.ck" open .observed-notes * {.key, .order}'
+make ask Q='"saved.ck" open .recorded .events * inspect-event {.when .step, .what .value}'
+```
+
+The queries display recorded claims. The saved inputs cover that window.
+A later step can read another key, so extending a recording still needs
+the original environment.
+
 ### Which step received a returned value
 
 Use `(eval.transfers initial limit recording)` with the same trusted inputs
