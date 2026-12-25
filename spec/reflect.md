@@ -133,6 +133,42 @@ Its methods `reflect.names`, `reflect.calls`, `reflect.answers`, `reflect.steps`
 `reflect.leaves` read the witness cells described in [kinds](kinds.md).
 A missing name table yields an empty list. Counts start at zero.
 
+### Which call returned a value
+
+To keep individual results, add `answers` and a limit after the skip
+count in the [package observer](kinds.md). For example, to observe the
+writer while it prepares a TypeScript view, run
+
+```sh
+make kinds
+printf 'nums/write-text.ck\n127\nanswers\n20\nnums/write.ck\n' | ./ck text nums/kind-observing.ck > flow.ck
+printf 'nums/arm.ck\nnums/lang-typescript.ck\n' | CK_MEMORY_BYTES=2147483648 ./ck text flow.ck > returns.ck
+make ask Q='"returns.ck" open .reports * {.who, .when .ordinal, .how .call-number, .how .answer-number, .what .form}'
+make ask Q='"returns.ck" open .omitted'
+```
+
+`who` names the wrapped function or receiver method. `where.content`
+identifies its original recipe. `when` gives the local window, return
+order and machine steps sampled at call entry and answer. Nested calls
+can finish before their callers. Call and answer numbers in `how` count
+separately for each watched key. A generator can answer several times
+with the same call number, even with the same value. `what` describes
+the actual result. `why.arguments-id` identifies the argument tuple,
+including a method's receiver. It cannot establish the caller's intent.
+
+The limit bounds retained answers. Later answers still run and count
+toward `omitted`. A call with no answer has no return report. A saved
+window includes the values, which may themselves contain private data.
+Keep it within the original access boundary. To share a subset, project
+only the fields the reader may see.
+
+In Form, load `nums/kind-observe.ck` before the packages being observed.
+Use `kinds.begin-answers` with the limit before installing wrappers.
+`kinds.observe-keys` installs a selection together so nested calls can
+see each other. Pass the returned keys to `kinds.restore-keys` before
+calling `kinds.end-answers` with the window number. A wrapper from an
+earlier window cannot publish into a later one.
+
 ## A value and its occurrences
 
 `reflect.inspect` returns a `reflect.report` in NUMS. The fields are nodes, so a second
