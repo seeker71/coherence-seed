@@ -1014,12 +1014,14 @@ static uint32_t enter(H recipe, const H *a, uint32_t n, uint64_t lim, uint32_t u
 #define B(b) ((b) > OUT ? &out[(b) - OUT - 1] : &bd[(b) - 1])
 static uint32_t newest(H e, uint64_t lim) { uint32_t i = USED(A_BOUND_BY_NODE, e) ? bykey[e] & PM : 0; while (i > lim) i = bd[i-1].prev; return i > hidden ? i : 0; }
 static uint32_t outer(H e, uint32_t j) { uint32_t i = USED(A_BOUND_BY_NODE, e) ? bykey[e] / (PM + 1) : 0; while (i > j) i = out[i-1].prev; return i; }   /* e's newest from outside at or below j */
-static uint32_t bound(H e, H any, uint64_t lim) {       /* any: a second entry that also counts, or nothing */
-  if (e < fb->me.bounddense && any < fb->me.bounddense && !(bykey[e] | bykey[any])) return 0;   /* Both local and outer chains are empty. */
+static uint32_t resolve_binding(H e, H any, uint64_t lim) {       /* any: a second entry that also counts, or nothing */
   uint32_t j = (uint32_t)(lim >> FB_OUTSIDE_SHIFT & OMOST), i, k;
   if (j && nout) { i = outer(e, j); k = any ? outer(any, j) : 0; if (i || k) return OUT + (i > k ? i : k); }
   i = newest(e, lim & PM); k = any ? newest(any, lim & PM) : 0; return i > k ? i : k;
 }
+HOT uint32_t bound(H e, H any, uint64_t lim) {
+  if (e < fb->me.bounddense && any < fb->me.bounddense && !(bykey[e] | bykey[any])) return 0;
+  return resolve_binding(e, any, lim); }
 static uint64_t under(uint32_t b, uint64_t lim) {       /* the limit that leaves out b and all above it */
   return b > OUT ? (lim & ~(OMOST << FB_OUTSIDE_SHIFT)) | (b - OUT - 1) << FB_OUTSIDE_SHIFT : (lim & ~PM) | (b - 1);
 }
@@ -2141,17 +2143,7 @@ COLD void under_all(void) {
   for (gap = 4096; gap < 4 * depth; gap *= 2) {}   if (!parting && getppid() != parent) ended = SIGHUP;   /* a walker whose parent is gone ends as one hung up on */
 }
 HOT void tick(void) { W->step++; if (!(W->step & (gap - 1))) under_all(); }   /* Count the run here. Charge the binding once we know which expression runs. */
-/* A direct value needs no step. A binding, nothing or a fault sends it back to the walker. */
-HOT H own(H y) {
-  long long op = nd[y].comp ? catn(nd[y].bp) : -1; const Activation *e = &act[W->env];
-  if ((nbind || nout) && bound(nd[y].comp && (op >= QUOTE || op < 0) ? nd[y].bp : 0, E(STEP), e->lim)) return 0;
-  if (is_data(op)) return y;
-  if (op == QUOTE) return nd[y].n == 1 ? KID(y, 0) : 0;
-  if (op == ARG) { long long j = argn(y); return j >= 0 && j < e->n ? ARGS(e->off)[j].v : 0; }
-  return op == SELF ? e->recipe : 0;
-}
-/* Check shape alone before evaluating up to DEEP levels of pure operations in their parent's step.
- * A binding, absent argument or fault ends this fast path in valued. */
+/* Only compound operations need a preflight. Check all children before the first can fault. */
 #define DEEP 4
 static int stands(H y, int deep) {
   long long op = nd[y].comp ? catn(nd[y].bp) : -1; uint32_t c = nd[y].n;
@@ -2167,11 +2159,17 @@ static int foreign_node(H x) {
   for (uint64_t i = 0; i < nd[x].n; i++) if (!stands(KID(x, i), DEEP) && foreign_node(KID(x, i))) return 1;
   return 0;
 }
-static int valued(H y, H *v) {
+static int valued(H y, H *v, int checked) {
   long long op = nd[y].comp ? catn(nd[y].bp) : -1; uint32_t c = nd[y].n; H b[6], at = W->at;
-  if (!is(op, K_QUICK)) return (*v = own(y)) != 0;
-  if ((nbind || nout) && bound(nd[y].bp, E(STEP), act[W->env].lim)) return 0;
-  for (uint32_t j = 0; j < c; j++) if (!valued(KID(y, j), &b[j])) return 0;
+  if (!is(op, K_QUICK)) { /* Resolve simple shapes once, with the bindings in force now. */
+    const Activation *e = &act[W->env];
+    if (!checked && (op < 0 ? nd[y].comp : !is(op, K_STANDS))) return 0;
+    if ((nbind || nout) && bound(nd[y].comp && (op >= QUOTE || op < 0) ? nd[y].bp : 0, E(STEP), e->lim)) return 0;
+    if (op == ARG) { long long j = argn(y); return j >= 0 && j < e->n && (*v = ARGS(e->off)[j].v) != 0; }
+    if (op == QUOTE) return c == 1 && (*v = KID(y, 0)) != 0;
+    return (*v = op == SELF ? e->recipe : y) != 0; }
+  if ((!checked && !stands(y, DEEP)) || ((nbind || nout) && bound(nd[y].bp, E(STEP), act[W->env].lim))) return 0;
+  for (uint32_t j = 0; j < c; j++) if (!valued(KID(y, j), &b[j], 1)) return 0;
   W->at = y; base(op, b, c, W->env, y); if (W->mode == M_FAULT) return 0;
   W->at = at; *v = W->v; return 1;
 }
@@ -2184,7 +2182,7 @@ static int part(H s, H *t) {
   if (nd[s].comp && nd[s].bp == E(NEED) && nd[s].n == 1) {
     if ((nbind || nout) && bound(E(NEED), E(STEP), lim)) return -1;
     s = KID(s, 0); k++; }
-  *t = s; return stands(s, DEEP) ? k : -1;
+  *t = s; return k;
 }
 static void *ret_fn;   /* the leaf of the cell of frame, born; seed_frame_door is what ice planted */
 static uint64_t top = OWN * 2 - 1 - COOL;            /* what the top of a run sees: every binding, or with 0 the bootstrap's code alone */
@@ -2249,14 +2247,14 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     case SELF: if (!act[W->env].recipe) fault(S_NO_RECIPE); else answer(act[W->env].recipe); break;
     case LET:                             /* (let $k v body): body runs on the same arguments, with argument k being v */
       if (c != 3 || argn(KID(x, 0)) < 0) { fault(S_ARITY); break; }
-      if (stands(KID(x, 1), DEEP) && valued(KID(x, 1), &v)) {      /* a value that stands: the let's activation is made now, as its return makes it */
+      if (valued(KID(x, 1), &v, 0)) {      /* a value that stands: the let's activation is made now, as its return makes it */
         uint32_t j = (uint32_t)argn(KID(x, 0)); W->env = again(W->env, j + 1); ARGS(act[W->env].off)[j] = (Argument){ v, 0 }; W->x = KID(x, 2); break; }
       if (W->mode == M_FAULT) break;
       W->k = push(F_LET, x, 0, W->env, W->cut, 0, W->k, 0); W->x = KID(x, 1); break;
     case SEQ:                             /* none: yes, as the parts below answer when there are none */
       i = 0; v = E(YES);
     parts:                                /* its parts that stand are done here, in order: a need that fails fails the step, a cut cuts */
-      for (int k; i < c && (k = part(KID(x, i), &t)) >= 0 && valued(t, &v); i++) {
+      for (int k; i < c && (k = part(KID(x, i), &t)) >= 0 && valued(t, &v, 0); i++) {
         if (k && (!v || v == E(NO))) { W->v = v; W->mode = M_FAILED; break; }
         if (k == 2) cutto(W->cut); }
       if (W->mode != M_EVAL) break;
@@ -2267,7 +2265,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
       if (!c) { W->mode = M_FAILED; break; }
       W->cut = ncp; t = KID(x, 0);        /* an option that begins with the cut of a need that stands is an if: its test is had before a choice is opened */
       if (c > 1 && nd[t].comp && nd[t].bp == E(SEQ) && nd[t].n && !((nbind || nout) && bound(E(SEQ), E(STEP), act[W->env].lim)) && part(KID(t, 0), &u) == 2) {
-        if (valued(u, &v)) {
+        if (valued(u, &v, 0)) {
           if (v && v != E(NO)) { cutto(W->cut); W->at = x = t; c = nd[t].n; i = 1; goto parts; }      /* it holds: the cut would close the choice, so none was opened */
           W->v = 0; W->x = KID(x, 1);     /* it fails with nothing to put back: the next option, the choice left open if more follow */
           if (c > 2) choice(x, 0, 2, 0, W->env);
@@ -2291,7 +2289,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
       if (tally) { nfr--; W->k = p->k; choice(x, CHOICE_COUNT, 0, 0, W->env); } else choice(x, 1, (uint32_t)ncoll, ++W->gathers, W->env);
       W->k = push(F_ALL, x, tally ? ncp : 0, W->env, W->cut, W->k, 0, W->gathers); W->cut = ncp; W->x = KID(x, 0); break; }
     case NEED:
-      if (stands(KID(x, 0), DEEP) && valued(KID(x, 0), &v)) { if (v && v != E(NO)) answer(v); else { W->v = v; W->mode = M_FAILED; } break; }
+      if (valued(KID(x, 0), &v, 0)) { if (v && v != E(NO)) answer(v); else { W->v = v; W->mode = M_FAILED; } break; }
       if (W->mode == M_FAULT) break;
       W->k = push(F_NEED, x, 0, W->env, W->cut, 0, W->k, 0); W->x = KID(x, 0); break;
     case RECOVER: if (c != 2) { fault(S_ARITY); break; } W->k = push(F_RECOVER, x, nafter, W->env, W->cut, ncoll, W->k, ncp); W->x = KID(x, 0); break;
@@ -2308,7 +2306,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
         if (!b) { if (op == CLOCK) { fb->me.taken += reading; answer(mki(host.clock(0))); } else if (op == HOST_TARGET) answer(catalogue(HOST_ABI ? HOST_ABI : NO)); else fault(S_ARITY); }
         break; }
       a = in_hand(c); i = 0;              /* the children that stand are valued here: when all are, the node has its values in this step; */
-      while (i < c && stands(KID(x, i), DEEP) && valued(KID(x, i), &a[i])) i++;      /* else the first that does not is walked, after links of */
+      while (i < c && valued(KID(x, i), &a[i], 0)) i++;      /* else the first that does not is walked, after links of */
       if (W->mode == M_FAULT) break;                                                  /* those before it. When all after it stand, the frame's */
       f = (Frame){ E(FRAME), 0, lim, F_ARGS, x, c, W->env, W->cut, 0, W->k, 0, 0, {0} };   /* child is the count and one more than its own place: its */
       if (i == c) { W->mode = M_RET; goto given; }                                    /* return is the node's last, and they are valued then */
@@ -2380,7 +2378,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
       i = f.i > c ? f.i - c : c;          /* how many values are linked: all, or those up to the last child walked */
       a = in_hand(c); for (uint32_t j = i, q = vals; j > 0; j--, q = lk[q].next) a[j-1] = lk[q].v;
       unlink_vals(vals, i); W->cut = f.cut; W->env = f.env;
-      while (i < c && valued(KID(f.node, i), &a[i])) i++;
+      while (i < c && valued(KID(f.node, i), &a[i], 1)) i++;
       if (W->mode == M_FAULT) break;
       if (i < c) goto relink;             /* one that stood must be walked after all */
     given: c = nd[f.node].n; W->v = a[c-1];      /* the node's values are in hand, f saying where it stands */
