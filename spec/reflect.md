@@ -180,6 +180,25 @@ reference supplies no room evidence. Metadata describes the room currently
 at that offset. Reuse can change the room, and concurrent reads do not
 provide an atomic snapshot. Reading metadata never loads the room payload.
 
+A handle is local to one mapping. After a restart even the region name,
+handle and collection together can point to a different subject. The Form
+reader gives each successful watch a local number and marks cached nodes
+with that number. Reopening the region rebuilds the cached value on first
+use. The number stays local to the reader.
+
+For comparison across observations, `where.process-id` is the PID in the
+framebuffer header. It identifies the publishing process as recorded there.
+It does not identify the author of a node. `where.reclaims` counts
+reclamations observed in that region. The reader checks these fields and
+the collection again after loading a report.
+
+Use `at-node` after `inspect-node`, `inspect-writes` or `inspect-cell-writes`
+to require the recorded location and content. It recomputes the subject
+facts before comparing the content ID. A mismatch leaves no row. Process
+IDs can be reused and counters can wrap. Matching observations cannot
+prove continuity, an unchanged mutable payload or the authenticity of an
+event.
+
 ### Writes still on the rollback trail
 
 `inspect-writes` starts from the same room reference as `inspect-node`.

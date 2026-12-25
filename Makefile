@@ -3043,7 +3043,25 @@ define observe_room_writes
   for invalid in "$$4" "$$5"; do inspect_room "$$invalid" '{.what .form, .when, .how}' >> "$$work/rooms"; done; \
   reference_writer=$$(printf 'region("%s") %s record("nodes") .by\n' "$$name" "$$2" | ./ck text nums/ask.ck); test -n "$$reference_writer"; \
   printf '(take list 5)\t0\tlist\t5\ttake\n%s\t2\tlist\t13\tcas\t%s\nroom\t(b.missing)\t(b.missing)\nroom\t(b.missing)\t(b.missing)\n' "$$reference_writer" "$$3" | cmp - "$$work/rooms" || { cat "$$work/rooms"; exit 1; }; \
-  echo 'room and cell reflection: writes, notes, failed swap, rollback and invalid references agree with the retained region' )
+  publish_key() { \
+    $(call fb,drop $$name) >/dev/null; \
+    printf '(tuple (handle "%s"))' "$$1" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/key.ck"; \
+    CK_FB=$$name ./ck run "$$work/key.ck" > "$$work/posted" & publisher=$$!; wait "$$publisher"; \
+    key=$$(sed -n 's/^node //p' "$$work/posted" | ./ck text lens/show-canonical.ck lens/all.ck | sed -n 's/^(list \([0-9]*\))$$/\1/p'); test -n "$$key"; \
+    set -- $$(inspect_room "$$key" '{.where .collection, .where .process-id, .where .reclaims, .what .content}'); \
+    test "$$#" = 5 && test "$$2" = "$$publisher" || exit 1; collection=$$1; reclaims=$$3; digest=$${5%\]}; \
+  }; \
+  guard_key() { inspect_room "$$key" "at-node(\"$$name\",$$key,$$collection,$$1,$$reclaims,\"$$2\") .what .value"; }; \
+  publish_key six.left; original=$$key; old_collection=$$collection; old_pid=$$publisher; old_digest=$$digest; \
+  printf '(seq (step (read (file "region/all.ck"))) (fb.watch "%s") (let beforeValue (fb.node %s) pauseHere (file "%s/resume") again (fb.watch "%s") (tuple beforeValue (fb.node %s))))' "$$name" "$$key" "$$work" "$$name" "$$key" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/remap"; \
+  ./ck run "$$work/remap" > "$$work/seen" & writer=$$!; exec 8>"$$work/resume"; \
+  publish_key six.next; test "$$original" = "$$key" && test "$$old_collection" = "$$collection" || exit 1; \
+  printf resume >&8; exec 8>&-; wait "$$writer"; writer=; \
+  sed -n 's/^node //p' "$$work/seen" | ./ck text lens/show-canonical.ck lens/all.ck > "$$work/sequence"; \
+  printf '(list "six.left" "six.next")\n' | cmp - "$$work/sequence"; \
+  guard_key "$$publisher" "$$digest" > "$$work/accepted"; printf 'six.next\n' | cmp - "$$work/accepted"; \
+  guard_key "$$old_pid" "$$digest" > "$$work/stale"; guard_key "$$publisher" "$$old_digest" >> "$$work/stale"; test ! -s "$$work/stale"; \
+  echo 'room and cell reflection: writes, notes, failed swap, rollback, invalid references and remapping agree with independent observations' )
 endef
 
 native-host: ck

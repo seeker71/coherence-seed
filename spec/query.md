@@ -1011,3 +1011,13 @@ make ask Q='region("/ck.name") 48728 inspect-cell-writes {.where, .when .trail-i
 make ask Q='"path/to/object" check-source("expected-digest") {.verdict, .requested, .observed}'
 make ask Q='"path/to/object" inspect-history("expected-digest") [.where .position # = 1] {.when, .what .content}'
 ```
+
+To compare a later report with a previous observation, first project
+`{.where, .what .content}`. Pass the region, handle, collection, process
+ID and reclamation count from that location, followed by the lowercase
+hex content ID. Use the earlier values even if the current ones differ.
+For example, a caller with those values in shell variables can ask
+
+```sh
+make ask Q="region(\"$region\") $handle inspect-cell-writes at-node(\"$region\",$handle,$collection,$pid,$reclaims,\"$digest\") {.who, .how}"
+```
