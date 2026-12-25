@@ -96,8 +96,11 @@ The meaning is PostgreSQL's, and it is said in the query and not left to a serve
   a time: `table.as-utc` says that a clock without a zone is UTC's. A uuid is compared by its octets, whatever letters it was written in.
 - A time is a moment in UTC, to the microsecond. The link to PostgreSQL sets its zone and refuses a server that writes
   in another encoding than UTF-8. Lists and SQLite count from 290308 BC to 9 January 294247; a time further away is refused there.
-- `limit` and `offset` belong to the query as a whole: a `where` or an `order-by` written after them is still done before
-  them, unlike LINQ's `Take` and `Skip`. A query around the limited one, made with `extended`, looks at the limited rows only.
+- What is said after a `limit` or an `offset` is done after it, as with LINQ's `Take` and `Skip`: a `where` or an `order-by`
+  then looks at the limited rows only, and a second `limit` cuts what the first left. One `limit` and one `offset` side by
+  side are a page, whichever is written first: the offset is passed over, then the rows are counted.
+- A `where` after a `limit` keeps the order of the limited rows, and an `order-by` there gives a new one. An order by a value
+  counted beside the rows is not kept, since that value would be counted over other rows.
 - `contains` and `listed` look past capitals beyond ASCII too. A PostgreSQL database that does not, one of the locale `C` for
   example, refuses the two. `postgres.database-at` asks the server which it is.
 - The words of `listed` are cut at commas, and the blanks around them are those of ASCII. A wide blank stays part of its word.
