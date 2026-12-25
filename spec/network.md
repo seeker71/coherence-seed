@@ -237,13 +237,17 @@ taking its first client.
 One more worker holds the playground, since a method held in one request is there for the next. The
 others hand it the playground's requests over a port only this machine reaches.
 
-A request handed on does not hold its worker. The worker watches up to 64 of them beside its door, passes each part
-of an answer on as it comes, and takes other clients meanwhile. One whose service sends nothing for a minute,
-or closes without an answer, is answered 503. When a client closes its side, its request is given five seconds
-more. While 64 are held, the next one to hand on is answered 503, and the routes the database answers go on.
+Each worker shares 64 slots among idle clients, closing sockets and requests handed on.
+It serves one request per ready client on each pass and carries the resulting worker state to the next client.
+A local HTTP/1.1 reply can keep its connection after a successful write. The request must end exactly at its
+declared boundary and have either no Connection header or one keep-alive value. A worker stops waiting for
+another request after ten seconds, checked when the event loop wakes. Pipelined requests are unsupported.
 
-After an answer the worker closes its sending side and waits up to a second for the client to close, so what a
-client sends late does not cut its answer short.
+A worker passes each part of a forwarded answer on as it comes. If a service sends nothing for a minute
+or closes without an answer, the client receives a 503. A client closing its side leaves five
+seconds for the service to finish. When all slots are held, local routes still answer and new handoffs get 503.
+On closing after an answer, the worker shuts down its sending side and drains late input for up to a second.
+
 
 ## The modes
 
