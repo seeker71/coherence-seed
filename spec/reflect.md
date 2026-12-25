@@ -251,12 +251,33 @@ writes against room stores. Pause the writer for a consistent view.
 Once entries are released the query can return nothing even when a
 note still has a value.
 
-A `nums.artifact` describes a compilation. Reflection checks the outer shape,
-digest widths and input list. The entry names the declaration. The content
-identifier locates its source version when there is no file path. The semantic
-and execution identifiers describe the build, and the inputs carry its reasons,
-including any proof dependencies. These are claims from the artifact. Only the
-[compiler and verifier](nums.md) establish their correspondence to a program.
+A `nums.artifact` describes a compilation. Its entry names the declaration.
+The content identifier locates its source version when there is no file path.
+The semantic and execution identifiers describe the build.
+
+```
+make ask Q='"artifact.ck" open inspect-inputs {.where .position, .who, .how .role, .how .digest, .why .consumer}'
+make ask Q='"artifact.ck" open inspect-inputs .what .value check-input("candidate.ck") {.verdict, .observed}'
+```
+
+Use paths to stored nodes. The first query asks `reflect.inspect-inputs` for
+one report per occurrence in list order. Positions start at zero within the
+input list. The edition identifies the whole artifact, so two builds of the
+same declaration can name different occurrences. Each report names the
+recorded supplier, retains the input row and links it to the consumer's
+source, semantic and execution IDs. The artifact supplies no time.
+
+Reflection checks the outer shape, identifier widths and every row before
+reporting dependencies. It recognizes interface, implementation, computation,
+specialization, runtime and proof inputs. An unknown role or malformed row
+leaves the whole node available through `inspect .what` without interpreting
+it as a build. An empty input list on a well-formed build yields no rows
+and `inspect .how` still describes the build.
+
+The second query compares one independently supplied node with each digest.
+A match establishes content equality with that claim. For the `verified.wadd` proof input the
+candidate must be the stored goal and receipt pair. Only the
+[compiler and verifier](nums.md) establish correspondence to a program.
 
 `inspect-history` reads a list of packages under an expected content identifier.
 Each occurrence gets the ordinal of its package, the digest of the preceding
@@ -286,4 +307,8 @@ that did not match, a refused proof and a proved goal. When decoding
 succeeded, `why.goal` and `why.receipt` hold the equality and proposed proof.
 A proof alone cannot establish publication. Reflection checks the recorded
 shape and compares a claimed publication with the entry, source, execution
-and verdict. It grants no authority to install code.
+and verdict. For `verified.wadd` it also compares the four ordered inputs
+with the signature, source ID, target and recorded goal and receipt. Mixing
+the proof from a different implementation into the decision leaves the raw
+node inspectable without presenting it as a publication. Reflection grants
+no authority to install code.

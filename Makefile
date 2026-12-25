@@ -774,6 +774,15 @@ test-inventory: ck gap-balance
 	  printf '%s' 'malformed' > "$$work/broken"; \
 	  edition=$$(printf '"%s" open id\n' "$$work/origins" | ./ck text nums/ask.ck); \
 	  other=$$(printf '"ground/recursion.ck" open id\n' | ./ck text nums/ask.ck); \
+	  digest="[bytes $$edition]"; artifact="(nums.artifact verified.wadd $$digest $$digest $$digest"; \
+	  computation="(nums.uses-computation wadd $$digest)"; specialization="(nums.uses-specialization wadd $$digest)"; \
+	  printf '%s (list %s %s %s))' "$$artifact" "$$computation" "$$specialization" "$$computation" | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/artifact"; \
+	  printf '"%s" open inspect-inputs {.where .position, .who, .how .role, .why .consumer}\n' "$$work/artifact" | ./ck text nums/ask.ck >"$$work/inputs"; \
+	  printf '0\twadd\tnums.uses-computation\tverified.wadd\n1\twadd\tnums.uses-specialization\tverified.wadd\n2\twadd\tnums.uses-computation\tverified.wadd\n' | cmp - "$$work/inputs"; \
+	  for invalid in root "(nums.artifact wadd $$digest)" '(nums.uses-proof wadd [bytes 00])' '(nums.uses-proof wadd)'; do \
+	    printf '%s (list %s %s))' "$$artifact" "$$computation" "$$invalid" | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/bad-input"; \
+	    printf '"%s" open inspect-inputs\n' "$$work/bad-input" | ./ck text nums/ask.ck >"$$work/invalid" && test ! -s "$$work/invalid" || exit 1; \
+	  done; \
 	  for pair in "origins $$edition" "origins $$other" "broken $$edition" "absent $$edition" "origins /$${edition#?}"; do \
 	    set -- $$pair; printf '"%s/%s" check-source("%s") {.verdict, .observed}\n' "$$work" "$$1" "$$2" | ./ck text nums/ask.ck; \
 	  done > "$$work/comparisons"; \
@@ -2802,6 +2811,18 @@ define native_cpus
           (export CK_FB=$$region; expect 'node #33' ground/verified-wadd.ck "$$d/$$phase"); \
           printf 'region("%s") cell("verified.wadd.install") inspect {.who, .when .previous blueprint, .how .publication blueprint, .why .check-result, .why .goal}\n' "$$region" | ./ck text nums/ask.ck > "$$d/refusal"; \
           printf 'verified.wadd\tbytes\tb.missing\tproof-refused\t(antt.equal (antt.sum 0 1) (antt.sum 0 0))\n' | cmp - "$$d/refusal" || { cat "$$d/refusal"; exit 1; }; \
+        elif [ "$$phase" = restored ]; then \
+          region=/ck.wadd.inputs.$$$$; trap '$(call fb,drop '$$region') >/dev/null 2>&1 || :' EXIT; \
+          (export CK_FB=$$region; expect 'node #33' ground/verified-wadd.ck "$$d/$$phase"); \
+          inputs="region(\"$$region\") cell(\"verified.wadd.install\") inspect .how .publication inspect-inputs"; \
+          printf '%s {.where .position, .who, .how .role, .why .consumer}\n' "$$inputs" | ./ck text nums/ask.ck >"$$d/rows"; \
+          i=0; for role in interface implementation runtime proof; do printf '%s\tverified.wadd\tnums.uses-%s\tverified.wadd\n' "$$i" "$$role"; i=$$((i+1)); done | cmp - "$$d/rows"; \
+          printf '(b.function int int int)' | ./ck text lens/to-nodes.ck lens/all.ck >"$$d/interface"; \
+          printf '%s .what .value check-input("%s") .verdict\n' "$$inputs" "$$d/interface" | ./ck text nums/ask.ck >"$$d/compared"; \
+          printf 'match\nconflict\nconflict\nconflict\n' | cmp - "$$d/compared"; \
+          printf 'region("%s") cell("wadd mixed review") inspect {.what .form, .how blueprint, .why blueprint}\n' "$$region" | ./ck text nums/ask.ck >"$$d/mixed"; \
+          printf 'nums.install-decision\tb.missing\tb.missing\n' | cmp - "$$d/mixed"; \
+          $(call fb,drop $$region) >/dev/null; trap - EXIT; \
         else expect 'node #33' ground/verified-wadd.ck "$$d/$$phase"; fi; \
       done; echo "wadd: checked and entered on cold start and restart, refused a changed proof and intact code for x+x before entry" \
     );; esac; \
