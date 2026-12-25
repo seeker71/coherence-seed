@@ -249,10 +249,10 @@ through `part.load`. Given an evaluator machine from `eval.start`, call
 A zero limit preserves the machine. A negative limit faults. Done, broken
 and parked states stop the walk, including a request for an external
 operation. The caller can resume from the returned machine. Recording
-retains intermediate states while building reports, so use bounded
+retains intermediate states while building events, so use bounded
 windows for a long evaluation.
 
-Each report describes a step of the NUMS evaluator. `who` names
+Run `inspect-event` on each event for a report. Each report describes a step of the NUMS evaluator. `who` names
 `eval.step`. The two IDs under `where` identify the input and output
 machines. The output ID of one transition matches the input ID of the
 next, including across windows. `when.step` counts from zero in each
@@ -267,14 +267,14 @@ reason, and otherwise the value register, including a fault or a parked
 invocation. Filter on the mode before interpreting a value as a result.
 
 ```sh
-make ask Q='"run.ck" open .events * [.how .after-mode = eval.mode-return] {.when .step, .how .goal, .what .value}'
+make ask Q='"run.ck" open .events * inspect-event [.how .after-mode = eval.mode-return] {.when .step, .how .goal, .what .value}'
 make ask Q='"run.ck" open .final-state .mode'
-make ask Q='region("/ck.name") cell("reports") * {.where .before-id, .where .after-id}'
+make ask Q='region("/ck.name") cell("reports") * inspect-event {.where .before-id, .where .after-id}'
 ```
 
 A recording contains its final machine, including bindings, cells and
 pending work. Keep it within the same access boundary. For a framebuffer
-reader that only needs reports, publish the event list alone with
+reader that only needs events, publish the event list alone with
 `note`, after checking the visible goals and results. Querying those
 reports does not run the program or certify its claims.
 
