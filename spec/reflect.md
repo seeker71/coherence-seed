@@ -180,6 +180,27 @@ reference supplies no room evidence. Metadata describes the room currently
 at that offset. Reuse can change the room, and concurrent reads do not
 provide an atomic snapshot. Reading metadata never loads the room payload.
 
+### Writes still on the rollback trail
+
+`inspect-writes` starts from the same room reference as `inspect-node`.
+For each retained store the runtime saves the old writer, the previous
+write count and one to three aligned four-byte words. The query groups
+these rows into one report. It reads the writer stamp of the operation
+that made the change. It does not interpret saved data bytes as handles.
+
+The trail index orders entries in this observation only. The previous
+count belongs to the selected room. The first word is a byte offset
+relative to its payload. The span covers the words needed for undo, which
+can extend beyond the exact bytes written. Open choices whose marks cover
+the store explain where it could be undone. A saved record alone cannot
+establish whether a change will commit or what the writer intended.
+
+The reader checks the room report, trail length and reclamation count
+again before releasing the answers. The trail can disappear on rollback
+or when the runtime releases it. An empty result cannot establish that
+no store occurred. For a consistent comparison, hold the writer at a
+known checkpoint while reading.
+
 A `nums.artifact` describes a compilation. Reflection checks the outer shape,
 digest widths and input list. The entry names the declaration. The content
 identifier locates its source version when there is no file path. The semantic
