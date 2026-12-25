@@ -192,6 +192,22 @@ earlier window cannot publish into a later one.
 `inspect` can describe the report itself. Reading a report neither evaluates its
 subject nor creates a history of observations.
 
+The generated Java view exposes `form.reflect.Reflection.inspect(value)`.
+For example, `Reflection.inspect(42L).what().extent()` returns one.
+The Java runtime can inspect a local value without a host. It uses the
+generated numeric bindings for entries, UTF-8 for text and signed octets
+for integers. `Runtime.Raw.bytes` wraps octets and `Runtime.Raw.composite`
+takes a numbered blueprint and ordered parts. Named access on an anonymous
+node faults. Generated records provide their own blueprint and field order.
+A report can itself be passed to `inspect`.
+
+An installed `Runtime.withNodeOperations` binding takes precedence. Without
+one, only blueprint, leaf, count and single-input ID have local fallbacks.
+An unnumbered entry, cycle, conflicting registration or unsupported host
+value faults. Numeric registration establishes spelling and identity. It
+confers no authority. A local report cannot recover an unrecorded origin
+or intent.
+
 The TypeScript view can run `inspect(value)` locally. The writer includes
 each entry's numeric identity alongside its spelling. With no evaluator
 registered, the runtime uses those numbers to compute content IDs for
@@ -199,13 +215,16 @@ values and reports. An unknown entry or a cycle faults. The view has no
 access to a source location, writer or purpose unless supplied separately.
 
 To compare a generated view with Form, put `nums-reflect.ts` beside its
-generated imports and `form.ts`. Run `./ck text nums/reflect-reference.ck`
+generated imports and `form.ts`. Run `./ck text nums/reflect-reference.ck </dev/null`
 from the repository and save the output beside them as `reflect-reference.ts`.
 Run `deno check reflect-reference.ts` and `deno run reflect-reference.ts`
 there. The package check does this when Deno is available. Form supplies
 the expected IDs of the input, the report and the report's own report.
-The other language views are renderings. Rendering alone establishes no
-agreement at runtime.
+For Java, pipe `printf java` into the same reference program and save the
+result as `Reports.java`. Run it with the generated Java packages and
+runtime on the classpath. The package check compiles and runs both views
+when their tools are available. The other views have no such runtime
+comparison here.
 
 * **What** includes the value, content identifier, blueprint, leaf flag and extent.
   The root has no enclosing blueprint.
