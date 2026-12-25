@@ -1,7 +1,7 @@
 # Classes from a database
 
-`make types` reads which tables and columns a database has, and writes one package: a class for the rows of each table, a
-description of each table for typed queries ([`queries.md`](queries.md)), and the words both are named with. The database is a
+`make types` reads which tables and columns a database has, and writes one package: a class for the rows of each table,
+with annotations that say its table and columns ([`annotations.md`](annotations.md)), the table of each class for typed queries ([`queries.md`](queries.md)), and the words both are named with. The database is a
 PostgreSQL server or a SQLite file.
 
 ```bash
@@ -18,8 +18,42 @@ written to the database: the catalogue is read in one transaction that only read
 For a table `orders` the package `shop` has the class `shop.order` with a member such as `shop.total` for each column, and the
 function `shop.orders-table`. A class has the singular of its table: `graph_nodes` gives `graph-node`, `statuses` gives `status`. The
 endings are rows, `types.plurals`. Where another table or a column of its own has that word, the class keeps the word of the table. A column that can be left empty has a kind that can be missing, `(b.union text b.missing)`; any other is
-always there. The names the database uses stay in the description, so `Unit Price` is asked for as it is spelled there while its member
+always there. The names the database uses stay in the annotations, so `Unit Price` is asked for as it is spelled there while its member
 is `unit-price`. Any name the database takes is asked for as it stands, also one with a line end in it. The sentences beside the classes carry the comments of the database.
+
+In BML the class of a table `orders` and its table read:
+
+```
+@Json
+@Stored("orders", "")
+blueprint Order {
+    @Key @Name("id") id: Int,
+    @Name("customer_id") customer-id: Int,
+    @Name("Unit Price") unit-price: Amount,
+    @Name("note") note: String?
+};
+
+def orders-table(): Table<Order> = table-for<Order>();
+```
+
+- `@Stored` is the table and its space, `@Name` the column, `@Key` a member of the key. A key whose order differs from the order
+  of the columns is said again in the function of the table, `table.keyed`, since a class says only which members are in it.
+- `@Json` lets a row be written as JSON and read back, under the names of its columns: `json.to-json` and `json.from-json`. A type
+  carried as the words of the database is a text there. A document comes back in the form a database answers it.
+
+### Times kept as whole numbers
+
+A database without a kind for times keeps them as whole numbers, and its catalogue does not say so. `KEPT` says it:
+
+```bash
+make types FROM=SHOP NAME=shop INTO=shop.ck KEPT=customers.joined=seconds,customers.born=days
+```
+
+The member is then a time, `@Name("joined") @KeptAs("seconds") joined: Moment`, in queries, rows and JSON, and the column stays a whole
+number. The ways are the rows of `table.kept-rows`: `seconds`, `milliseconds` and `microseconds` since 1970 for a time, `days` for a date.
+A column that is not there, or whose kind does not keep a member that way, is refused, all of them at once.
+
+## Asking
 
 A query over the classes is a package of its own:
 
@@ -57,8 +91,9 @@ program then takes in both and asks:
 The number of a word follows from the word alone, so the words of `shop.ck` need no row in `lens/words.ck`. A name such as `shop` that the
 lexicon already uses for something else is refused, by `make types` and by `types.load`.
 
-The file is also what the writers read: `shop.ck` can be given to `nums/write-text.ck` and shown in BML, C#, Java, Python and
-TypeScript. Beside the package it holds the description it was made from. The tables stand in the order of their names, so the same
+The file is also what the writers read: `shop.ck` can be given to `nums/write-text.ck` and shown in BML, C#, Go, Java, Python, Rust and
+TypeScript. BML shows it as it stands. The other languages do not hold the nodes of a class while they run, so there `types.spelled` writes each table out
+column by column, and `@Json` is left out. Beside the package it holds the description it was made from. The tables stand in the order of their names, so the same
 tables give the same octets, whatever order the server tells them in.
 
 ## What is left out
@@ -98,7 +133,9 @@ key, and a type SQLite does not know follows its affinity. `make types-check` ag
 `ground/queries.ck` holds the catalogue rows of a made-up shop as PostgreSQL 14 gave them. From them, in both orders, it makes the
 same octets twice. It compares what is left out, sees clashing words and a used name refused, finds each of three planted changes and
 none in an unchanged database. It makes a SQLite file with the same tables, finds the same classes in it, and asks two queries over the
-made classes, one a join, of the file and of lists.
+made classes, one a join, of the file and of lists. Each of the seven tables its class describes is compared with the same table
+written out column by column. Rows go to JSON and back, a whole number is kept as a time, and three ways that do not fit are
+refused together.
 
 By hand, in a session on macOS with PostgreSQL 14: the two targets on servers with the locales `en_US` and `C`, which gave the same
 octets; the two queries on the server, with the same rows but for the digits of an amount, `12.50` beside `12.5`; and a schema of 83 tables.
@@ -109,5 +146,7 @@ octets; the two queries on the server, with the same rows but for the digits of 
   the database is not reached.
 - References and other unique sets of columns are in the description; no function follows a reference yet. An index that is unique
   without a constraint is not read.
+- A package with `KEPT` is written in BML only: the other languages have no conversion between a column and its member yet, and
+  writing one there ends with the fault `types kept`. A text column that holds JSON for a class stays a text, since the class is not known.
 - A list, a range and an enumeration of PostgreSQL are carried as written, and so is a time without a zone.
 - When a database is not reached, the report does not say why, so that nothing of its address is shown.
