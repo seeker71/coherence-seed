@@ -156,6 +156,23 @@ with the same call number, even with the same value. `what` describes
 the actual result. `why.arguments-id` identifies the argument tuple,
 including a method's receiver. It cannot establish the caller's intent.
 
+For a nested result, `why.caller` gives the nearest watched call active
+at entry. Ask for its key and call number alongside the nested result.
+
+```sh
+make ask Q='"returns.ck" open .reports * [.why blueprint = reflect.called-by] {.who, .how .call-number, .why .caller .watched, .why .caller .call-number}'
+```
+
+The caller includes its recipe ID, argument ID, window and entry step.
+It can be identified even when its own answer falls outside the limit.
+A resumed generator keeps its original caller. A failed alternative
+leaves no caller on the next branch. Between watched calls there may
+be unwatched calls. A report with `reflect.applied-to` records arguments
+alone. It makes no claim that the call was the program's entry point.
+Call numbers are local to a watched key in one run. Compare links only
+within the same recorded window. Nesting alone cannot establish which
+returned value a caller used.
+
 The limit bounds retained answers. Later answers still run and count
 toward `omitted`. A call with no answer has no return report. A saved
 window includes the values, which may themselves contain private data.
