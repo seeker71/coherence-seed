@@ -703,13 +703,34 @@ blueprint's digest and the requested byte count. A rewind carries
 An offset can be reused after a failure, even within one window.
 
 The evaluator models `take` with the framebuffer header size and word
-alignment. Its room references describe virtual offsets. Replay neither
-reserves live rooms nor establishes access to their bytes. Keep these
-values in the replay process. A direct room key or value in `note` can
-keep a room across rollback. Replay stops with `eval.unrun` there and
-on unsupported offset arithmetic. A replay machine now includes the
-room frontier in `eval.state`. Start a new recording for a machine saved
-with the older state shape. Its old digest still names the old content.
+alignment. A virtual offset never grants access to live memory. Use a
+private process and start from trusted inputs. A saved state with only
+a nonzero room frontier lacks the bytes needed here. Record it again
+from the original program. The prior digest still names the old state.
+
+### Which writes supplied a read
+
+Ask `(eval.frozen-accesses initial limit expected saved)` with the same
+inputs. Each `eval.room-use` links the pinned window and event to a
+completed `load`, `store` or `cas`. Its prior word is the little-endian
+value before this access. Its suppliers give one event ordinal per byte,
+low address first. An untouched byte points to allocation. A supplier
+before this window is `b.missing`. Match ordinals within the same window.
+
+A failed comparison leaves the prior writers in place. A successful
+swap counts as a write even if the bytes stay equal. Backtracking
+restores the saved byte history. The events on the discarded branch
+remain visible. Invalid accesses stay in the full event stream.
+
+For a saved list of access rows, use `open * {.action, .offset, .width,
+.prior-word, .suppliers, .written}` after the file name. Follow
+`.event inspect-event` to ask about the step. Keep these rows private.
+A display alone cannot validate a copied list. Recompute it from the
+pinned window and compare the complete result.
+
+Replay keeps sparse changes in `eval.state`. It refuses direct room keys
+or values in `note`, which can keep a room across rollback. It also
+refuses physical area numbers and unsupported allocation arithmetic.
 
 ### Which source occurrence ran
 
