@@ -145,8 +145,8 @@ octets; the two queries on the server, with the same rows but for the digits of 
 
 ## What is not covered
 
-- PostgreSQL 15 to 18 were not run. A server was signed in to without a password and with one (SCRAM). Over TLS
-  the database is not reached.
+- PostgreSQL 15 to 18 were not run. A server was signed in to without a password and with one (SCRAM), and one that takes TLS 1.3 only
+  was read with `sslmode=verify-full` without a password.
 - References and other unique sets of columns are in the description; no function follows a reference yet. An index that is unique
   without a constraint is not read.
 - A text column that holds JSON for a class stays a text, since the class is not known.
