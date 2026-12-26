@@ -1411,6 +1411,37 @@ receipt to follow the task, request and response IDs. A matching
 receipt checks consistency with the recorded reply. It does not
 authenticate the process that supplied it.
 
+### Following a file into a decoded node
+
+An isolated `(read (file "form/start-keep.ck"))` parks before any bytes
+arrive. Its request is `(eval.invocation file (list "form/start-keep.ck"))`.
+A piece request also keeps the pair of offset and length. The evaluator
+opens no path. Peer requests and writes remain unsupported.
+
+Check the frozen prefix, then call `async.drive` on its parked machine.
+The owner selects an allowed request and a response from a source it
+trusts. For a local file the owner can read a known path directly. Never
+use a path from an untrusted request as permission to open it.
+
+```form
+(async.supply-file pending expected response responseId)
+```
+
+Pass the exact expected invocation and the retained node ID of the
+response. The response is a bytes leaf or `(eval.nothing "no-file")`.
+A piece can be shorter than requested at EOF. A longer answer, wrong
+kind, different invocation, changed ID or spent ticket gives no
+settlement. A mismatch leaves a live ticket available. The ID pins
+the supplied answer. It cannot establish who read a path or when.
+
+Keep the response private alongside its receipt. Replay with
+`async.replay?` uses the supplied bytes even if the path has changed.
+The request and response IDs in `inspect-effect` join the recorded
+occurrence to the operands and exact bytes. The decoded node has its
+own identity. A malformed record keeps the decoder's refusal reason.
+A decoded value shaped like the evaluator's internal `eval.nothing`
+marker is unsupported. See [the scheduler comparison](../ground/async.ck).
+
 ### Following an external operation
 
 Load `form/async.ck`. When a task parks, pass its complete pending
