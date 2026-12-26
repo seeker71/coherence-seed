@@ -953,6 +953,38 @@ end in a guard fault. The [restart comparison](../ground/nums-restart.ck)
 checks equal recipes, recursion, shadowing, unfinished arguments,
 replacement and rollback.
 
+### Which installed declarations supplied a read
+
+Add `(q.cell-grant owner history head-id no)` to the ordered grants
+for a call that reads a declared type. This supplies the exact value
+of the `(r.type owner)` cell. Use `c.constructor` in place of `no` for
+the unique direct constructor template of a declared object. Grant
+each cell separately. An input grants no callable entry. The resolver
+checks the history ID, the owner's installed head, its declaration and
+the live cell. It rejects repeated keys. No other host cells, caches
+or external permissions come with these grants.
+
+Capture with `q.capture-linked` and retain both pins. Use
+`(q.check-scoped packages head captureId saved (operations) grants grantId)`
+to see the full evidence. Its `run` is the answer from `q.check-linked`.
+Callable slots and cell slots each follow their own order within the
+grant list. `inputs` includes unused permissions. Each `reads` entry
+selects an input by zero-based `cell-index` and points to the checked
+event. The source position starts with the package revision index.
+
+```sh
+make ask Q='"report.ck" open .inputs * {.owner, .method, .declaration .where .position, .head-id}'
+make ask Q='region("/ck.name") cell("scoped") .reads * {.cell-index, .location .event .ordinal, .location .event .value}'
+make ask Q='"report.ck" open .run .run .locations * .event inspect-event [.how blueprint = reflect.cell-read] {.when .step, .how .supplier, .how .writer-step}'
+```
+
+Order zero in an initial cell marks the start of this evaluation.
+It gives no wall time for installation. A subsequent write has its
+own evidence even if it repeats the value. The read after such a write
+belongs to that writer. Reinstall the approved histories before checking
+in a fresh process. A later head with equal contents still changes the
+evidence.
+
 ### Which source occurrence ran
 
 Use `(eval.frozen-sites initial limit expected saved)` in the private
