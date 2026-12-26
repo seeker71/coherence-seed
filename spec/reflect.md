@@ -484,6 +484,41 @@ the writer. The caller owns the context labels and the trust placed in
 the expected ID. The helper cannot detect reuse of an older context
 or a stale pair of bytes and matching expectation.
 
+### Auditing and extending a whole watch path
+
+Use `nums.watch-chain` when an earlier segment matters for the decision
+to resume. It takes the same arguments as `nums.watch-segment`. Start
+with `no` and `(id (list))`. Its result pairs the action outcome with
+a nonempty list of segments in parent order. Save the canonical bytes of
+the **whole list** privately and pin the list ID separately. Supply both
+to the next process. A segment ID identifies the parent inside the list.
+The list ID identifies exactly the checkpoint the caller expects.
+
+```sh
+make ask Q='"history.ck" open audit-chain {.who, .when .context-id, .what .content, .why .verdict, .why .position}'
+make ask Q='"history.ck" open audit-chain .how .reports * {.what .content, .when .parent, .when .context-id, .how .omitted}'
+make ask Q='"history.ck" open audit-chain .how .reports * .how .reports * .what .value audit-wadd .why .verdict'
+```
+
+The query checks the list itself without trusting a pin. A linked path
+starts at the empty list ID, follows exact parent IDs, names one entry,
+uses each context once and passes the publication checks in every
+retained window. Its position is the length. The report describes the
+list, the tip's entry and order, and each segment in turn. On failure
+the position is the zero-based index of the first bad segment. A non-list
+or empty list gives `invalid-chain` at zero. Inspect the input at that
+position to distinguish an invalid segment, entry or parent conflict,
+reused context or refused publication. No prefix is returned as verified.
+
+Restart additionally checks canonical bytes, the caller's pin and entry,
+and freshness of the proposed context across the whole path before the
+action. Two processes can extend the same pin independently. Neither
+child orders its sibling. This check reads every segment and compares
+each context with the preceding ones. Use a single segment when only its
+immediate evidence is required. Neither operation recovers omitted
+records, authenticates a writer or detects a stale checkpoint paired
+with its old pin.
+
 ### Recording Form evaluation
 
 Load `nums/reflect.ck`, `nums/evaluate.ck` and `nums/evaluation-trace.ck`

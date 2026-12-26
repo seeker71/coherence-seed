@@ -2832,17 +2832,17 @@ define native_cpus
     case "$$cpu" in arm64|aarch64) ( \
       d="$$work/wadd"; mkdir -m 700 "$$d" "$$d/images" "$$d/digests"; \
       unset CK_NO_BOOT CK_SHARE; export CK_IMAGES="$$d/images" CK_DIGESTS="$$d/digests"; \
-      prior=; pin=; \
+      prior=; pin=; watchPrior=; \
       for phase in saved proof-refused restored refused; do \
         archive="$$d/$$phase.history"; \
-        printf '(seq (note "wadd phase" "%s") (note "wadd archive" "%s") %s)' "$$phase" "$$archive" "$$prior" | ./ck text lens/to-nodes.ck lens/all.ck >"$$d/$$phase"; \
+        printf '(seq (note "wadd phase" "%s") (note "wadd archive" "%s") (note "watch target" "%s.watch") %s %s)' "$$phase" "$$archive" "$$archive" "$$prior" "$$watchPrior" | ./ck text lens/to-nodes.ck lens/all.ck >"$$d/$$phase"; \
         if [ "$$phase" = proof-refused ]; then ( \
           case "$$runner" in /*) ;; *) runner="$$PWD/$$runner";; esac; \
           mkdir "$$d/tree"; cp -R nums "$$d/tree/"; \
           for dir in */; do case "$$dir" in nums/) continue;; esac; ln -s "$$PWD/$$dir" "$$d/tree/$${dir%/}"; done; \
           printf '%s\n%s\n%s' nums/antt.ck '(list 0 1 1 2 1 2 2 3)' '(list 0 1 1 2 1 2 2 4)' | ./ck text lens/replace.ck lens/all.ck > "$$d/tree/nums/antt.ck"; \
           mkdir "$$d/peer-images"; cp -R "$$CK_DIGESTS-code" "$$d/peer-digests-code"; cp -R "$$CK_DIGESTS" "$$d/peer-digests"; \
-          printf '(seq (note "wadd phase" "restored") (note "wadd archive" "%s/peer.history") %s)' "$$d" "$$prior" | ./ck text lens/to-nodes.ck lens/all.ck >"$$d/peer"; \
+          printf '(seq (note "wadd phase" "restored") (note "wadd archive" "%s/peer.history") (note "watch target" "%s/peer.history.watch") %s %s)' "$$d" "$$d" "$$prior" "$$watchPrior" | ./ck text lens/to-nodes.ck lens/all.ck >"$$d/peer"; \
           (export CK_IMAGES="$$d/peer-images" CK_DIGESTS="$$d/peer-digests"; expect 'node #33' ground/verified-wadd.ck "$$d/peer") & peer=$$!; \
           status=0; (cd "$$d/tree" && expect 'node #33' ground/verified-wadd.ck "$$d/$$phase") || status=$$?; \
           wait "$$peer"; test "$$status" = 0; \
@@ -2869,7 +2869,7 @@ define native_cpus
           latest=$$(printf '"%s" open id\n' "$$archive" | ./ck text nums/ask.ck); \
           printf '"%s" inspect-attempts("%s") %s\n' "$$archive" "$$latest" "$$fields" | ./ck text nums/ask.ck >"$$d/recorded"; \
           cmp "$$d/live" "$$d/recorded"; \
-          awk -F'\t' 'BEGIN {parent="(b.missing)"} NF!=4 || $$2!=parent {exit 1} {parent=$$1; answer=answer ($$3=="nums.artifact" && $$4=="proved" ? "+" : ($$3=="b.missing" && $$4=="proof-refused" ? "-" : "?"))} END {if (answer!="-++-+---++-+--") exit 1}' "$$d/recorded"; \
+          awk -F'\t' 'BEGIN {parent="(b.missing)"} NF!=4 || $$2!=parent {exit 1} {parent=$$1; answer=answer ($$3=="nums.artifact" && $$4=="proved" ? "+" : ($$3=="b.missing" && $$4=="proof-refused" ? "-" : "?"))} END {if (answer!=("-++-+" "+++" "--" "-++-+" "++++" "--")) exit 1}' "$$d/recorded"; \
           printf '"%s" inspect-attempts("%s")\n' "$$archive" "$$pin" | ./ck text nums/ask.ck >"$$d/stale"; test ! -s "$$d/stale"; \
           printf 'verified.wadd\tbytes\tb.missing\tproof-refused\t(antt.equal (antt.sum 0 1) (antt.sum 0 0))\n' | cmp - "$$d/refusal" || { cat "$$d/refusal"; exit 1; }; \
         elif [ "$$phase" = restored ]; then \
@@ -2877,6 +2877,12 @@ define native_cpus
           (export CK_FB=$$region; expect 'node #33' ground/verified-wadd.ck "$$d/$$phase"); \
           printf 'region("%s") cell(fence.window) inspect .how .reports * .where .decision inspect {.who, .why .check-result, .why .goal}\n' "$$region" | ./ck text nums/ask.ck >"$$d/dispatched"; \
           printf 'region("%s") cell("wadd audits") * audit-wadd {.why .verdict, .why .comparison .disposition}\n' "$$region" | ./ck text nums/ask.ck >"$$d/audits"; \
+          printf 'region("%s") cell("watch path") audit-chain {.why .verdict, .why .position}\n' "$$region" | ./ck text nums/ask.ck >"$$d/watch-result"; \
+          printf 'linked\t4\n' | cmp - "$$d/watch-result"; \
+          for side in peer restored; do \
+            printf '"%s/%s.history.watch" open audit-chain .how .reports * {.what .content, .when .context-id}\n' "$$d" "$$side" | ./ck text nums/ask.ck >"$$d/$$side.path"; \
+          done; \
+          paste "$$d/peer.path" "$$d/restored.path" | awk -F'\t' 'NF!=4 || (NR<=3 && ($$1!=$$3 || $$2!=$$4)) || (NR==4 && ($$1==$$3 || $$2==$$4)) {exit 1} END {if (NR!=4) exit 1}'; \
           for result in proved proof-refused goal-conflict receipt-conflict unmatched-image; do printf '%s\tfence.matched\n' "$$result"; done | cmp - "$$d/audits" || { cat "$$d/audits"; exit 1; }; \
           printf 'verified.wadd\tproved\t(antt.equal (antt.sum 0 1) (antt.sum 1 0))\nverified.wadd\tproved\t(antt.equal (antt.sum 0 1) (antt.sum 0 1))\n' | cmp - "$$d/dispatched" || { cat "$$d/dispatched"; exit 1; }; \
           inputs="region(\"$$region\") cell(\"verified.wadd.install\") inspect .how .publication inspect-inputs"; \
@@ -2890,6 +2896,10 @@ define native_cpus
           $(call fb,drop $$region) >/dev/null; trap - EXIT; \
         else expect 'node #33' ground/verified-wadd.ck "$$d/$$phase"; fi; \
         pin=$$(printf '"%s" open id\n' "$$archive" | ./ck text nums/ask.ck); \
+        if [ "$$phase" = saved ]; then \
+          watchPin=$$(printf '"%s.watch" open id\n' "$$archive" | ./ck text nums/ask.ck); \
+          watchPrior="(note \"watch prior\" \"$$archive.watch\") (note \"watch pin\" [bytes $$watchPin])"; \
+        fi; \
         cat "$$archive" "$$archive" >"$$d/damaged"; \
         prior="(note \"wadd prior\" \"$$archive\") (note \"wadd pin\" [bytes $$pin]) (note \"wadd damaged\" \"$$d/damaged\")"; \
       done; echo "wadd: checked and entered on cold start and restart, refused a changed proof and intact code for x+x before entry" \
