@@ -784,21 +784,26 @@ event. The empty path names the root. A step can refer to a pending
 application or choice as well as the current expression. Its path
 locates the event's goal. A returned value need not be stored there.
 
-Replay follows direct operands, sequence and local binding positions
-and restores saved contexts when trying another alternative. It also
-follows an inline recipe or quoted recipe consumed by `call` and a
-quotation explicitly evaluated by `step`. A quotation by itself never
-causes a descent into its contents. Computed callees, expanded syntax
-and synthetic collection steps can lack a position. Equal goal or
-result values alone cannot fill that gap.
+Replay follows direct operands, sequences and lexical bindings. Each
+saved choice carries its caller and the operands received so far.
+A retry restores that prefix. Identical recipes from two alternatives
+therefore retain distinct positions. A recursive `self` call returns
+to the active recipe body even if its last argument ran another call.
 
-The initial collection and its exit point refer to the root. For a
-local `bind`, replay remembers the body of a direct or quoted recipe
-or lazy definition. Execution and replay use `eval.binding-index` to
-select the visible slot. Replay checks the entered frame and body,
-drops slots on rollback and lets a computed binding hide an earlier
-origin. An initial binding from outside the expression has no local
-path. The call and the body can therefore have different locations.
+The returned expression and its executable body can have different
+origins. A quote identifies its payload when consumed by `step`. A
+closure keeps the body and the ordered captures of earlier closures,
+then appends new captures. Its assembled value has no literal path.
+A lazy definition receives the unevaluated call, so `child` can
+select an operand and `up` or `base` can evaluate it in the saved
+caller. A quotation by itself never executes the expression inside.
+
+Execution and replay use `eval.binding-index` to select the visible
+slot. Replay checks the implementation, frame and entered body.
+Rebinding hides older evidence and rollback restores it. A binding
+supplied outside the expression has no local path. A recipe built
+by `join` can enter a body with no witnessed position even when an
+equal node occurs elsewhere. Synthetic completion can lack a goal.
 
 Keep these rows private like the recording. Compare any saved copy
 with `(eval.matches-sites? initial limit expected saved candidate)`.
