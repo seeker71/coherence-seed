@@ -823,6 +823,47 @@ These rows establish positional agreement with the supplied replay.
 Several declarations can produce one recipe. Only a separate record of
 the installation or invocation can establish which declaration was
 chosen. The join grants no approval to execute a stored plan.
+### Which installation supplied the invocation
+
+In the private process that called `nums.revise-search` or
+`nums.resume-search`, load the evaluator, reflection, evaluation trace,
+query step and query packages as in [the restart comparison](../ground/nums-restart.ck).
+Keep the authorized history and its head. For a directly installed
+function use its entry as `owner` and `no` as `method`. For a concrete
+method use its class and method names.
+
+```
+(q.capture-installed packages head owner method arguments limit (operations))
+(q.check-installed packages head captureId saved (operations))
+```
+
+Keep the ID of the returned capture separately from its bytes. Checking
+after restart requires the same live installation and the original pins.
+The selector checks the entry's revision head, unique declaration,
+signature, approved lowering and guarded binding. For a method it also
+checks the dispatch cell. A changed binding, a stale head or a rollback
+to equal code under a later head cannot stand in for that selection.
+An uninstantiated template has no concrete selection here.
+
+Capture quotes the supplied argument values and the actual executable
+before starting a fresh NUMS evaluator. The installed recipe can wrap
+the lowering in parameter and result checks. `selection.body-path`
+locates the original expression inside that recipe. `entries` lists
+transitions into the guarded recipe. `locations` retains guard decisions,
+including refusals. `matches` only includes goals within the checked
+lowering. The declaration report uses the history ID and numeric path.
+Its empty source name records that no filename was supplied.
+
+```sh
+make ask Q='"run.ck" open {.selection .owner, .selection .method, .declaration .where .position, .declaration .when .revision, .entries}'
+make ask Q='"run.ck" open .matches * {.location .event .ordinal, .lowering .when .step, .location .event .value}'
+make ask Q='region("/ck.name") cell("restart selection") .locations * .event inspect-event {.when .step, .what .value}'
+```
+
+The record covers this captured invocation. It cannot attribute a
+separate execution by recipe equality. A capture ID identifies content.
+The approval and who may read or publish it remain with the caller.
+
 
 ### Which source occurrence ran
 
