@@ -444,6 +444,46 @@ windows, including nested windows, receive
 a structural description. Inspection never follows nested histories.
 The shape of a window cannot establish its origin or completeness.
 
+### Continuing a watched entry across a restart
+
+Load the watched definitions and the native fence before
+`nums/ask-libs.ck`. Run this in a private process with the selected
+image installed. The action is a local zero-argument recipe.
+
+```
+(nums.watch-segment raw expected entry contextId capacity limit action)
+```
+
+For the first segment pass `no` for raw and `(id (list))` for expected.
+Supply a fresh context ID, for example the content ID of a distinct
+run record. Capacity and comparison limit must be positive integers.
+The limit still counts earlier calls on the binding. The result pairs
+the first outcome of the action with a `fence.segment`. Keep the
+segment's canonical bytes from `bin.write` private. Keep its node ID
+separately as the trusted expectation for the next process.
+
+On restart pass the saved bytes, their expected node ID, the same
+entry and a new context ID. The helper checks the encoding, ID, entry,
+immediate context change and window before calling the local action.
+A mismatch faults `e.image`. No recipe or image from the saved bytes
+is installed or run. The caller selects the new image and budgets.
+After the action the previous watch, comparison controls and samples
+are restored. Previously empty controls and samples are disabled
+with `no`. Other effects of the action and the fence remain visible.
+
+```sh
+make ask Q='"segment.ck" open inspect {.who, .what .content, .when .parent, .when .context-id}'
+make ask Q='"segment.ck" open inspect .how .reports * {.when .call-number, .how .image-id, .why .disposition}'
+```
+
+Each segment contains its own window. Match a child's parent ID to
+the previous segment's content ID. Two children can name the same
+parent. Their call numbers are local to their own runs. Inspection
+does not follow the link, replay the action, or prove the identity of
+the writer. The caller owns the context labels and the trust placed in
+the expected ID. The helper cannot detect reuse of an older context
+or a stale pair of bytes and matching expectation.
+
 ### Recording Form evaluation
 
 Load `nums/reflect.ck`, `nums/evaluate.ck` and `nums/evaluation-trace.ck`
