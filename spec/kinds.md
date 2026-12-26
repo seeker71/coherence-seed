@@ -433,6 +433,10 @@ For a function with a generic result, the solver can sometimes prove a more prec
 
 The solver verifies the formal and local slots, argument count and argument kinds. An unrecognized body, an unsupported control path or a dynamic blueprint leaves the ordinary result inference in place. Replacing a function under the same name recalculates its projection. A call can still fault or yield no value. [Runtime comparison and changed-body controls](../ground/kind-projections.ck)
 
+A call that names its kinds, `(r.call (b.instance table.rows-in (list postgres.index)) …)`, has the declared answer of the
+template with those kinds filled in, since the runtime looks at what such a call answers ([`nums.md`](nums.md)). Where one of
+the kinds is itself a hole of the caller, nothing is concluded.
+
 ## What the makes show
 
 Run `make kinds`, then `make ask Q='file("nums/kinds.ck") .2 *'` to read the current conflicts.
