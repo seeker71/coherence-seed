@@ -2887,7 +2887,7 @@ static void sow(int seen) {
 /* Form owns the handoff rule and the locked ledger (form/walked.ck, form/walked-ledger.ck).
  * Heat selects candidates only. Compiled code is keyed by its own inputs (form/keep.ck). */
 #define WROWS 512
-static uint8_t ledger[24 + 128 * WROWS];                    /* the file as the leaf reads it: what its rows are is the leaf's (form/walked-ledger.ck) */
+static uint8_t ledger[24 + 132 * WROWS];                    /* the file as the leaf reads it: what its rows are is the leaf's (form/walked-ledger.ck) */
 static uint64_t *began; static uint32_t began_n, began_out;            /* the start's bindings and their steps when the program began */
 static char start_image[PATH_MAX];                          /* the image the start was entered from or saved to */
 static H walked_rule(int64_t v[4]) {

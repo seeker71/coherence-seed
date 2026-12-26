@@ -2787,7 +2787,7 @@ define native_cpus
       note() { printf '(seq (note "walked.folder" "%s/%s") %s)' "$$d" "$$1" "$$2" | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/$$3"; }; \
       note one 0 cases; note four '(note "walked.rounds" 2000)' rounds; note four '(note "walked.total" 128000)' total; \
       if [ "$$host" = Darwin ] || [ "$$host" = Linux ]; then \
-      expect 'node (#16 (#16) #33 #33 #33 #33 #33 #33 #33 #33)' ground/walked-ledger.ck "$$d/cases"; fi; \
+      expect 'node (#16 (#16) #33 #33 #33 #33 #33 #33 #33 #33 #33)' ground/walked-ledger.ck "$$d/cases"; fi; \
       case "$$cpu" in arm64|aarch64) expect 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ground/walked-choice.ck; \
         s="$$d/shared"; r=/ck.cache.$$$$; mkdir "$$s"; printf '(seq)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/lib.ck"; \
         v="$$d/variant"; mkdir "$$v"; for part in form ice region; do ln -s "$$PWD/$$part" "$$v/$$part"; done; \
@@ -3273,9 +3273,9 @@ native-host: ck
 	  cindex=$$(CK_NO_BOOT=1 CK_IMAGES= ./ck run ground/content-found.ck < "$$named/store" 2>&1); \
 	  case "$$(uname -m)" in x86_64) compiler=ground/compile-unary-x86.ck;; *) compiler=form/compile.aarch64.ck;; esac; \
 	  ccode=$$(CK_NO_BOOT=1 CK_IMAGES= ./ck run ground/content-found.ck "$$compiler" < "$$named/store" 2>&1); rm -rf "$$named"; \
-	  [ "$$cindex" = 'node (#16 (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33) #32)' ] \
+	  [ "$$cindex" = 'node (#16 (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33) #32)' ] \
 	  || { echo "content index, its definitions found by their content: $$cindex"; exit 1; }; \
-	  [ "$$ccode" = 'node (#16 (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33) #33)' ] \
+	  [ "$$ccode" = 'node (#16 (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33) #33)' ] \
 	  || { echo "content index, its definitions found by their content and index.find compiled: $$ccode"; exit 1; }; \
 	  echo "content name: a definition's identity is the id of its recipe with what it calls named by their identities and a group that calls itself named whatever its order (form/content-name.ck); the content index's definitions, stored by identity, are found by it in a fresh process and answer as read from their files, walked and with index.find compiled"; \
 	  ci=$(scratch_dir); mkdir -m 700 "$$ci/d" "$$ci/i"; \
