@@ -2782,7 +2782,7 @@ define native_cpus
       note() { printf '(seq (note "walked.folder" "%s/%s") %s)' "$$d" "$$1" "$$2" | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/$$3"; }; \
       note one 0 cases; note four '(note "walked.rounds" 2000)' rounds; note four '(note "walked.total" 128000)' total; \
       if [ "$$host" = Darwin ] || [ "$$host" = Linux ]; then \
-      expect 'node (#16 (#16) #33 #33 #33 #33 #33 #33 #33 #33)' ground/walked-ledger.ck "$$d/cases"; fi; \
+      expect 'node (#16 (#16) #33 #33 #33 #33 #33 #33 #33 #33 #33)' ground/walked-ledger.ck "$$d/cases"; fi; \
       case "$$cpu" in arm64|aarch64) expect 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ground/walked-choice.ck; \
         s="$$d/shared"; r=/ck.cache.$$$$; mkdir "$$s"; printf '(seq)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/lib.ck"; \
         v="$$d/variant"; mkdir "$$v"; for part in form ice region; do ln -s "$$PWD/$$part" "$$v/$$part"; done; \

@@ -86,7 +86,7 @@ typedef struct { H bp; H by; uint64_t who; uint64_t start; uint32_t n; uint32_t 
 typedef struct { uint8_t magic[8]; H bp; H by; uint32_t version; uint32_t areas; uint32_t pid; uint32_t floor; uint64_t bytes; Machine m; Area a[A_COUNT]; Doors d; Member me; uint64_t mki; uint64_t keep; } Head;
 #define FB_MAGIC "CKFB1\n\0"
 #define FB_SUBSTRATE_MAGIC "CKSUB1\n\0"
-#define FB_VERSION 69u
+#define FB_VERSION 70u
 #define FB_CATALOGUE UINT64_C(11324625994981726)
 #define FB_PAGE 16384u
 #define FB_HUE 128u

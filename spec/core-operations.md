@@ -1382,8 +1382,11 @@ undoes it.
 none; for an e that is not bound, nothing with `unbound`. The choice of what walked
 (`form/walked.ck`) asks it of each recipe the ledger names.
 The last word of the walked ledger header (offset 16) accumulates the steps of evicted rows modulo 2⁶⁴. A replacement starts at zero. This preserves the aggregate across evictions, without retaining individual keys.
-A full ledger gives up its coolest row: a recipe weighed by its walked steps, a start by the steps of its whole life, so a
-claim, which sets a start's steps back to zero, does not throw out the row that holds its claims and costs.
+A full ledger gives up the row with the least heat and age together. Each row has a stamp behind the rows: how many rows the
+ledger had given up when the row was last written, and 32 more for each bit of its heat, so a row twice as hot stays for 32 rows more
+and not for ever. The heat of a recipe is its walked steps, that of a start the steps of its whole life, so a claim, which sets a
+start's steps back to zero, does not throw out the row that holds its claims and costs. What a run walks for the first time then
+stays beside rows that were hot long ago. A file an earlier tree wrote ends before the stamps and is read as having none.
 The row of a recipe also holds, in its last eight bytes, one bit for each start that walked it, a place taken from the
 start's name, which is its image's: programs that load the same files are one start, whatever they are asked. A choice
 gathers a recipe not compiled yet when its own start walked it, and a compiled group when its own start walked one of the
