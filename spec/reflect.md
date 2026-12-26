@@ -1102,6 +1102,42 @@ history claim. The latest `fence.dispatch` sample keeps its original
 shape. The window and any saved segment can now include native code
 and proof inputs. Keep them inside the installation's access boundary.
 
+### Rechecking an attributed addition
+
+`inspect` reports the claims in a recorded comparison. Use
+`audit-wadd` on its raw `fence.attributed` node to recheck the
+implementation with the local NUMS arithmetic checker. For example,
+the first query reads a live window. The second reads a saved segment.
+
+```sh
+make ask Q='region("/ck.name") cell(fence.window) .dispatches * audit-wadd {.who, .when .call-number, .why .verdict, .why .comparison .disposition}'
+make ask Q='"segment.ck" open inspect .how .reports * .what .value audit-wadd {.where .decision-id, .how .image-id, .why .verdict}'
+```
+
+The answer is a reflection report. Its `why` carries the fresh verdict
+and the recorded comparison side by side. The reader checks the
+publication link, target, source and semantic IDs. It decodes the
+actual instruction bytes with `antt.decode-wadd`, compares the goal
+and canonical carry receipt, then checks the equality with `antt.check`.
+No saved call or candidate code runs.
+
+| Verdict | Evidence |
+| --- | --- |
+| `unlinked` | Missing or inconsistent publication link |
+| `unrelated-entry`, `target-conflict`, `source-conflict`, `meaning-conflict` | The claim does not identify the expected entry, AArch64 target, recipe or sum |
+| `unmatched-image` | The bytes fall outside the supported instruction pattern |
+| `goal-conflict`, `receipt-conflict` | The decoded equality or reconstructed receipt differs from the supplied one |
+| `proof-refused` | The carry check rejects the equality |
+| `proved` | The implementation satisfies the restricted addition model |
+
+The verdict says nothing about who wrote the record, whether the
+reported call actually happened, or whether its saved result is true.
+`nums.watch-segment` checks every retained attributed comparison before
+running a continuation. A verdict other than `proved` refuses the
+restart. Ordinary dispatch rows carry no such proof claim. They keep
+their original structural checks. Earlier segments and omitted records
+remain outside this check.
+
 ### Comparing two installation journals
 
 Use the same `compare-history` step with two pinned journals for one entry.

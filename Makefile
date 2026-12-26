@@ -2876,6 +2876,8 @@ define native_cpus
           region=/ck.wadd.inputs.$$$$; trap '$(call fb,drop '$$region') >/dev/null 2>&1 || :' EXIT; \
           (export CK_FB=$$region; expect 'node #33' ground/verified-wadd.ck "$$d/$$phase"); \
           printf 'region("%s") cell(fence.window) inspect .how .reports * .where .decision inspect {.who, .why .check-result, .why .goal}\n' "$$region" | ./ck text nums/ask.ck >"$$d/dispatched"; \
+          printf 'region("%s") cell("wadd audits") * audit-wadd {.why .verdict, .why .comparison .disposition}\n' "$$region" | ./ck text nums/ask.ck >"$$d/audits"; \
+          for result in proved proof-refused goal-conflict receipt-conflict unmatched-image; do printf '%s\tfence.matched\n' "$$result"; done | cmp - "$$d/audits" || { cat "$$d/audits"; exit 1; }; \
           printf 'verified.wadd\tproved\t(antt.equal (antt.sum 0 1) (antt.sum 1 0))\nverified.wadd\tproved\t(antt.equal (antt.sum 0 1) (antt.sum 0 1))\n' | cmp - "$$d/dispatched" || { cat "$$d/dispatched"; exit 1; }; \
           inputs="region(\"$$region\") cell(\"verified.wadd.install\") inspect .how .publication inspect-inputs"; \
           printf '%s {.where .position, .who, .how .role, .why .consumer}\n' "$$inputs" | ./ck text nums/ask.ck >"$$d/rows"; \

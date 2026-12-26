@@ -391,7 +391,7 @@ define verify_packages
   head -1 "$$work/kinds.all" | sed 's/^ok /kinds: /'; \
   echo "kinds: nums/kinds.ck is what the solver answers for the nodes and what the cache keeps under the digest of ck and the node files, whose key moves with either; and in a copy with a scope of four asking again changes nothing; a wrong row, a row with no proof, a dropped row, a changed reason, a changed count, four changes of the nodes (a result that changes kind, a declared result that conflicts, a caller that no longer pays, a make of the wrong count), a reason for a field that has its proof, a reason of an unknown word and a new file that names a function are each refused";) > "$$work/kinds.out" 2>&1 & kinds=$$!; \
   gopackages=$$(compiled go | cut -f1 | tr '\n' ' '); \
-  views=; if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then views="nums/query.ck nums/reflect.ck"; fi; \
+  views=; if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then views="nums/query.ck nums/reflect.ck nums/antt.ck"; fi; \
   { for p in nums/write.ck nums/compile.ck $$views $$packages; do for l in java python csharp typescript bml rust; do echo "$$p $$l"; done; done; for p in $$views $$gopackages; do echo "$$p go"; done; if [ -n "$$views" ]; then for l in java python csharp typescript bml; do echo "data/linq.ck $$l"; done; fi; } | awk '!seen[$$0]++' > "$$work/renders"; \
   export work; xargs -P $(RENDERS) -L 1 sh -c 'name="$$work/$$(printf %s "$${0%.ck}" | tr / -).$$1"; if printf "%s\nnums/lang-%s.ck\n" "$$0" "$$1" | ./ck text nums/write-text.ck > "$$name" 2> "$$name.err"; then echo 0 > "$$name.rc"; else echo 1 > "$$name.rc"; fi' < "$$work/renders"; \
   rendered=$$(ls "$$work"/*.rc | wc -l | tr -d ' '); asked=$$(wc -l < "$$work/renders" | tr -d ' '); \
@@ -512,9 +512,9 @@ define verify_packages
       echo "packages: the Java of data/linq.ck answers as Java's own streams"; fi; \
     if [ -n "$$views" ]; then \
       java=$${jhome:+$$jhome/bin/}java; \
-      cp "$$work/nums-reflect.java" "$$work/Reflection.java"; \
+      cp "$$work/nums-antt.java" "$$work/WordArithmetic.java"; cp "$$work/nums-reflect.java" "$$work/Reflection.java"; \
       printf java | ./ck text nums/reflect-reference.ck > "$$work/Reports.java"; \
-      "$$javac" -proc:none -cp "$$work/built" -d "$$work/built" "$$work/Reflection.java" "$$work/Reports.java"; \
+      "$$javac" -proc:none -cp "$$work/built" -d "$$work/built" "$$work/WordArithmetic.java" "$$work/Reflection.java" "$$work/Reports.java"; \
       "$$java" -cp "$$work/built" Reports; \
       echo "packages: Java agrees with Form on values, reflection reports and nested reports"; \
     fi; \
@@ -885,7 +885,7 @@ define verify_packages
     [ -n "$${PACKAGES_COUNTS_TO:-}" ] || test "$$(clash "$$work/ts-clash")" -gt 0 || { echo "a runtime import that clashes with a declaration of the package was not found by the type check"; exit 1; }; \
     echo "packages: the TypeScript of the packages type-checks (strict) against the runtime made from the nodes with $$errors errors of its own, and writes $$anys kinds the nodes do not say as any"; \
     if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then \
-    cp "$$work/nums-reflect.typescript" "$$ts/nums-reflect.ts"; ./ck text nums/reflect-reference.ck </dev/null > "$$ts/reflect-reference.ts"; \
+    cp "$$work/nums-antt.typescript" "$$ts/nums-antt.ts"; cp "$$work/nums-reflect.typescript" "$$ts/nums-reflect.ts"; ./ck text nums/reflect-reference.ck </dev/null > "$$ts/reflect-reference.ts"; \
     (cd "$$ts" && deno check reflect-reference.ts && deno run reflect-reference.ts); \
     mkdir "$$work/ts-probe"; cp "$$ts/form.ts" "$$work/ts-probe/"; \
     printf 'import { count } from "./form.ts";\nexport const n: number = count([1]);\n' > "$$work/ts-probe/clean.ts"; \

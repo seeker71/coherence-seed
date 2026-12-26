@@ -1421,7 +1421,7 @@ Load the package where `wadd` is the primitive. It checks this before loading
 NUMS, whose own arithmetic depends on it. The recipe remains available on
 every host. On AArch64 the start reads the
 retained leaf or uses the ARM encoder. Both routes pass the same bytes to
-`a64.wadd-proof` before `fast`. An intact leaf that fails the check gives
+`a64.wadd-review` before `fast`. An intact leaf that fails the check gives
 `"refused"` and leaves the current binding alone.
 
 The checker recognizes one straight-line addition with two exits. The first
