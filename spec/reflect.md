@@ -1070,6 +1070,38 @@ the proof from a different implementation into the decision leaves the raw
 node inspectable without presenting it as a publication. Reflection grants
 no authority to install code.
 
+### Which publication matches a native call
+
+For a tagged comparison in a private window, the fence looks up the
+last publication recorded by `nums.record-install` for the watched
+entry. It attaches the installation decision when the bound recipe
+and selected image match the recorded pair. A refusal adds to the
+attempts journal and leaves the earlier publication in place.
+Installing the original image again records a new decision even if
+the code bytes are unchanged.
+
+```sh
+make ask Q='region("/ck.name") cell(fence.window) inspect .how .reports * {.who, .when .call-number, .where .decision-id, .how .image-id, .why .disposition}'
+make ask Q='region("/ck.name") cell(fence.window) inspect .how .reports * .where .decision inspect {.when .previous, .how .execution, .why .check-result, .why .goal}'
+```
+
+The comparison disposition concerns an observed answer. The nested
+decision describes the review before installation. For `verified.wadd`
+the installer checks the decoded goal and AnTT receipt before it
+publishes the image. The ground comparison repeats the proof check
+on the linked receipt. Inspection itself checks the entry, recipe,
+image digest, target-specific execution ID and publication evidence.
+It never runs code or checks a proof supplied by the inspected node.
+
+A matching decision identifies recorded evidence for these contents.
+It cannot prove that an installation outside the journal did not
+intervene or that a saved record is authentic. Without a matching
+publication the fence retains the ordinary dispatch. A malformed
+attribution receives a structural report and invalidates the window's
+history claim. The latest `fence.dispatch` sample keeps its original
+shape. The window and any saved segment can now include native code
+and proof inputs. Keep them inside the installation's access boundary.
+
 ### Comparing two installation journals
 
 Use the same `compare-history` step with two pinned journals for one entry.

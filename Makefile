@@ -2875,6 +2875,8 @@ define native_cpus
         elif [ "$$phase" = restored ]; then \
           region=/ck.wadd.inputs.$$$$; trap '$(call fb,drop '$$region') >/dev/null 2>&1 || :' EXIT; \
           (export CK_FB=$$region; expect 'node #33' ground/verified-wadd.ck "$$d/$$phase"); \
+          printf 'region("%s") cell(fence.window) inspect .how .reports * .where .decision inspect {.who, .why .check-result, .why .goal}\n' "$$region" | ./ck text nums/ask.ck >"$$d/dispatched"; \
+          printf 'verified.wadd\tproved\t(antt.equal (antt.sum 0 1) (antt.sum 1 0))\nverified.wadd\tproved\t(antt.equal (antt.sum 0 1) (antt.sum 0 1))\n' | cmp - "$$d/dispatched" || { cat "$$d/dispatched"; exit 1; }; \
           inputs="region(\"$$region\") cell(\"verified.wadd.install\") inspect .how .publication inspect-inputs"; \
           printf '%s {.where .position, .who, .how .role, .why .consumer}\n' "$$inputs" | ./ck text nums/ask.ck >"$$d/rows"; \
           i=0; for role in interface implementation runtime proof; do printf '%s\tverified.wadd\tnums.uses-%s\tverified.wadd\n' "$$i" "$$role"; i=$$((i+1)); done | cmp - "$$d/rows"; \
