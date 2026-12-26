@@ -804,6 +804,11 @@ test-inventory: ck gap-balance
 	  edition=$$(printf '"%s" open id\n' "$$work/origins" | ./ck text nums/ask.ck); \
 	  other=$$(printf '"ground/recursion.ck" open id\n' | ./ck text nums/ask.ck); \
 	  digest="[bytes $$edition]"; artifact="(nums.artifact verified.wadd $$digest $$digest $$digest"; \
+	  report="(eval.event $$digest $$digest 2 42 eval.mode-eval eval.mode-return 42 (b.missing))"; \
+	  printf '(list (eval.located %s %s (list 0 1 0) %s) (eval.located %s %s (list 1 1 0) %s) (eval.located %s %s (list 2 0) %s))' "$$digest" "$$digest" "$$report" "$$digest" "$$digest" "$$report" "$$digest" "$$digest" "$$report" | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/located"; \
+	  printf '"%s" open * source-event("%s") {.where .position, .who, .when, .why}\n' "$$work/located" "$$work/origins" | ./ck text nums/ask.ck | cmp - "$$work/found"; \
+	  printf '(list (eval.located %s %s (list 2) %s) (eval.located [bytes %s] %s (list 2 0) %s) (eval.located %s %s (list 9) %s) (eval.located %s %s (b.missing) %s) (eval.located %s %s (list 2 0) (eval.event)) root)' "$$digest" "$$digest" "$$report" "$$other" "$$digest" "$$report" "$$digest" "$$digest" "$$report" "$$digest" "$$digest" "$$report" "$$digest" "$$digest" | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/wrong-site"; \
+	  printf '"%s" open * source-event("%s")\n' "$$work/wrong-site" "$$work/origins" | ./ck text nums/ask.ck >"$$work/unresolved"; test ! -s "$$work/unresolved"; \
 	  computation="(nums.uses-computation wadd $$digest)"; specialization="(nums.uses-specialization wadd $$digest)"; \
 	  printf '%s (list %s %s %s))' "$$artifact" "$$computation" "$$specialization" "$$computation" | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/artifact"; \
 	  printf '"%s" open inspect-inputs {.where .position, .who, .how .role, .why .consumer}\n' "$$work/artifact" | ./ck text nums/ask.ck >"$$work/inputs"; \
