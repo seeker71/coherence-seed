@@ -892,13 +892,32 @@ The approval and who may read or publish it remain with the caller.
 ### Which dependency supplied a call
 
 In the same private installation, supply an ordered list of
-`(q.grant owner history head-id)` records. Each names a function,
+grants. A `(q.grant owner history head-id)` names a function,
 its package history and the head approved for that history. Install
 each history first. Pin the ID of the whole list separately. Use a
 scope only when the named functions may call one another. The
 evaluator gives them a single layer, so recursive calls can resolve
 their peers. An empty list gives the original isolated execution.
 A failed lookup grants no access to another package.
+
+A scope may also contain a direct Form definition. Supply
+`(q.form-grant owner form-source source-id position)` with the numeric
+source tree, its independently approved ID and the zero-based path
+to a `bind`. For example, the path to `nums.member-access` in
+`nums/access.ck` is `(list 0)`. The resolver walks only `seq` and
+`layer` nodes, checks the name and requires a literal recipe equal
+to the live binding. It never steps the supplied tree. After restart
+load the trusted definitions before checking the saved scope.
+
+A Form dependency has a `q.form-selection` with the owner, source ID,
+position and executable. The declaration report describes the bind
+at that position. Matching code establishes agreement with the supplied
+occurrence. It cannot establish which identical copy was loaded or who
+wrote it. The scope shares no ambient cells with the host.
+
+```sh
+make ask Q='"checked.ck" open .dependencies * {.selection .owner, .declaration .where .edition, .declaration .where .position}'
+```
 
 ```
 (q.capture-linked packages head owner method arguments limit (operations) grants grantId)
@@ -914,7 +933,7 @@ identifies its invocation.
 
 `dependencies` records what was available, including unused grants.
 `calls` records entry into an initial binding. Its zero-based
-`binding-index` selects the source and lowering in `dependencies`.
+`binding-index` selects the source and implementation in `dependencies`.
 The checker uses the visibility at dispatch and the transition into
 the selected frame. Identical recipes can have different owners. A
 shadowing local binding, a quoted recipe or an argument that never
