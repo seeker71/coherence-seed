@@ -1646,7 +1646,9 @@ it directly. Changing the definition gives a different key.
   given what was made there, looked at on the way in, or answered by a function without kinds goes to a form that does not look
   again (`nums.sure-call`). What a member, a private function's argument or an argument of a function written in place is only said
   to be is no proof. A new declaration of any name puts away every recipe that left out a look, and a call that was proved before
-  looks from then on. A function marked `(list c.private)` trusts what it is given. `nums.with` gives
+  looks from then on. Each specialization and argument count has its own proof generation. Only retiring a proved
+  dispatch advances its generation. Loading unrelated declarations before the first such call leaves its executable
+  identity unchanged. A function marked `(list c.private)` trusts what it is given. `nums.with` gives
   a program in Form the recipe for some kinds. `ground/kept-package.ck` is the small example, and `spec/linq.md` a whole package.
   The Go and Rust writers do not take them.
 - **Interfaces with holes.** An interface is declared as a template, `(r.type step (b.template 2 (b.interface (b.method run
