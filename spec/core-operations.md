@@ -342,6 +342,9 @@ are asks of the walker's serve. A recipe whose own answers are more than one sta
 x86-64 code keeps its range counters and frames on the machine stack, so it is not suspended. `x64.takes?`
 (`form/floor-x86.ck`) asks whether a recipe and everything it calls are of those kinds before it
 is compiled, and `x64.told` gives the handle mask its arguments need.
+Where a read goes past an end, a cell is empty, a division meets zero or a number grows too large,
+and where a part of an operation came to nothing that way, the code answers nothing with the walker's
+reason. A `need` of it fails, so the next way of a choice runs.
 
 An integer of up to eight bytes travels as its value. Every other argument travels as a
 node handle. The low byte of the argument-count word gives the count, and the following bits
