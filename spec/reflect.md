@@ -889,6 +889,37 @@ The record covers this captured invocation. It cannot attribute a
 separate execution by recipe equality. A capture ID identifies content.
 The approval and who may read or publish it remain with the caller.
 
+### Why an installed entry refused a value
+
+Keep the history, capture and grant IDs independently of the records.
+For a plain installed call use an empty grant list and its ID. For a
+linked or scoped call pass the same grants and pins used for capture.
+
+```
+(q.check-refusal history head captureId saved (operations) grants grantId)
+```
+
+NUMS replays the call, then follows the final fault back through its
+uninterrupted unwind. It checks that the raising instruction belongs to
+the entry guard outside the lowered body and that the expected kind
+agrees with the selected signature. The report identifies the declaration
+and its history position, the raising step, the refused value and its
+content ID, and the transition that raised the fault. The reason keeps
+the guard rule, target, zero-based argument index or `no` for a result,
+expected kind, capture ID and path in the recorded call.
+
+```sh
+make ask Q='"reports.ck" open * {.who, .where .position, .when .step, .what .value, .how .goal, .why .rule, .why .expected}'
+make ask Q='region("/ck.name") cell("guards") * {.why .target, .why .argument, .why .capture-id, .why .position}'
+```
+
+A missing report leaves the outcome open. Check the capture separately
+to distinguish success, an incomplete trace, an unrelated fault and
+invalid evidence. The [restart comparison](../ground/nums-restart.ck)
+includes a body that raises the same fault as a result guard. Only the
+guard receives this attribution. The same comparison exercises
+`world.choose`, whose empty search returns its preferred guess or `no`.
+
 ### Which dependency supplied a call
 
 In the same private installation, supply an ordered list of
