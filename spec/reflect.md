@@ -1001,6 +1001,30 @@ end in a guard fault. The [restart comparison](../ground/nums-restart.ck)
 checks equal recipes, recursion, shadowing, unfinished arguments,
 replacement and rollback.
 
+### Which Form recipe supplied a stored value
+
+A loader can read a recipe by key without calling a named binding.
+For example, the NUMS loader reads the interface check from the key
+`(nums.entry-test b.interface)` in [nums/search.ck](../nums/search.ck).
+The interface declaration alone cannot tell replay how to check it.
+
+Use `(all (q.form-sites source key yes))` to find the declaration paths
+for a quoted key. Each path starts at the root of the approved source.
+Pass `(q.held-grant key source source-id position)` in the ordered scope
+for each selected recipe. The resolver checks the source ID, follows
+the same declaration positions as for a direct binding and requires
+`(hold (quote key) recipe)` with a literal recipe equal to the live
+cell. It never runs the supplied tree. A computed initializer, a
+different live value or a repeated cell key leaves the scope unanswered.
+
+Use `q.check-scoped` to match each recorded read to its initial cell
+and the cell's declaration report. A matching recipe establishes
+agreement at that position. It cannot establish which writer last
+installed an identical value. Supply any helpers and type declarations
+separately. The [restart comparison](../ground/nums-restart.ck) checks
+the loader's answer against direct Form for the unrestricted `b.any`
+interface and follows both stored recipes to their read events.
+
 ### Which installed declarations supplied a read
 
 Add `(q.cell-grant owner history head-id no)` to the ordered grants
@@ -1011,6 +1035,13 @@ each cell separately. An input grants no callable entry. The resolver
 checks the history ID, the owner's installed head, its declaration and
 the live cell. It rejects repeated keys. No other host cells, caches
 or external permissions come with these grants.
+
+For a direct lowering use `(q.cell-grant owner history head-id nums.search-op)`.
+The loader reads the operation, template or recipe from the owner's
+`blueprint.lowers` method. The grant requires the exact literal in a
+unique method and the same value in the live lowering cell. A specialized
+branch that replaced the template needs its own evidence. The direct
+grant declines it.
 
 For a recipe read from the cell named by its function, pass
 `(q.cell-grant owner history head-id recipe)`. This grants the stored
