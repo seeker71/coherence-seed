@@ -985,6 +985,35 @@ belongs to that writer. Reinstall the approved histories before checking
 in a fresh process. A later head with equal contents still changes the
 evidence.
 
+### Which receiver ran
+
+A method name can select different implementations during one call.
+Supply a `(q.dispatch-grant owner history head-id method)` for each
+receiver. Use its exact owner, including the type arguments, and the
+method name. For an ordinary specialized function use its instance as
+owner and `no` as method. Include nested calls explicitly. A cold method
+can install a lazy function cell, so place that method first.
+
+The resolver checks the live selector and the selected plan against the
+pinned installation. Receivers sharing a method share one selector in
+the bindings. A separate binding with that name conflicts. Each receiver
+still has its own cell and declaration. Replay uses the checked guarded
+body for an ordinary lazy function. It describes the computation after
+selection and gives no timing for native compilation.
+
+Use `(q.check-dispatched packages head captureId saved (operations) grants grantId)`
+to obtain the scoped report under `run` and the direct calls under
+`entries`. Each entry links an input read to the ordinal where the call
+entered its recipe. The evaluator follows the writer of the callee
+operand through rollback. Reading a recipe or passing it as another
+argument establishes no call. The two ordinals refer to the same frozen
+window. Use `q.check-scoped` when the reads alone suffice.
+
+```sh
+make ask Q='"report.ck" open .entries * {.cell-index, .read-step, .application-step}'
+make ask Q='region("/ck.name") cell("dispatch") .run .inputs * {.owner, .method, .declaration .where .position}'
+```
+
 ### Which source occurrence ran
 
 Use `(eval.frozen-sites initial limit expected saved)` in the private
