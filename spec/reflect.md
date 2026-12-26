@@ -602,6 +602,32 @@ and source step missing. A read establishes access to a value. A later
 step can still discard it. The rows omit values but expose usage patterns,
 so apply the publication boundary above.
 
+### Where a captured argument came from
+
+Use `(eval.frozen-captures initial limit expected saved)` for the
+captured reads in a verified window. A mismatched pin gives no answer.
+A verified recording without captured reads gives an empty list.
+
+```sh
+make ask Q='"captures.ck" open * {.reader .to-step, .reader .parameter-index, .source-step, .capture-edge}'
+make ask Q='region("/ck.name") cell("captures") * .capture-edge {.from-step, .to-step, .argument-index}'
+```
+
+For `(call (close (close {a b c | ((a + b) + c)} 7) 7) 7)`, both
+captured positions have the same value. They enter the frame together
+at `source-step`. The first comes from the inner `close`, the second
+from the outer one. Each `capture-edge` identifies that construction
+at `to-step`, its operand at `argument-index` and the return that
+supplied the operand at `from-step`. The third position is a direct
+argument and appears in `eval.frozen-uses`.
+
+Replay follows earlier operand and frame links, including a closure
+passed through a parameter, another capture, a local or a recovery
+handler. A quoted closure or an unobserved construction leaves the edge
+missing. A visible construction can have a missing producer when the
+operand predates the window. Keep these usage patterns within the same
+publication boundary as the other projections.
+
 ### Continuing a recording after restart
 
 Use `(eval.extend-recording initial prefixLimit candidate extra)` to
