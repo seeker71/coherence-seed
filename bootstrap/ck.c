@@ -1211,7 +1211,7 @@ static void reclaim(ChoicePoint *q) {
   for (uint32_t i = q->mtrail; i < ntrail; i++) if (trail[i].bp == E(NOTE)) { kept_room(trail[i].key, q, &rtop, 0); kept_room(trail[i].old, q, &rtop, 0); }
   if (q->all == 3 && ncoll > q->mcoll && pending > page && coll[ncoll-1].v < q->mnode) pending = page;  /* a range over old nodes gives indices back by the page */
   int batch = q->all == 3 && ncoll > q->mcoll && ntrail == q->mtrail && span < page && nbytes - q->mbytes < FB_PAGE && nkids - q->mkids < page;
-  if (fb->me.top <= fb->me.low || (q->bp && q->all != 2 && ncp > 1 && (batch || (int64_t)fb->me.top + q->mnode < 2 * look + (int64_t)pending))) { N(A_ROOMS) = rtop; fb->me.top = 0; return; }
+  if (fb->me.top <= fb->me.low || (q->bp && q->all != 2 && ncp > 1 && (batch || (int64_t)fb->me.top + q->mnode < 2 * look + (int64_t)pending))) { N(A_ROOMS) = q->mtake = rtop; fb->me.top = 0; return; }  /* advance retained rooms even when no nodes move */
   if (need > fb->a[A_TEXT].peak && (need > fb->a[A_TEXT].cap || !fits_growth(area_extent(&fb->a[A_TEXT], fb->a[A_TEXT].peak), area_extent(&fb->a[A_TEXT], need)))) return;
   uint64_t mark = ntext, k = q->mkids, b = q->mbytes; fw = talloc(span * 4);
   if (q->all == 2 || q->all == 3) { root(q->coll); } if (q->all == 3) root(q->i);

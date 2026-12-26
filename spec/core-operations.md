@@ -816,6 +816,8 @@ while the trail stays unchanged, the new nodes and child handles each number few
 page of nodes, and the new leaf bytes occupy less than a page. A range that gathers older
 nodes can give back temporary indices by the page. Every gathered value still participates
 in marking and forwarding. Even when a walk is deferred, notes keep the rooms they name.
+When a choice continues, its next alternative starts with the retained room extent even
+if all the referenced nodes already existed. Writes since the checkpoint are still undone.
 
 What stays moves down in the order it was made, so its handle can change: a handle kept as a
 number across a fail back past where its node was made may name another node afterwards, while

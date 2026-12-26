@@ -689,6 +689,24 @@ The queries display recorded claims. The saved inputs cover that window.
 A later step can read another key, so extending a recording still needs
 the original environment.
 
+### Restart inside a recorded window
+
+Use `(eval.frozen-suffix initial limit expected saved split)` to restart
+after `split` events. A machine on its own lacks the ambient notes. This
+operation verifies the whole window, privately reconstructs notes at the
+boundary and records only the remaining execution. It checks the sequence
+of machine IDs and the final machine against the original. A stale pin,
+changed start or split outside the recorded events gives no answer.
+
+Keep the returned `eval.checkpoint` private. It pairs `.suffix-start`
+and `.suffix-window` with the parent recording ID and split. Use the
+suffix's own limit and trusted digest for replay. Ordinals start again
+at zero. A writer in the prefix can supply a value while its local step
+is missing. Consult the checked parent window for that earlier event.
+To authenticate a copied checkpoint, rebuild it from the independently
+pinned parent and compare the whole result. The checkpoint supplies no
+authority to extend the recording past its original end.
+
 ### Which rooms a replay reserved or gave back
 
 Use `(eval.frozen-rooms initial limit expected saved)` in the private
@@ -728,9 +746,28 @@ For a saved list of access rows, use `open * {.action, .offset, .width,
 A display alone cannot validate a copied list. Recompute it from the
 pinned window and compare the complete result.
 
-Replay keeps sparse changes in `eval.state`. It refuses direct room keys
-or values in `note`, which can keep a room across rollback. It also
-refuses physical area numbers and unsupported allocation arithmetic.
+### Why a room survived a rewind
+
+Ask `(eval.frozen-retentions initial limit expected saved)` in the private
+replay process. Each `eval.room-retention` identifies the window and the
+rewind event. Compare `.previous-end`, `.saved-end` and `.rooms-end`.
+A note can keep the frontier above the checkpoint even when the rewind
+leaves the frontier unchanged.
+
+The `.anchors` list describes the notes that kept rooms beyond the
+checkpoint. Each `eval.anchor` records a key digest, the end of the
+required prefix and the note order. The corresponding `.anchor-events`
+entry gives its event ordinal in this window, or `b.missing` for a note
+already present at the start. Ask `.event inspect-event` about the rewind.
+Use the same window to look up the responsible note and allocation.
+
+Replay keeps sparse changes and active room references in `eval.state`.
+A direct room key or value retains the allocation prefix through that
+room. A reference nested in a tuple does not. Replacing a note updates
+its reference. A rewind still undoes writes since the checkpoint. A
+later read of a newly retained, unwritten byte points to allocation.
+Replay refuses unbacked direct room references in notes, physical area
+numbers and unsupported allocation arithmetic.
 
 ### Which source occurrence ran
 
