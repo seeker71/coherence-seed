@@ -689,6 +689,49 @@ The queries display recorded claims. The saved inputs cover that window.
 A later step can read another key, so extending a recording still needs
 the original environment.
 
+### Which source occurrence ran
+
+Use `(eval.frozen-sites initial limit expected saved)` in the private
+replay process. Start at the original `eval.start` machine. The function
+checks that start and the whole frozen window with `eval.checked-path`
+before projecting any event. A changed recording, wrong pin or start
+from the middle gives no answer. A valid zero-step recording gives an
+empty list. Extend the prefix from its original start to retain context.
+
+Each `eval.located` row carries the starting expression's content ID,
+the frozen window ID, a zero-based child path or `b.missing`, and the
+event. The empty path names the root. A step can refer to a pending
+application or choice as well as the current expression. Its path
+locates the event's goal. A returned value need not be stored there.
+
+Replay follows direct operands, sequence and local binding positions
+and restores saved contexts when trying another alternative. It also
+follows an inline recipe or quoted recipe consumed by `call` and a
+quotation explicitly evaluated by `step`. A quotation by itself never
+causes a descent into its contents. Computed callees, expanded syntax
+and synthetic collection steps can lack a position. Equal goal or
+result values alone cannot fill that gap.
+
+Keep these rows private like the recording. Compare any saved copy
+with `(eval.matches-sites? initial limit expected saved candidate)`.
+This check replays the whole window and compares every row, including
+order and positions. It catches switching two identical expressions
+between branches even when both paths resolve in the source.
+
+```sh
+make ask Q='"sites.ck" open * [.event .after-mode = eval.mode-return] {.event .ordinal, .source-path, .event .value}'
+make ask Q='"sites.ck" open * [.event .value = 42] [.event .after-mode = eval.mode-return] source-event("program.ck") {.where .position, .what .value}'
+make ask Q='region("/ck.name") cell("sites") * .event inspect-event {.when .step, .how .goal}'
+```
+
+The caller selects the file containing the original expression.
+`source-event` checks its edition, follows the supplied path and requires
+the stored expression to equal the goal. It returns the ordinary source
+report for use with `ancestors` and `intent`. Missing positions, invalid
+event headers, changed editions or mismatched goals yield no source
+report. This reader establishes agreement with the file. Only the
+separate replay checks the claimed execution path.
+
 ### Which step received a returned value
 
 Use `(eval.transfers initial limit recording)` with the same trusted inputs

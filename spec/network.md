@@ -232,7 +232,11 @@ again after a second, and all workers end when the first process does.
 
 A data worker avoids pausing for compilation while a client waits. When clients, the database or
 the upstream service use TLS, it loads matching compiled ciphers and curves or builds them before
-taking its first client.
+taking its first client. Workers with the runtime compiler also give `form/keep.ck` a list of
+entry names in `form.roots`. It prepares the supported calls before serving, with closure
+lowering enabled on both targets. Unsupported calls and declined code still use the walker.
+Loading a second copy of the compiler as outside bindings would trigger the observation
+guard, so TLS startup reuses the loaded bindings.
 
 One more worker holds the playground, since a method held in one request is there for the next. The
 others hand it the playground's requests over a port only this machine reaches.
