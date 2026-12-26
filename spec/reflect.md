@@ -842,6 +842,41 @@ ask for their event ordinals, introducing events and template paths.
 make ask Q='"derived.ck" open * {.location .event .ordinal, .origin .from-step, .origin .template-path}'
 ```
 
+### Why a step ran and which answers survived
+
+Use `(eval.frozen-controls initial limit expected saved)` for a private
+recording from a fresh start. This adds three fields to each step's
+derivation. The pending control identifies the current continuation or
+choice, even when the event itself describes a cell. The delivery edge
+names the sending step. The initial step has no sender.
+
+* An enter edge follows the transition that scheduled the goal.
+* A return edge identifies the step that supplied the value register.
+  A finish edge follows the final delivery into the done state.
+* A retry edge follows the request to backtrack, including the search
+  for another answer after collection.
+* A fault edge refers to the step that raised the fault throughout
+  unwinding, including entry into a handler or termination. A new
+  fault in the handler has its own origin.
+
+When a collection closes, `contributors` lists the producer ordinals
+in answer order. An empty collection has an empty list. Other steps
+have a missing field value. Follow a finish edge to the closing step
+to inspect the final answers. Rollback drops discarded ordinals even
+when a handler returns the same value. Delivery alone says nothing
+about whether an input affects the result. Ordinals are local to the
+verified window. Check a saved claim with
+`(eval.matches-controls? initial limit expected saved candidate)`.
+
+```sh
+make ask Q='"controls.ck" open * {.derivation .location .event .ordinal, .delivery, .contributors}'
+make ask Q='region("/ck.name") cell("controls") * .derivation .location .event inspect-event id'
+```
+
+Compare numeric records or report IDs across readers. A lens can
+supply different argument names for the same recipe. Those names
+do not establish which occurrence supplied a value.
+
 ### Which step received a returned value
 
 Use `(eval.transfers initial limit recording)` with the same trusted inputs
