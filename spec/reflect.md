@@ -769,6 +769,36 @@ later read of a newly retained, unwritten byte points to allocation.
 Replay refuses unbacked direct room references in notes, physical area
 numbers and unsupported allocation arithmetic.
 
+### Which compiler output ran
+
+Use `(q.plan-events initial limit windowId saved replayId replay)` in the
+private evaluator process. Keep the [compiler replay](nums.md) and its
+pin when choosing the plan. Start the evaluator on a call whose first
+child is that recipe or a quote of it. Freeze the recording and retain
+its pin separately. Supply both original pins when reading after restart.
+A pin mismatch, a different recipe or an invalid recording gives no
+answer. A checked run with no matched positions gives an empty list.
+
+Each `q.plan-event` pairs a checked `location` with a `lowering` report.
+Follow `location.event` for the runtime observation. Use the independent
+step number in `lowering.when.step` to ask about the compiler's work.
+
+```sh
+make ask Q='"visits.ck" open * {.location .event .ordinal, .location .source-path, .lowering .when .step, .lowering .what .value}'
+make ask Q='region("/ck.name") cell("visits") * .location .event inspect-event {.when .step, .what .value}'
+```
+
+The join follows the recipe body, direct primitive operands and recorded
+branch templates. For a folded choice it follows the endpoint selected by
+the lowered test. It checks emitted subtrees along the path. Equal values
+can belong to different arms. Repeated visits stay separate. Other
+rewrites and computed callees can leave events without a match.
+
+These rows establish positional agreement with the supplied replay.
+Several declarations can produce one recipe. Only a separate record of
+the installation or invocation can establish which declaration was
+chosen. The join grants no approval to execute a stored plan.
+
 ### Which source occurrence ran
 
 Use `(eval.frozen-sites initial limit expected saved)` in the private
