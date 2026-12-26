@@ -889,6 +889,50 @@ The record covers this captured invocation. It cannot attribute a
 separate execution by recipe equality. A capture ID identifies content.
 The approval and who may read or publish it remain with the caller.
 
+### Which dependency supplied a call
+
+In the same private installation, supply an ordered list of
+`(q.grant owner history head-id)` records. Each names a function,
+its package history and the head approved for that history. Install
+each history first. Pin the ID of the whole list separately. Use a
+scope only when the named functions may call one another. The
+evaluator gives them a single layer, so recursive calls can resolve
+their peers. An empty list gives the original isolated execution.
+A failed lookup grants no access to another package.
+
+```
+(q.capture-linked packages head owner method arguments limit (operations) grants grantId)
+(q.check-linked packages head captureId saved (operations) grants grantId)
+```
+
+Keep the returned capture and its ID separately. Reinstall the same
+approved histories before checking after restart. The checker verifies
+the ordered grant list and each live selection. It rejects duplicate
+names, stale heads, switched recordings and changed recipes. The top
+level `capture-id` covers the linked capture. The nested `run.capture-id`
+identifies its invocation.
+
+`dependencies` records what was available, including unused grants.
+`calls` records entry into an initial binding. Its zero-based
+`binding-index` selects the source and lowering in `dependencies`.
+The checker uses the visibility at dispatch and the transition into
+the selected frame. Identical recipes can have different owners. A
+shadowing local binding, a quoted recipe or an argument that never
+returned cannot establish entry into a granted function. Repeated
+calls retain distinct ordinals.
+
+```sh
+make ask Q='"checked.ck" open .dependencies * {.selection .owner, .selection .head-id, .declaration .where .position}'
+make ask Q='"checked.ck" open .calls * {.binding-index, .owner, .location .event .ordinal, .location .event .goal}'
+make ask Q='region("/ck.name") cell("linked") .calls * .location .event inspect-event {.when .step, .what .value}'
+```
+
+The root may be a function or method. Grants cover direct named
+functions with leaf names. They do not add dynamic method dispatch,
+ambient bindings or external permissions. A reported entry can still
+end in a guard fault. The [restart comparison](../ground/nums-restart.ck)
+checks equal recipes, recursion, shadowing, unfinished arguments,
+replacement and rollback.
 
 ### Which source occurrence ran
 
