@@ -665,8 +665,8 @@ define verify_packages
     pooled gomutate number 's/return x.Number, true/return nil, true/'; \
     pooled gomutate noted 's/held.Order < noted.Order/held.Order > noted.Order/' evaluator/a.go; \
     pooled gomutate again '/^func HeldIn(/,/^}/ s/continue$$/_ = 0/' evaluator/a.go; \
-    pooled gomutate hookfirst 's/found := BindingAt(state.Bindings, entry, form.Count(state.Bindings), -1, true)/found := BindingAt(state.Bindings, entry, form.Count(state.Bindings), 1, true)/' evaluator/a.go; \
-    pooled gomutate hookdrops 's/return State{form.All(func() any { return form.Chain(func() any { return form.Each(state.Bindings) }, func() any { return \[\]any{Binding{entry/return State{form.All(func() any { return form.Chain(func() any { return []any{} }, func() any { return []any{Binding{entry/' evaluator/a.go; \
+    pooled gomutate hookfirst 's/BoundIn(state, entry, -1)/BoundIn(state, entry, int64(1))/' evaluator/a.go; \
+    pooled gomutate hookdrops 's/BindIn(state, entry, implementation, false)/BindIn(State{nil, state.Cells, state.Memory}, entry, implementation, false)/' evaluator/a.go; \
     pooled gomutate hookforgets 's/engine.state = engine.bind(engine.state, entry, implementation)/engine.bind(engine.state, entry, implementation)/'; \
     pooled gomutate closeswaps 's/return Call(recipe, append(append(\[\]any{}, values...), args...)...)/return Call(recipe, append(append([]any{}, args...), values...)...)/'; \
     pooled gomutate closeforgets 's/return Call(recipe, append(append(\[\]any{}, values...), args...)...)/return Call(recipe, args...)/'; \
@@ -818,7 +818,7 @@ define verify_packages
     pooled rustmutate kind 's/form::count_ref(\&entry), Val::Int(8)/form::count_ref(\&entry), Val::Int(7)/' evaluator.rs; \
     pooled rustmutate number '/^fn bytes_in(/,/^}/ s/Val::Entry(name) => NUMBERS.with(.*),/Val::Entry(_) => Some(Default::default()),/'; \
     pooled rustmutate noted 's/form::lt(held_.order.clone(), noted.order.clone())/form::lt(noted.order.clone(), held_.order.clone())/' evaluator.rs; \
-    pooled rustmutate hookfirst 's/let mut found = binding_at(state.bindings.clone(), entry.clone(), form::count(state.bindings.clone()), Val::Int(-1), Val::Bool(true));/let mut found = binding_at(state.bindings.clone(), entry.clone(), form::count(state.bindings.clone()), Val::Int(1), Val::Bool(true));/' evaluator.rs; \
+    pooled rustmutate hookfirst 's/bound_in(state.clone(), entry.clone(), Val::Int(-1))/bound_in(state.clone(), entry.clone(), Val::Int(1))/' evaluator.rs; \
     pooled rustmutate hookswaps 's/let next = step(state, name.into(), implementation.into());/let next = step(state, implementation.into(), name.into());/' form.rs; \
     pooled rustmutate hookforgets 's/hooks.borrow_mut().as_mut().unwrap().state = next);/drop(next));/' form.rs; \
     pooled rustmutate closeswaps 's/let mut all = values.clone();/let mut all = args.to_vec();/; s/all.extend_from_slice(args);/all.extend_from_slice(\&values);/' form.rs; \
@@ -968,8 +968,8 @@ define verify_packages
     pooled mutate number 's/return value.number.length;/return 8;/'; \
     pooled mutate noted 's/held.order < noted.order/held.order > noted.order/' nums-evaluate.ts; \
     pooled mutate again '/^export function heldIn(/,/^}/ s/continue;$$/void 0;/' nums-evaluate.ts; \
-    pooled mutate hookfirst 's/const found = bindingAt(state.bindings, entry, count(state.bindings), -1, true);/const found = bindingAt(state.bindings, entry, count(state.bindings), 1, true);/' nums-evaluate.ts; \
-    pooled mutate hookdrops 's/\[\.\.\.state\.bindings, new Binding(entry, implementation, count(state\.bindings))\]/[new Binding(entry, implementation, count(state.bindings))]/' nums-evaluate.ts; \
+    pooled mutate hookfirst 's/boundIn(state, entry, -1)/boundIn(state, entry, 1)/' nums-evaluate.ts; \
+    pooled mutate hookdrops 's/bindIn(state, entry, implementation, false)/bindIn(new State([], state.cells, state.memory), entry, implementation, false)/' nums-evaluate.ts; \
     pooled mutate hookforgets 's/hooks\.state = hooks\.bind(hooks\.state, entry, implementation);/hooks.bind(hooks.state, entry, implementation);/'; \
     pooled mutate closeswaps 's/(\.\.\.values, \.\.\.args)/(...args, ...values)/'; \
     pooled mutate closeforgets 's/(\.\.\.values, \.\.\.args)/(...args)/'; \

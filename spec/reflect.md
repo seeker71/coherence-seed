@@ -1062,10 +1062,26 @@ caller. A quotation by itself never executes the expression inside.
 
 Execution and replay use `eval.binding-index` to select the visible
 slot. Replay checks the implementation, frame and entered body.
-Rebinding hides older evidence and rollback restores it. A binding
-supplied outside the expression has no local path. A recipe built
-by `join` can enter a body with a construction origin even when an
-equal node occurs elsewhere. Synthetic completion can lack a goal.
+Rebinding can hide older evidence. A binding supplied before the
+expression has no local path. A recipe built by `join` can enter a body
+with a construction origin even when an equal node occurs elsewhere.
+Synthetic completion can lack a goal.
+
+The isolated evaluator keeps program and [outside](core-operations.md#entry-101-outside-a-scope-above-the-program)
+bindings in the recorded machine. An outside binding takes precedence
+even inside an earlier program layer. It sees the program as its caller
+does and the outside slots beneath it. A layer shares visibility among
+the bindings made in its own domain. `bound` reports the visible recipe
+and its layer flag. Pass another entry as the second argument to ask
+what that binding sees.
+
+A failed branch restores program bindings. Outside bindings and
+releases survive. Replay follows the selected declaration across the
+change in slot positions. Compare `source-path` on both entries into the recipe in the
+collision case of [the evaluator comparison](../ground/independent-evaluate.ck).
+Both enter the same outside definition even though the failed branch
+installed identical code. The scope exists only inside this evaluator.
+It grants no access to the host's binding table.
 
 Keep these rows private like the recording. Compare any saved copy
 with `(eval.matches-sites? initial limit expected saved candidate)`.
