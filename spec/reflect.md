@@ -1463,8 +1463,28 @@ Keep the response private alongside its receipt. Replay with
 The request and response IDs in `inspect-effect` join the recorded
 occurrence to the operands and exact bytes. The decoded node has its
 own identity. A malformed record keeps the decoder's refusal reason.
-A decoded value shaped like the evaluator's internal `eval.nothing`
-marker is unsupported. See [the scheduler comparison](../ground/async.ck).
+
+### When data looks like a machine signal
+
+A quoted or decoded `(eval.nothing "no-file")` is a node. A missing file
+can produce an absence with the same reason. In Form, `outcome` gives
+`("node" value)` for the first and `("nothing" reason)` for the second.
+The [scheduler comparison](../ground/async.ck) checks the distinction.
+
+NUMS keeps a single `eval.protected` layer in a machine value slot for
+data with the blueprint `eval.nothing`, `eval.broken` or `eval.protected`.
+This includes a literal envelope. `eval.observed` projects the outcome
+of a returned slot. Collections, construction IDs and the facts from
+`inspect-event` on a return refer to the original data. The event itself
+keeps the encoded slot so replay can distinguish the two cases.
+
+```
+make ask Q='"events.ck" open * [.after-mode = eval.mode-return] inspect-event {.when .step, .what .value, .what .content}'
+```
+
+An explicit external reply still follows its operation's protocol. A
+file reply carries bytes or the absence signal. Decoding the bytes
+is a separate step with its own outcome.
 
 ### Following an external operation
 
