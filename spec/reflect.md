@@ -823,6 +823,7 @@ These rows establish positional agreement with the supplied replay.
 Several declarations can produce one recipe. Only a separate record of
 the installation or invocation can establish which declaration was
 chosen. The join grants no approval to execute a stored plan.
+
 ### Which installation supplied the invocation
 
 In the private process that called `nums.revise-search` or
@@ -843,7 +844,31 @@ The selector checks the entry's revision head, unique declaration,
 signature, approved lowering and guarded binding. For a method it also
 checks the dispatch cell. A changed binding, a stale head or a rollback
 to equal code under a later head cannot stand in for that selection.
-An uninstantiated template has no concrete selection here.
+
+For a generic function or class pass its explicit `b.instance` as
+`owner`. For a generic method pass a separate `b.instance` as `method`.
+For example, the restart comparison calls the method
+`(b.instance q.run (list text))` on `(b.instance garden.plant (list int))`.
+The argument lists belong to different templates. The selector requires
+the declared arity for each. Omitting an instance leaves the template
+without a concrete selection.
+
+Selection can populate the ordinary specialization and lowering caches.
+It reconstructs the specialized function from the installed declaration,
+checks the compiler replay and compares the guarded recipe with the one
+resolved by `nums.function-now` or `nums.method-now`. The declaration
+report points through the template to the original function. The replay
+starts with the specialized function, including any checks discharged by
+the compiler. To compare them on a checked run, ask
+
+```sh
+make ask Q='"run.ck" open {.selection .owner, .selection .method, .declaration .what .value, .selection .replay .declaration}'
+```
+
+The evaluator reads a field under its declared blueprint. A mismatched
+record or missing field retains the shape or index fault in the trace.
+The [evaluator comparison](../ground/independent-evaluate.ck) checks
+these answers against the bootstrap.
 
 Capture quotes the supplied argument values and the actual executable
 before starting a fresh NUMS evaluator. The installed recipe can wrap
