@@ -1075,6 +1075,32 @@ belongs to that writer. Reinstall the approved histories before checking
 in a fresh process. A later head with equal contents still changes the
 evidence.
 
+### Which specialization replaced a branch template
+
+Ask `(q.branch-proof owner)` for the optimizer evidence available here.
+For example, `r.if-else` uses a three-argument template. The two-argument
+`r.and` and `r.or` record the AnTT face operation and the results for
+the high and low arms. The answer is a `reflect.specialization` with
+the recipe's content ID and a `nums.branch-rule` that includes the
+original template. The revision loader records the rule and its basis
+together when approving lowerings.
+
+After reviewing the evidence, supply
+`(q.cell-grant owner history head-id specialization)` with that answer
+as the fourth field. Pin the complete scope independently. The checker
+requires the live recipe and its basis to match the loader's approvals,
+the requested evidence to match both and the original template to match
+the unique installed lowering method. The initial cell holds the actual
+recipe. Its declaration report gives the template's position and the
+specialization under `.why`.
+
+The loader's observations establish which transformation was installed.
+They cannot by themselves prove semantic equivalence or identify a human
+author. The [restart comparison](../ground/nums-restart.ck) replays
+a nested branch through all three cells, compares the generated recipe
+with direct Form and checks the result against the source expression.
+
+
 ### Which receiver ran
 
 A method name can select different implementations during one call.
