@@ -2163,6 +2163,11 @@ make ask Q='"plan.ck" open inspect-plan {.what .value, .how .begin, .why .basis}
 ```
 
 The interval from `how.begin` through `when.step` includes nested work.
+Use `how.substeps` to follow just the direct children, in completion order.
+Each number is a `when.step` in the same replay. A reducer and its enclosing
+operation can emit the same value and still have different positions.
+The links describe compiler calls, including work a fold discards.
+They do not establish runtime data flow.
 The final step relates the entire function to its recipe. The rule key
 identifies the handler. The reason carries content IDs for the handler
 when present, the function, the plan and the reads. For a natural reduction,
@@ -2174,8 +2179,8 @@ conditional uses its two arms directly.
 
 The order describes the compiler replay. It cannot establish which arm ran
 at execution time. A stored replay is a claim. Reflection checks the record
-shapes, indices and final recipe. Only the compiler with its live environment
-can repeat the comparison against an approved cache entry.
+shapes, indices, interval nesting and final recipe. Only the compiler
+with its live environment can repeat the comparison against an approved cache entry.
 
 `make bench-plan-replay` checks the package registry. It compares installation
 and reuse with fresh compilation and checks each replay against the fresh
