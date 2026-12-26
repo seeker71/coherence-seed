@@ -247,7 +247,8 @@ takes the code of a compiled caller with it and leaves its row, and a walk past 
 `FENCE_PLANT` and the generator plant of `ground/code-or-walker.ck` show it: their first answers agree.
 A row that observes the machine says so (`observes`); code calls code without the walker applying the callee, so
 when the compiler gathers a family (`emit.gather`) it notes as observing every row whose code reaches one that
-observes, and the fence neither hands such a call nor names a walk through its code as differing.
+observes, and the fence neither hands such a call nor names a walk through its code as differing. `host.guard`, which asks whether a
+choice is open, is such a row: the fence walks beneath a choice of its own.
 Code that changes something beside its answer is known the same way: `emit.note-effects` takes the operations
 whose row in `form/operations.ck` notes or marks, with `step` and host calls, and every row whose body reaches one
 or whose code reaches such a row; it notes it observes, so its calls are not handed (the code's notes would be

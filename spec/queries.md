@@ -139,8 +139,9 @@ PostgreSQL is not asked by any target. By hand, in a session on macOS, these wer
   files, beside sqlite3 where it has the operation;
 - 7,700 queries over 77 schemas made at random, with joins, groups, windows and queries within queries, compared with SQL written
   beside them for PostgreSQL and for sqlite3. What differed was a sum of fractions in its last digits;
-- 2,940 queries over 41 schemas in the same way once a query carried the class of its rows. All rows were the same. Two questions of a
-  SQLite file late in a long run were refused as `irreversible` and answered when asked alone;
+- 2,940 queries over 41 schemas in the same way once a query carried the class of its rows. All rows were the same. The two seeds
+  that once met a refusal late in a run, and two new ones, were asked again on the same day the guard of the host was marked as
+  observing: 240 queries, all answered alike;
 - 400 fractions written by the short way and by the long one.
 
 The 17 statements of Coherence Network's routes were prepared on PostgreSQL 14 over empty tables of the same shape: 15 were taken, and the
