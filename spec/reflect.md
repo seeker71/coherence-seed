@@ -1374,6 +1374,27 @@ Keep the checked run, pending result and receipts together. Use
 [following an external operation](#following-an-external-operation).
 A stopped prefix alone does not establish the eventual answer.
 
+### Which host a call observed
+
+An isolated `(host-target)` parks with the request
+`(eval.invocation host-target (list))`. The stopped prefix records the
+question. It gives no ABI until a provider answers.
+
+After checking the prefix, pass its parked machine to `async.drive`.
+The owner can call `(async.observe-target pending)` to sample the ABI
+of the process answering the request. The `async.target-reading` holds
+the returned `target` and the `outcome` from `async.capture`. A generic
+runtime can report `no`. A spent ticket or a different request gives
+no reading. The answer identifies a calling convention and says
+nothing about machine ownership or permission to execute code.
+
+Keep the target with the private replies and the settlement receipt
+with the ordered evidence. Use `async.replay?` with those original
+replies, even on another architecture. Use `inspect-effect` on the
+receipt to follow the task, request and response IDs. A matching
+receipt checks consistency with the recorded reply. It does not
+authenticate the process that supplied it.
+
 ### Following an external operation
 
 Load `form/async.ck`. When a task parks, pass its complete pending
