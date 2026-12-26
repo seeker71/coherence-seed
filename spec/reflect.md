@@ -802,7 +802,7 @@ Execution and replay use `eval.binding-index` to select the visible
 slot. Replay checks the implementation, frame and entered body.
 Rebinding hides older evidence and rollback restores it. A binding
 supplied outside the expression has no local path. A recipe built
-by `join` can enter a body with no witnessed position even when an
+by `join` can enter a body with a construction origin even when an
 equal node occurs elsewhere. Synthetic completion can lack a goal.
 
 Keep these rows private like the recording. Compare any saved copy
@@ -829,11 +829,11 @@ separate replay checks the claimed execution path.
 
 Use `(eval.frozen-derivations initial limit expected saved)` on the
 same private recording. Each row pairs the usual `location` with an
-`origin`. A generated goal has a missing source path. Its expansion
+`origin`. A template goal has no literal path. Its expansion
 names the earlier event by ordinal, the selected rule by content ID
 and the fragment by path within the rule's output template. The empty
 template path means the entire output. The input site can itself be
-an expansion. The input count determines how many children a rest
+an expansion or a constructed occurrence. The input count determines how many children a rest
 splice supplies. A hole or splice takes its position from the input,
 so repeated arguments can lead back to one source occurrence.
 
@@ -845,6 +845,36 @@ ask for their event ordinals, introducing events and template paths.
 
 ```sh
 make ask Q='"derived.ck" open * {.location .event .ordinal, .origin .from-step, .origin .template-path}'
+```
+
+### Which operation constructed a value
+
+For a replay from the original start, use
+`(eval.frozen-constructions initial limit expected saved)`. Each
+`eval.construction` gives the builder, result ID, producing control
+step and strict operand links. Follow the links to the returned
+arguments of `join`, `pack` or `close`. For a completed collection
+follow the control step's ordered contributors instead. These include
+the implicit outer collection. A user binding with the same name does
+not count as a primitive construction. An earlier result can remain
+in the history after rollback without contributing to the final answer.
+
+A goal reached through a constructed value can carry `eval.constructed`
+as its derivation origin. Read `from-step` in the same recording and
+verify the result ID. Walk `result-path` from that returned value. The
+empty path denotes the whole result. For a recipe assembled by `join`,
+its body is at child zero. A closure can retain an earlier recipe's
+own body position. Neither an equal result nor a matching content ID
+alone identifies the operation that produced this occurrence.
+
+Keep both views private. Check each saved copy by replay with
+`eval.matches-derivations?` or
+`(eval.matches-constructions? initial limit expected saved candidate)`.
+For example, query the two lists separately.
+
+```sh
+make ask Q='"derived.ck" open * {.location .event .ordinal, .origin .from-step, .origin .result-path}'
+make ask Q='region("/ck.name") cell("builds") * {.control-step .derivation .location .event .ordinal, .builder, .operands, .control-step .contributors}'
 ```
 
 ### Why a step ran and which answers survived
