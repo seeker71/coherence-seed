@@ -147,8 +147,8 @@ octets; the two queries on the server, with the same rows but for the digits of 
 
 - PostgreSQL 15 to 18 were not run. A server was signed in to without a password and with one (SCRAM), and one that takes TLS 1.3 only
   was read with `sslmode=verify-full` without a password.
-- References and other unique sets of columns are in the description; no function follows a reference yet. An index that is unique
-  without a constraint is not read.
+- References and other unique sets of columns are in the description; no function follows a reference yet. A unique index counts as
+  such a set when it covers whole columns and every row; one over an expression or over some rows does not.
 - A text column that holds JSON for a class stays a text, since the class is not known.
 - A list, a range and an enumeration of PostgreSQL are carried as written, and so is a time without a zone.
-- When a database is not reached, the report does not say why, so that nothing of its address is shown.
+- When a database is not reached, a line says why, in words of its own: what PostgreSQL writes can name a user or a database.

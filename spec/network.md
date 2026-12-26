@@ -99,8 +99,8 @@ A search takes `%` and `_` as patterns, as Coherence Network does.
 | `verify-ca` | TLS; a root of `sslrootcert` has to have signed the certificate, and its name is not looked at |
 | `require` | the same as `verify-ca` when `sslrootcert` is given, and refused at the start without it: TLS that trusts anyone hides that nobody was checked |
 
-A database that offers no TLS, or whose certificate is not trusted, gets no sign-in, and the reason is written to
-standard error. SCRAM goes on inside TLS without binding itself to the connection.
+A database that offers no TLS, or whose certificate is not trusted, gets no sign-in. Whatever ends a sign-in is written to
+standard error in words that name no address, user or database: `network.said-states` holds them by PostgreSQL's code. SCRAM goes on inside TLS without binding itself to the connection.
 
 ## Tables, queries and rows
 
