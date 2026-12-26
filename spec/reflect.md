@@ -1563,6 +1563,40 @@ make ask Q='region("/ck.name") cell("refusal") .candidates * {.binding-index, .e
 Use the two checked queries above at the trust boundary. The internal
 walkers and single-step probe take already verified inputs.
 
+### Which installed declaration reached a refused operation
+
+Use `(q.reply-selection initial budget expected chain grants grantId)`
+with the same private windows and independently pinned chain ID as
+`q.reply-refusal`. Supply the ordered grants and their expected ID from
+the installation. Restore the approved implementations before checking.
+The query resolves the live declarations again and requires the
+starting bindings and cells to agree with that scope.
+
+The pending instruction keeps its caller in the argument continuation.
+The machine evaluating the final argument can be executing a different
+recipe. Both refusal queries use the caller for recipe attribution.
+The selection query walks the checked transitions back from that
+caller across replies. On retry it skips abandoned work back to the
+saved choice. It stops at entry to the requested activation, even
+when a different binding has an identical implementation. The entry
+check resolves the visible binding at the actual call, compares the
+binding, visibility limit and entered body with the approved dependency,
+and returns that dependency's declaration.
+
+`window-index` is the zero-based window in reply order. The
+`recording-id` and `ordinal` locate entry within that window.
+`refused.refusal.when.step` counts steps within the final window.
+Keep the result with the approved source since its declaration can
+include the implementation. A direct anonymous call, local shadow or
+unverified scope gives no installed attribution. The separate refusal
+query can still show candidate bindings. Neither query executes the
+refused instruction.
+
+```sh
+make ask Q='"selected.ck" open {.declaration .who, .declaration .where .position, .window-index, .ordinal, .binding-index}'
+make ask Q='region("/ck.name") cell("selected") {.refused .refusal .who, .refused .recipe-id, .grant-id}'
+```
+
 ### When an installed call needs the clock
 
 The isolated evaluator computes unary `id` on the supplied value. It
