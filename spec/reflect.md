@@ -904,10 +904,27 @@ A scope may also contain a direct Form definition. Supply
 `(q.form-grant owner form-source source-id position)` with the numeric
 source tree, its independently approved ID and the zero-based path
 to a `bind`. For example, the path to `nums.member-access` in
-`nums/access.ck` is `(list 0)`. The resolver walks only `seq` and
-`layer` nodes, checks the name and requires a literal recipe equal
-to the live binding. It never steps the supplied tree. After restart
-load the trusted definitions before checking the saved scope.
+`nums/access.ck` is `(list 0)`. The resolver follows `seq` and
+`layer` children and the body of a well-formed `let`. It checks the name
+and requires a literal recipe equal to the live binding. It never steps
+the supplied tree. After restart load the trusted definitions before
+checking the saved scope.
+
+When you know the names, use `(q.form-grants source sourceId owners)`
+with a separately approved tree ID and an ordered list of names. It
+returns the same grants with their positions filled in. Include helpers
+that the recipes call. The lookup only searches the supplied tree and
+never runs it. Initializers, quotes and recipe bodies stay opaque.
+It checks the live bindings before returning the list.
+A missing name, repeated request, changed recipe or second declaration
+of the same name leaves the entire request unanswered.
+
+Use `(all (q.form-positions source owner))` to inspect the candidate
+paths, including duplicates, before selecting a specific occurrence.
+A path identifies a declaration in that tree. It conveys no permission.
+For example, moving a definition into a new sequence changes the source
+ID and position. After approving that tree, the same name can locate
+the moved declaration. The old recording retains its original scope.
 
 A Form dependency has a `q.form-selection` with the owner, source ID,
 position and executable. The declaration report describes the bind
