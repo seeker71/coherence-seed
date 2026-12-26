@@ -1511,6 +1511,58 @@ Supply the same ambient inputs as for `eval.matches?`. Each restart
 replays the prefix. Bound the total history as well as each extension.
 A fresh `eval.capture` on the final machine begins a separate window.
 
+### Following source positions across host replies
+
+Load the evaluator, evaluation trace, reflection and query packages
+as for a linked capture. Start at the original fresh machine. Save one
+`eval.freeze` window up to each pending request. Between consecutive
+windows keep a `q.recorded-reply` with the ID of the parked invocation,
+the disposition (`async.done`, `async.faulted` or `fail`) and the private
+value. Start the next window with the result of `eval.deliver` on that
+parked machine. Finish with a window, which can be a partial prefix.
+
+`(q.reply-derivations initial budget expected chain)` takes the ordered
+list of alternating windows and replies. Pin its ID independently in
+`expected` and bound the sum of window limits by `budget`. Replay
+reconstructs each parked machine, checks the request ID and the file
+response extent, then derives the next start. A changed window, wrong
+start, unknown disposition or missing successor yields no answer.
+No request is issued. A consistent reply alone cannot establish the
+provider's identity or authority. Use the settlement receipt and
+`async.replay?` for the separate task history.
+
+The result is an ordered list of derivations. Caller positions, choice
+marks, bindings and source identity cross the boundary. External data
+has no invented source expression. Event ordinals restart in each
+window. Pair them with the recording ID and retain list order for
+repeated visits. Expansion and construction indices count evaluator steps across
+the whole list. Replies themselves do not count as evaluator steps.
+Keep both the chain and its full events within the inputs' access
+boundary.
+
+```sh
+make ask Q='"visits.ck" open * .location {.source-id, .recording-id, .event .ordinal, .source-path}'
+make ask Q='region("/ck.name") cell("visits") * .location .event inspect-event {.when .step, .how .goal}'
+```
+
+When the last window ends just before a refused operation, ask
+`(q.reply-refusal initial budget expected chain)`. It checks the
+same chain, probes the final machine and retains the refusal report,
+the active recipe ID when available, and every binding in that
+machine with an equal implementation. Each candidate gives its slot
+and entry ID. A slot can be shadowed. Matching an implementation
+alone cannot distinguish aliases or establish which call selected it.
+The result omits argument and reply values. The refusal step is
+relative to the final window. The chain ID binds its earlier history.
+
+```sh
+make ask Q='"frame.ck" open {.chain-id, .recipe-id, .refusal .who, .refusal .why .content}'
+make ask Q='region("/ck.name") cell("refusal") .candidates * {.binding-index, .entry-id}'
+```
+
+Use the two checked queries above at the trust boundary. The internal
+walkers and single-step probe take already verified inputs.
+
 ### When an installed call needs the clock
 
 The isolated evaluator computes unary `id` on the supplied value. It
