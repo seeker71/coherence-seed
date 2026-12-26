@@ -889,6 +889,35 @@ The record covers this captured invocation. It cannot attribute a
 separate execution by recipe equality. A capture ID identifies content.
 The approval and who may read or publish it remain with the caller.
 
+### Why isolated execution stopped before a call
+
+Use `(q.freeze-unrun initial limit)` on a trusted isolated machine.
+The limit bounds how many steps may precede a refusal. The probe can
+try one more step to observe the refusal. It stops at a pending host
+request. A successful run, a program raising a lookalike fault or a
+limit reached before the arguments are complete gives no prefix.
+
+Keep the returned `eval.frozen` node. Pin its ID and window length
+independently of the saved data. To check it after restart, restore
+the same trusted initial machine and call
+`(q.check-unrun initial length captureId saved)`. The query replays
+the window and attempts the next isolated step. It requires the
+evaluator's `eval.unrun` signal to name the operation whose last
+argument was ready. Native execution and direct file hashing remain
+unavailable. The query supplies no host response.
+
+```sh
+make ask Q='"refusal.ck" open {.who, .where .edition, .where .position, .when .step, .what .value, .how .told, .why .content, .why .capture-id}'
+```
+
+The report identifies the operation, the final machine and the path
+to the pending instruction within it. The step counts completed
+transitions from this window's start. The facts describe the refusal.
+The report keeps the argument count, instruction ID and capture ID.
+It omits argument values. The saved window can contain them and
+belongs with the private inputs. Equal instruction IDs alone cannot
+identify a unique source declaration or prove that native code ran.
+
 ### Why an installed entry refused a value
 
 Keep the history, capture and grant IDs independently of the records.
