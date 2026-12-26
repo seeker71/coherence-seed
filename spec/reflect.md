@@ -689,6 +689,28 @@ The queries display recorded claims. The saved inputs cover that window.
 A later step can read another key, so extending a recording still needs
 the original environment.
 
+### Which rooms a replay reserved or gave back
+
+Use `(eval.frozen-rooms initial limit expected saved)` in the private
+replay process. It verifies the window with `eval.checked-path` before
+returning any rows. A valid window with no movement gives an empty list.
+
+Each `eval.room-move` pairs the window digest with the event and the
+room area's previous and next end offsets. Growth carries the evaluated
+blueprint's digest and the requested byte count. A rewind carries
+`b.missing` for both. Ask `q.inspect-event` about the event. Match it to
+`eval.frozen-sites` by window and event to find the source when known.
+An offset can be reused after a failure, even within one window.
+
+The evaluator models `take` with the framebuffer header size and word
+alignment. Its room references describe virtual offsets. Replay neither
+reserves live rooms nor establishes access to their bytes. Keep these
+values in the replay process. A direct room key or value in `note` can
+keep a room across rollback. Replay stops with `eval.unrun` there and
+on unsupported offset arithmetic. A replay machine now includes the
+room frontier in `eval.state`. Start a new recording for a machine saved
+with the older state shape. Its old digest still names the old content.
+
 ### Which source occurrence ran
 
 Use `(eval.frozen-sites initial limit expected saved)` in the private
