@@ -816,6 +816,14 @@ test-inventory: ck gap-balance
 	    set -- $$pair; printf '"%s/%s" check-source("%s") {.verdict, .observed}\n' "$$work" "$$1" "$$2" | ./ck text nums/ask.ck; \
 	  done > "$$work/comparisons"; \
 	  printf 'match\t%s\nconflict\t%s\nunreadable\t(b.missing)\nunavailable\t(b.missing)\ninvalid\t(b.missing)\n' "$$edition" "$$edition" | cmp - "$$work/comparisons"; \
+	  printf '42 find-value("%s/origins","%s") .why .reports * {.where .position, .who, .when, .why}\n' "$$work" "$$edition" | ./ck text nums/ask.ck | cmp - "$$work/found"; \
+	  useID=$$(printf '"%s" open id\n' "$$work/uses" | ./ck text nums/ask.ck); \
+	  printf '42 find-value("%s/uses","%s") .why .reports * {.where .position, .who, .why .enclosing .where .position, .why .enclosing .operator, .why .enclosing .target, .why .enclosing .argument-count, .why .child-index, .why .enclosing .quoted}\n' "$$work" "$$useID" | ./ck text nums/ask.ck | cmp - "$$work/arguments"; \
+	  printf '42 find-value("%s/uses","%s") .why .reports * ancestors("%s/uses") {.where .position, .how .target, .how .quoted}\n' "$$work" "$$useID" "$$work" | ./ck text nums/ask.ck | cmp - "$$work/parents"; \
+	  for pair in "43 origins $$edition" "42 origins $$other" "42 broken $$edition" "42 absent $$edition" "42 origins /$${edition#?}"; do \
+	    set -- $$pair; printf '%s find-value("%s/%s","%s") {.why .comparison .verdict, .why .comparison .observed, .why .reports}\n' "$$1" "$$work" "$$2" "$$3" | ./ck text nums/ask.ck; \
+	  done >"$$work/searches"; \
+	  awk '{print $$0 "\t(list)"}' "$$work/comparisons" | cmp - "$$work/searches"; \
 	  for path in broken absent; do printf '"%s/%s" inspect-file\n' "$$work" "$$path" | ./ck text nums/ask.ck > "$$work/invalid" && test ! -s "$$work/invalid" || exit 1; done; \
 	  test "$$(printf '%s\n' 'no inspect .what .value' | ./ck text nums/ask.ck)" = no; \
 	  staged=$$(printf '%s\n' 'node("** :child | count")' 'node("* | sum")' 'node("* | tally(.0)")' 'node("* | group(.0)")' 'node("* | distinct")' | while read -r q; do printf '%s\n' "$$q" | ./ck text nums/ask.ck 2>&1; done | tr '\n' ';'); \
@@ -2885,6 +2893,10 @@ define native_cpus
           paste "$$d/peer.path" "$$d/restored.path" | awk -F'\t' 'NF!=4 || (NR<=3 && ($$1!=$$3 || $$2!=$$4)) || (NR==4 && ($$1==$$3 || $$2==$$4)) {exit 1} END {if (NR!=4) exit 1}'; \
           for result in proved proof-refused goal-conflict receipt-conflict unmatched-image; do printf '%s\tfence.matched\n' "$$result"; done | cmp - "$$d/audits" || { cat "$$d/audits"; exit 1; }; \
           printf 'verified.wadd\tproved\t(antt.equal (antt.sum 0 1) (antt.sum 1 0))\nverified.wadd\tproved\t(antt.equal (antt.sum 0 1) (antt.sum 0 1))\n' | cmp - "$$d/dispatched" || { cat "$$d/dispatched"; exit 1; }; \
+          sourceID=$$(printf '"form/verified-wadd.ck" open id\n' | ./ck text nums/ask.ck); \
+          printf '"form/verified-wadd.ck" inspect-tree [.what .value = verified.wadd] {.who, .where .position}\n' | ./ck text nums/ask.ck >"$$d/source-sites"; \
+          printf 'region("%s") cell("verified.wadd.install") inspect .who find-value("form/verified-wadd.ck","%s") .why .reports * {.who, .where .position}\n' "$$region" "$$sourceID" | ./ck text nums/ask.ck >"$$d/installed-sites"; \
+          test -s "$$d/source-sites" && cmp "$$d/source-sites" "$$d/installed-sites"; \
           inputs="region(\"$$region\") cell(\"verified.wadd.install\") inspect .how .publication inspect-inputs"; \
           printf '%s {.where .position, .who, .how .role, .why .consumer}\n' "$$inputs" | ./ck text nums/ask.ck >"$$d/rows"; \
           i=0; for role in interface implementation runtime proof; do printf '%s\tverified.wadd\tnums.uses-%s\tverified.wadd\n' "$$i" "$$role"; i=$$((i+1)); done | cmp - "$$d/rows"; \

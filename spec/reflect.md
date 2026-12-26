@@ -269,6 +269,41 @@ make ask Q='"nums/antt.ck" inspect-tree [.who = math.add-bits] [.what .form = r.
 Each parent is a report. Apply `intent` after `ancestors` to read declared
 purpose, or `inspect` to examine the report itself.
 
+### Finding every occurrence of a value
+
+Start from a value and choose a source path and its expected root ID.
+For example, save the lowercase ID from a reviewed edition before
+looking for the entry in a later process.
+
+```sh
+edition=$(printf '"nums/antt.ck" open id\n' | ./ck text nums/ask.ck)
+printf 'math.add-bits find-value("nums/antt.ck","%s") .why .reports * {.who, .where .position, .why}\n' "$edition" | ./ck text nums/ask.ck
+```
+
+A framebuffer value works too. Select the cell in its own region,
+then apply `find-value` to the value. For an inspection report use
+`.what .value` first to search for its subject. Without that step
+the report itself is the subject.
+
+The result keeps the subject's inspection, including its prior reason
+in `.why .basis`. Read `.why .comparison .verdict` before interpreting
+`.why .reports`. A `match` with an empty list means the supplied value
+does not occur in that edition. A conflict, invalid pin, unavailable file
+or unreadable node yields no occurrences. Lookup uses the same read for
+the source comparison and the walk. A pin checks content. It grants
+no access and does not establish authorship.
+
+Each match has the same content ID as the subject. Reports follow
+source order and retain every position, including repeated references,
+anonymous values and quoted syntax. Use `ancestors` or `intent` on
+each report. An equal subtree cannot tell us which occurrence produced
+a runtime value. No declaration is run and no other file is searched.
+
+For an in-memory tree, `(reflect.occurrences subject tree source)`
+returns the individual reports. The tree supplies the edition ID.
+The caller supplies the source label. The generated Java and TypeScript
+functions are `Reflection.occurrences` and `occurrences` respectively.
+
 ### Declared purpose
 
 Use `intent` on an inspection report to see what the language writers
