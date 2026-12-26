@@ -792,6 +792,14 @@ causes a descent into its contents. Computed callees, expanded syntax
 and synthetic collection steps can lack a position. Equal goal or
 result values alone cannot fill that gap.
 
+The initial collection and its exit point refer to the root. For a
+local `bind`, replay remembers the body of a direct or quoted recipe
+or lazy definition. Execution and replay use `eval.binding-index` to
+select the visible slot. Replay checks the entered frame and body,
+drops slots on rollback and lets a computed binding hide an earlier
+origin. An initial binding from outside the expression has no local
+path. The call and the body can therefore have different locations.
+
 Keep these rows private like the recording. Compare any saved copy
 with `(eval.matches-sites? initial limit expected saved candidate)`.
 This check replays the whole window and compares every row, including
