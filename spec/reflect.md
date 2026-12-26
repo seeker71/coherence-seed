@@ -1530,6 +1530,14 @@ arrive. Its request is `(eval.invocation file (list "form/start-keep.ck"))`.
 A piece request also keeps the pair of offset and length. The evaluator
 opens no path. Peer requests and writes remain unsupported.
 
+The isolated evaluator distinguishes `(id value)`, the content ID of a
+node, from `(id value bytes)`, the digest of a leaf's payload. For
+example, `(id (file "form/start-keep.ck") bytes)` parks for a file reply.
+It computes the digest only after the owner supplies the bytes. The
+receipt pins the response node by its content ID. The payload digest
+cannot replace that pin. A composite value faults in byte mode.
+Direct `(id path file)` remains outside the isolated evaluator.
+
 Check the frozen prefix, then call `async.drive` on its parked machine.
 The owner selects an allowed request and a response from a source it
 trusts. For a local file the owner can read a known path directly. Never
