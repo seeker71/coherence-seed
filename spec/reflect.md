@@ -1213,6 +1213,26 @@ Supply the same ambient inputs as for `eval.matches?`. Each restart
 replays the prefix. Bound the total history as well as each extension.
 A fresh `eval.capture` on the final machine begins a separate window.
 
+### When an installed call needs the clock
+
+The isolated evaluator computes unary `id` on the supplied value. It
+does not open files for `id`. A zero-argument `clock` parks with
+`(eval.invocation clock (list))`. Replaying the prefix reaches the same
+request without reading a new time. An unanswered request has no reading.
+
+[The scheduler comparison](../ground/async.ck) selects the installed
+`nums.time-expression`, verifies the capture and checks the final machine
+is parked before handing it to `async.drive`. The caller then supplies each
+observed reading through `async.capture`. The two requests are identical.
+Their tickets, ordered settlements and response IDs distinguish them. A
+reply to the spent ticket is stale. These readings are host monotonic
+times, with no implied calendar date or ordering on a different host.
+
+Keep the checked run, pending result and receipts together. Use
+`inspect-effect` on each receipt as described under
+[following an external operation](#following-an-external-operation).
+A stopped prefix alone does not establish the eventual answer.
+
 ### Following an external operation
 
 Load `form/async.ck`. When a task parks, pass its complete pending
