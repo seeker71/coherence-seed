@@ -366,7 +366,7 @@ start at one. A match names the two outcome IDs. The fence treats two
 non-exhausting kinds of nothing alike, so the IDs can differ. Healing
 records the removed image or entry when available and lists dependent
 withdrawals. A skip supplies a reason. The older healing and skip records
-have no comparison serial. A match carries no image ID.
+have no comparison serial. A plain match carries no image ID.
 
 Inspection checks record structure and the comparison relation. Invalid
 rows get the ordinary structural report. A saved record is a claim from
@@ -374,6 +374,41 @@ its writer. It cannot authorize an installation or prove the identity of
 an executing image. The records and the report's value include arguments
 and answers. Keep them inside the run's access boundary and share only
 authorized fields.
+
+### Which image ran
+
+A watched entry can also retain the content ID of the image or entry
+point supplied to native execution. Use the tagged form of `hands` with
+the matching fence in a private run. For an already compiled entry
+`e` and a comparison limit `limit` the setup is
+
+```
+(note fence.dispatch no)
+(hold fence.watch e)
+(hold hands (join hands (all (choice (bound fence.compare) limit))))
+```
+
+Read `(held fence.dispatch)` after the call and before another watched
+comparison. Restore both controls and clear the sample afterward. The
+limit counts calls per binding, including earlier calls. An absent
+sample proves nothing about execution. The ordinary two-element list
+still selects the original comparison protocol.
+
+```sh
+make ask Q='region("/ck.name") cell(fence.dispatch) inspect {.who, .when .call-number, .how .image-id, .why .disposition}'
+make ask Q='"dispatch.ck" open inspect {.where .content, .how .walk-id, .how .answer-number, .how .image-id, .how .taken-id}'
+```
+
+The dispatch record links the selected image ID and call number to
+the comparison. A first match, a disagreement that faults
+(`fence.rejected`), a withdrawal or a skipped comparison can replace
+the sample. A later disagreement can supersede an earlier match.
+The executing image and any image removed afterward have separate
+fields. Replacing the installed image cannot change an earlier record.
+The fence compares a native result after execution. It does not verify
+the image before running it. A reader checks the digest shape and
+agreement of any repeated call numbers. The writer and the retained
+record still need a trusted source.
 
 ### Recording Form evaluation
 

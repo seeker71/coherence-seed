@@ -1696,12 +1696,12 @@ static int apply(uint32_t b, uint64_t lim, const H *a, uint32_t c, uint32_t from
     H h = hand_e ? in_cell(hand_e) : 0, own = nd[h].comp && nd[h].n == 2 ? KID(h, 0) : 0, compare = nd[own].comp && nd[own].bp == E(BINDING) && nd[own].n == 3 ? KID(own, 1) : 0; int64_t most;   /* hands: a binding as (bound e) gives it and how many answers by code per binding (node 0 is a record of none) */
     trying = is_recipe(compare) && geti(KID(h, 1), &most) && B(b)->ran < most && !cell_of(OBSERVES, B(b)->entry); tried = 0;
     for (uint32_t j = 0; trying && j < c; j++) trying = a[j] != 0;   /* A comparison closure cannot capture nothing. Keep the native answer in that case. */
-    uint64_t in = fb->me.coded; Status result = execute_code(B(b)->fast, a, c, 0, from, since != UINT32_MAX, &as, 0); B(b)->coded += fb->me.coded - in;   /* that declined, only if its own never has; the clock's time in its code, at the outermost call */
+    H image = B(b)->fast, ticket = trying && nd[h].bp == hand_e ? hand_e : 0; uint64_t in = fb->me.coded; Status result = execute_code(image, a, c, 0, from, since != UINT32_MAX, &as, 0); B(b)->coded += fb->me.coded - in;   /* that declined, only if its own never has; the clock's time in its code, at the outermost call */
     if (result == S_OK || result == S_NO_PATH || result == S_FAULT) { B(b)->ran += !quiet(); if (result != S_FAULT) W->mode = result == S_OK ? M_RET : M_FAILED; return 1; }
     Status why; H *p = in_hand((uint64_t)c + 4); p[0] = impl; if (c) memcpy(p + 1, a, sizeof(H) * c);   /* the call is handed to the recipe hands holds, given the entry, */
     H t = tried ? mk(1, E(CLOSED), p, c + 1, &why) : 0;   /* what code answered and the recipe closed over the values: the recipe is entered below as the binding's own */
     if (t) { B(b)->ran++; W->hand = W->k = push(F_ASIDE, t, b, from, W->cut, W->reason, W->k, ASIDE_COMPARE);
-      p[0] = B(b)->entry; p[1] = tried; p[2] = t; p[3] = tried_more ? B(b)->fast : E(NO); a = p; c = 4; impl = compare;
+      p[0] = B(b)->entry; p[1] = tried; p[2] = t; p[3] = tried_more ? image : E(NO); if (ticket) p[3] = mk(1, ticket, (H[]){ image, p[3] }, 2, &why); a = p; c = 4; impl = compare;
       uint32_t by = bound(KID(own, 0), 0, ~0ull); while (by && B(by)->impl != impl) by = bound(KID(own, 0), 0, under(by, ~0ull)); if (by) sees = sees_of(by, ~0ull, from); }   /* it compares in its own view: what the program names after it shapes no comparison */
     else { B(b)->fell += !quiet(); if (result == S_DECLINED || (result == S_NO_NATIVE && local_code(B(b)->fast))) cool = COOL; }   /* declined: the walker runs it */
   }

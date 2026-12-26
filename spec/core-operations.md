@@ -1392,6 +1392,10 @@ it (`form/fence.ck`, FLOOR.md).
 The fence compares an answer by closing the recipe over its arguments. A missing argument
 has no node to capture. That call keeps the native result directly. A native decline still
 records its reason and returns the call to the walker.
+A comparison selected by the list of recipe and limit takes the entry, the native result,
+the closed walk and the image for a retry (or `no`). Tag that pair with `hands` to
+receive `(hands image retry)` in the fourth place. The bootstrap captures the selected
+image before entering it. Form can then name the image even on the final answer.
 When the code or the walk wrote a cell or a room, the walk is the call's one run and goes on to
 its end, as one answer or as a choice. Stopped at the step limit it would lose the writes the
 code journaled before it had made the same ones itself.
