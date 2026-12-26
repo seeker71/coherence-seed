@@ -578,12 +578,29 @@ For `(call {a b c | ((a + a) + c)} 7 7 7)`, the first parameter is read
 twice and the second goes unread. The explicit operands start at one
 because the recipe occupies position zero. Named recipes start at zero.
 
-A closure can supply a captured position. Its application can be known
-while the direct operand is missing. A local binding, a lazy frame, an
-unobserved entry or a slot that may have been overwritten can leave both
-origins missing. A read establishes access to a value. A later step can
-still discard it. The rows omit values but expose usage patterns, so
-apply the publication boundary above.
+Use `(eval.frozen-origins initial limit expected saved)` to see how the
+slot entered the frame. Each `reader` is the same parameter row as above.
+
+```sh
+make ask Q='"origins.ck" open * {.reader .to-step, .reader .parameter-index, .supplier, .source-step}'
+make ask Q='region("/ck.name") cell("origins") * [.supplier = eval.local-source] .source-step'
+```
+
+`source-step` is the transition that installed the binding. For
+`eval.direct-source` it applies an explicit operand. For
+`eval.capture-source` it installs an already closed value, whose earlier
+construction may be outside the window. A local (`eval.local-source`)
+receives the returned value of its initializer. A lazy call
+(`eval.lazy-source`) receives the unevaluated goal. A recovery handler
+(`eval.handler-source`) receives the fault held by its continuation.
+These last three have no strict operand link.
+
+Replay follows the continuation that supplied the frame, including
+when a sibling resumes, a choice retries or a lazy body steps back into
+its caller. An entry outside the observed history leaves the supplier
+and source step missing. A read establishes access to a value. A later
+step can still discard it. The rows omit values but expose usage patterns,
+so apply the publication boundary above.
 
 ### Continuing a recording after restart
 
