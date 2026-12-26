@@ -341,6 +341,40 @@ IDs can be reused and counters can wrap. Matching observations cannot
 prove continuity, an unchanged mutable payload or the authenticity of an
 event.
 
+### What native code answered
+
+The comparison fence can retain the first checked answer of a watched
+entry. Use a private run. Before calling the entry, clear the old sample
+with `(note fence.matched no)` and select it with
+`(hold fence.watch entry)`. The existing `hands` comparison must be armed
+and the call within its comparison budget. Read `(held fence.matched)`
+before leaving the scope. Restore the previous watch and clear the sample
+when finished. The next matching invocation replaces the sample. Other calls
+leave an earlier sample in place. A match covers only the first answer. An
+unfenced call, an observed machine read, a skipped check and an installed
+implementation alone give no positive evidence.
+
+```sh
+make ask Q='region("/ck.name") cell(fence.matched) inspect {.who, .where .content, .when .call-number, .how .answer-number, .why .disposition}'
+make ask Q='"healed.ck" open * inspect {.who, .how .taken-id, .why .native-id, .why .walker-id, .why .withdrawn}'
+make ask Q='"skipped.ck" open * inspect {.who, .how .walk-id, .why .skip-id}'
+```
+
+The source is the content ID of the recipe. The walk ID includes the
+arguments. Call numbers order comparisons within a run and answer numbers
+start at one. A match names the two outcome IDs. The fence treats two
+non-exhausting kinds of nothing alike, so the IDs can differ. Healing
+records the removed image or entry when available and lists dependent
+withdrawals. A skip supplies a reason. The older healing and skip records
+have no comparison serial. A match carries no image ID.
+
+Inspection checks record structure and the comparison relation. Invalid
+rows get the ordinary structural report. A saved record is a claim from
+its writer. It cannot authorize an installation or prove the identity of
+an executing image. The records and the report's value include arguments
+and answers. Keep them inside the run's access boundary and share only
+authorized fields.
+
 ### Recording Form evaluation
 
 Load `nums/reflect.ck`, `nums/evaluate.ck` and `nums/evaluation-trace.ck`
