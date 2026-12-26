@@ -981,6 +981,17 @@ checks the history ID, the owner's installed head, its declaration and
 the live cell. It rejects repeated keys. No other host cells, caches
 or external permissions come with these grants.
 
+For a recipe read from the cell named by its function, pass
+`(q.cell-grant owner history head-id recipe)`. This grants the stored
+value, including the ability to call it through `held`. It adds no
+binding for the function name. The declaration must be a function.
+The live cell must equal the executable selected from the pinned
+installation. A different recipe that returns the same value fails
+this check. The input's declaration identifies the selected source.
+Its read event identifies the occurrence that fetched the recipe.
+[The restart comparison](../ground/nums-restart.ck) exercises a call
+through the cell, substitution, rollback and a changed revision.
+
 Capture with `q.capture-linked` and retain both pins. Use
 `(q.check-scoped packages head captureId saved (operations) grants grantId)`
 to see the full evidence. Its `run` is the answer from `q.check-linked`.
