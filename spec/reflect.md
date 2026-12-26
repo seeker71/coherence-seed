@@ -788,6 +788,31 @@ make ask Q='"visits.ck" open * {.location .event .ordinal, .location .source-pat
 make ask Q='region("/ck.name") cell("visits") * .location .event inspect-event {.when .step, .what .value}'
 ```
 
+Use `q.plan-history` with the same arguments to distinguish seeing the
+recipe from entering it. Each `q.plan-visit` keeps the event location
+and lowering together with a phase and an output path. Both paths start
+at the call. `location.source-path` leads to the event goal. The
+`output-path` leads to the exact node emitted by the lowering.
+
+* `q.output-goal` means the goal occupies that output path. These are
+  the visits that `q.plan-events` projects to its original pairs.
+* `q.quoted-plan` means the quote returned the recipe. Its output path
+  descends one child deeper than the quote. The arguments can still fail.
+* `q.entered-plan` means the outer call received its last operand and
+  switched to evaluating this recipe's body. Its output path leads to
+  the recipe. Searching for more answers can enter it again. Entry
+  alone says nothing about whether the body succeeded.
+
+```sh
+make ask Q='"history.ck" open * {.location .event .ordinal, .phase, .output-path, .lowering .when .step}'
+make ask Q='region("/ck.name") cell("history") * [.phase = q.entered-plan] .location .event inspect-event'
+```
+
+For a constant body with no separate lowering, the recipe can be the
+only compiler output. A quoted invocation can then have both a quote
+return and an entry with no exact goal matches. A prefix ending earlier
+can only show the transitions already observed.
+
 The join follows the recipe body, direct primitive operands and recorded
 branch templates. For a folded choice it follows the endpoint selected by
 the lowered test. It checks emitted subtrees along the path. Equal values
