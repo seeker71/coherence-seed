@@ -410,6 +410,40 @@ the image before running it. A reader checks the digest shape and
 agreement of any repeated call numbers. The writer and the retained
 record still need a trusted source.
 
+### Watching more than one comparison
+
+Before arming the tagged watch, initialize a private window with a
+positive capacity, zero omissions and an empty list. For example,
+`(note fence.window (join fence.window (tuple 8 0 (list))))` keeps
+the last eight observations. Each update copies the retained list,
+so choose a small capacity for a busy entry. Without a window the
+watch keeps only the latest sample.
+
+```sh
+make ask Q='region("/ck.name") cell(fence.window) inspect .how {.capacity, .omitted}'
+make ask Q='region("/ck.name") cell(fence.window) inspect .how .reports * {.who, .when .call-number, .how .answer-number, .how .image-id, .why .disposition}'
+make ask Q='"window.ck" open inspect .how .reports * .how inspect .what .form'
+```
+
+Read `(held fence.window)` to take an immutable snapshot. Save that
+node with `bin.write` for the file query. Clear the window with
+`(note fence.window no)` when finished. Like the latest sample,
+these notes survive backtracking, including a disagreement that faults.
+The records contain closed calls and answers. Keep the window within
+the same access boundary as the watched call.
+
+The reports are in observation order, oldest first. A first match
+and a later disagreement can share one call number. Omitted counts
+displaced observations only. Unwatched calls, later matching answers
+and comparisons beyond the budget leave no rows. Numbers from separate
+runs cannot order their events. A new run starts its own window.
+
+NUMS checks the capacity, occupancy and each dispatch before exposing
+the history. Positive omissions require a full window. Malformed
+windows, including nested windows, receive
+a structural description. Inspection never follows nested histories.
+The shape of a window cannot establish its origin or completeness.
+
 ### Recording Form evaluation
 
 Load `nums/reflect.ck`, `nums/evaluate.ck` and `nums/evaluation-trace.ck`
