@@ -820,6 +820,28 @@ event headers, changed editions or mismatched goals yield no source
 report. This reader establishes agreement with the file. Only the
 separate replay checks the claimed execution path.
 
+### Which rule created a goal
+
+Use `(eval.frozen-derivations initial limit expected saved)` on the
+same private recording. Each row pairs the usual `location` with an
+`origin`. A generated goal has a missing source path. Its expansion
+names the earlier event by ordinal, the selected rule by content ID
+and the fragment by path within the rule's output template. The empty
+template path means the entire output. The input site can itself be
+an expansion. The input count determines how many children a rest
+splice supplies. A hole or splice takes its position from the input,
+so repeated arguments can lead back to one source occurrence.
+
+Compare a received list with
+`(eval.matches-derivations? initial limit expected saved candidate)`
+before relying on it. A missing origin with a missing path leaves
+the goal unexplained. To see the generated steps in a checked copy,
+ask for their event ordinals, introducing events and template paths.
+
+```sh
+make ask Q='"derived.ck" open * {.location .event .ordinal, .origin .from-step, .origin .template-path}'
+```
+
 ### Which step received a returned value
 
 Use `(eval.transfers initial limit recording)` with the same trusted inputs
