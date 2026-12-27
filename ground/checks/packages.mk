@@ -238,7 +238,52 @@ public final class Drive {
     }
 }
 endef
-export PACKAGES_CSHARP PACKAGES_JAVA
+# Typed queries over the classes make types wrote, asked in Java, beside the same two queries as a package that Form runs.
+define PACKAGES_JAVA_ASKING
+import form.Runtime;
+import form.data.Plans.*;
+import form.data.Postgres;
+import form.data.Tables;
+import form.types.AllotmentTypes;
+import form.types.AllotmentTypes.*;
+import java.util.List;
+
+public final class Asking {
+    static void tell(String what, boolean holds) { System.out.println(holds ? what : what + " differ"); }
+
+    static boolean refused(java.util.function.Supplier<?> made) {
+        try { made.get(); return false; } catch (form.Fault wrong) { return true; }
+    }
+
+    public static void main(String[] none) {
+        var plants = Tables.rowsOf(AllotmentTypes.plantTable());
+        var visits = Tables.rowsOf(AllotmentTypes.visitsTable());
+        var grower = AllotmentTypes.growerOfVisit();
+        var came = new Moment("2025-12-25 09:48:01+00");
+        var visit = new Visit("a", 7L, null, "gate", null, 4L, came, null);
+        var rose = new Plant(7L, "rose", null, null, null, null, null, true, null, null, null);
+        tell("followed", grower.followed(visit).equals(plants.where(Tables.<Plant, form.Node, Long>isEqual(Plant.ID, 7L)))
+            && grower.referring(rose).equals(visits.where(Tables.isEqual(Visit.GROWER, 7L)))
+            && grower.followedFrom(visits).equals(plants.where(Tables.exists(visits.where(
+                Tables.isEqual(Visit.GROWER, Tables.around(Plant.ID)))))));
+        tell("differs", !grower.followed(visit).equals(plants.where(Tables.isEqual(Plant.ID, 8L)))
+            && !Tables.around(Plant.ID).equals(Tables.isEqual(Plant.ID, 7L)));
+        tell("refused", refused(() -> Tables.isEqual(Plant.NAME, 4L))
+            && refused(() -> Tables.questionOf("astray", plants.where(Tables.isEqual(Visit.X, 4L)))));
+        System.out.println(Postgres.writtenOf("large", grower.followed(visit)
+            .where(Tables.above(Plant.WEIGHT, new Amount("2.5")))
+            .orderBy(Tables.<Plant, String>descending(Plant.NAME)).limit(3L)).sql());
+        System.out.println(Postgres.writtenOf("sales", grower.followedFrom(
+            visits.where(Tables.above(Visit.CAME, came)))).sql());
+        for (var made : form.network.GraphQueries.statementsIn(form.network.GraphQueries.views()))
+            System.out.println(made.name() + "\n" + made.sql());
+    }
+}
+endef
+define PACKAGES_ASKED
+((b.instance b.package r.search) (r.type stall.large (write.named (list) (list) (r.function (b.function (b.instance table.select (list allotment.plant))) (list) (r.block (r.return (r.call table.limit (r.call table.order-by (r.call table.where (r.call table.followed (r.call allotment.grower-of-visit) (r.make allotment.visit "a" 7 (r.make b.missing) "gate" (r.make b.missing) 4 (r.make table.moment "2025-12-25 09:48:01+00") (r.make b.missing))) (r.call table.above (r.literal (b.member-ref allotment.plant allotment.weight)) (r.make table.amount "2.5"))) (r.call table.descending (r.literal (b.member-ref allotment.plant allotment.name)))) 3)))))) (r.type stall.sales (write.named (list) (list) (r.function (b.function (b.instance table.select (list allotment.plant))) (list) (r.block (r.return (r.call table.followed-from (r.call allotment.grower-of-visit) (r.call table.where (r.call table.rows-of (r.call allotment.visits-table)) (r.call table.above (r.literal (b.member-ref allotment.visit allotment.came)) (r.make table.moment "2025-12-25 09:48:01+00"))))))))))
+endef
+export PACKAGES_CSHARP PACKAGES_JAVA PACKAGES_JAVA_ASKING PACKAGES_ASKED
 
 # $(call stage_folder,FOLDER) makes FOLDER begin its starts with the stage's leaves and the passes (AArch64), as the full run
 # does for the targets Form's estimator says emit for. A start of it that fails says which and what it said, as its last words.
@@ -489,6 +534,11 @@ define verify_packages
   if exports "$$work/planted.ts" > /dev/null; then echo "a TypeScript module that exports nothing was accepted"; exit 1; fi; \
   wait $$words || { status=$$?; cat "$$work/words.out"; echo "packages: the words of the packages did not hold (status $$status)"; exit 1; }; cat "$$work/words.out"; \
   wait $$kinds || { status=$$?; cat "$$work/kinds.out"; echo "packages: the kinds did not hold (status $$status)"; exit 1; }; cat "$$work/kinds.out"; \
+  typed=; if [ -z "$${PACKAGES_COUNTS_TO:-}" ] && python3 -I -c 'import sqlite3' > /dev/null 2>&1; then typed=yes; \
+    ALLOTMENT="$$work/allotment.db"; export ALLOTMENT; \
+    python3 -I -c 'import sqlite3, sys; sqlite3.connect(sys.argv[1]).executescript(sys.argv[2])' "$$ALLOTMENT" 'create table plant(id integer primary key, name text not null, "group" text, bed integer, weight real, seen timestamp, born date, kept boolean not null, about json, leaf blob, price decimal(10,2)); create table visits(id text primary key, plant_id integer not null references plant(id), "order" bigint, "from" text, old_id int, x int, came int not null, day int);'; \
+    $(MAKE) --no-print-directory -s types FROM=ALLOTMENT NAME=allotment INTO="$$work/allotment.ck" NAMED=visits.plant_id=grower KEPT=visits.came=seconds,visits.day=days > "$$work/allotment.said" 2>&1 || { cat "$$work/allotment.said"; echo "packages: make types wrote no classes for the Java and C# checks"; exit 1; }; \
+  printf '%s' '(seq (step (read (file "network/port.ck"))) (part.load (read (file "crypto/cipher.ck"))) (part.load (read (file "crypto/curve.ck"))) (part.load (read (file "crypto/certificate.ck"))) (part.load (read (file "network/tls.ck"))) (part.load (read (file "network/wire.ck"))) (part.load (read (file "data/plan.ck"))) (part.load (read (file "data/table.ck"))) (part.load (read (file "data/postgres.ck"))) (part.load (read (file "data/json.ck"))) (part.load (read (file "network/queries.ck"))) (let made (network.statements-in (network.views)) (pack text (all (let one (child made (range 0 (count made))) (let part (choice (child one 0) "\n" (child one 1) "\n") (byte part (range 0 (count part)))))))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/statements.ck";./ck text "$$work/statements.ck" > "$$work/statements"; fi; \
   jhome=$${JAVA_HOME:-}; javac=$${jhome:+$$jhome/bin/}javac; \
   if "$$javac" -version > /dev/null 2>&1; then \
     parses() { "$$javac" -XDshould-stop.ifError=PARSE -XDshould-stop.ifNoError=PARSE -proc:none -d "$$work/classes" "$$@" > "$$work/javac.out" 2>&1; }; \
@@ -512,6 +562,14 @@ define verify_packages
     if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then printf '%s\n' "$$PACKAGES_JAVA" > "$$work/Drive.java"; "$$javac" -proc:none -cp "$$work/built" -d "$$work/built" "$$work/Drive.java" 2>&1 || exit 1; \
       said=$$("$${jhome:+$$jhome/bin/}java" -cp "$$work/built" Drive 2>&1) || :; [ "$$said" = alike ] || { printf '%s\n' "$$said" | head -10; echo "packages: the Java of data/linq.ck answers other than Java's own streams"; exit 1; }; \
       echo "packages: the Java of data/linq.ck answers as Java's own streams"; fi; \
+    if [ -n "$$typed" ]; then \
+      printf '%s\nnums/lang-java.ck\n' "$$work/allotment.ck" | ./ck text nums/write-text.ck > "$$work/AllotmentTypes.java"; printf '%s\n' "$$PACKAGES_JAVA_ASKING" > "$$work/Asking.java"; \
+      "$$javac" -proc:none -cp "$$work/built" -d "$$work/built" "$$work/AllotmentTypes.java" "$$work/Asking.java" > "$$work/asking.said" 2>&1 || { head -20 "$$work/asking.said"; echo "packages: the Java of the classes make types writes, or a query over them, does not compile"; exit 1; }; \
+      printf '%s' "$$PACKAGES_ASKED" > "$$work/asked.txt"; printf '%s\n' "$$work/asked.txt" "$$work/allotment.ck" | ./ck text nums/resolved.ck > "$$work/asked.ck"; \
+      printf '%s' '(seq (step (read (file "data/all.ck"))) (let allotment-made (types.load "'"$$work"'/allotment.ck") added (part.load (read (file "'"$$work"'/asked.ck"))) said {name query | (nums.member-access postgres.written-query 1 (postgres.written-of name query))} texts (tuple (call said "large" (stall.large)) (call said "sales" (stall.sales))) (pack text (all (let one (child texts (range 0 (count texts))) part (choice one "\n") (byte part (range 0 (count part))))))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/asking.ck"; \
+      { printf 'followed\ndiffers\nrefused\n'; ./ck text "$$work/asking.ck"; cat "$$work/statements"; } > "$$work/asking.ref"; \
+      "$${jhome:+$$jhome/bin/}java" -cp "$$work/built" Asking > "$$work/asking.ran" 2>&1 || :; cmp -s "$$work/asking.ref" "$$work/asking.ran" || { diff "$$work/asking.ref" "$$work/asking.ran" | head -10; echo "packages: a typed query in Java is another than Form makes"; exit 1; }; \
+      echo "packages: Java makes the tables of the classes make types writes, follows their key, and makes the statements of queries over them and of network/queries.ck as Form does; a text compared with a number and a member of another class are refused"; fi; \
     if [ -n "$$views" ]; then \
       java=$${jhome:+$$jhome/bin/}java; \
       cp "$$work/nums-antt.java" "$$work/WordArithmetic.java"; cp "$$work/nums-reflect.java" "$$work/Reflection.java"; \
@@ -521,12 +579,9 @@ define verify_packages
       echo "packages: Java agrees with Form on values, reflection reports and nested reports"; \
     fi; \
       else echo "packages: NOT JUDGED: the Java of the packages was neither parsed nor compiled, nor its errors counted: this host has no JDK (JAVA_HOME, /usr/libexec/java_home, Homebrew's openjdk)"; fi; \
-  if [ -n "$${PACKAGES_COUNTS_TO:-}" ]; then :; elif command -v dotnet > /dev/null 2>&1 && version=$$(dotnet --version 2> /dev/null) && python3 -I -c 'import sqlite3' > /dev/null 2>&1; then \
+  if [ -n "$${PACKAGES_COUNTS_TO:-}" ]; then :; elif command -v dotnet > /dev/null 2>&1 && version=$$(dotnet --version 2> /dev/null) && [ -n "$$typed" ]; then \
     cw="$$work/cs"; mkdir "$$cw"; for p in $$packages data/linq.ck; do cp "$$work/$$(named "$$p").csharp" "$$cw/$$(named "$$p").cs"; done; \
     printf 'Form.cs' | ./ck text nums/runtime-text.ck > "$$work/Form.cs"; \
-    ALLOTMENT="$$work/allotment.db"; export ALLOTMENT; \
-    python3 -I -c 'import sqlite3, sys; sqlite3.connect(sys.argv[1]).executescript(sys.argv[2])' "$$ALLOTMENT" 'create table plant(id integer primary key, name text not null, "group" text, bed integer, weight real, seen timestamp, born date, kept boolean not null, about json, leaf blob, price decimal(10,2)); create table visits(id text primary key, plant_id integer not null references plant(id), "order" bigint, "from" text, old_id int, x int, came int not null, day int);'; \
-    $(MAKE) --no-print-directory -s types FROM=ALLOTMENT NAME=allotment INTO="$$work/allotment.ck" NAMED=visits.plant_id=grower KEPT=visits.came=seconds,visits.day=days > "$$work/allotment.said" 2>&1 || { cat "$$work/allotment.said"; echo "packages: make types wrote no classes for the C# check"; exit 1; }; \
     printf '%s\nnums/lang-csharp.ck\n' "$$work/allotment.ck" | ./ck text nums/write-text.ck > "$$work/Allotment.cs"; \
     printf '%s\n' "$$PACKAGES_CSHARP" > "$$work/Drive.cs"; \
     csbuild() { mkdir "$$1"; { printf '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net%s.0</TargetFramework><EnableDefaultCompileItems>false</EnableDefaultCompileItems><WarningLevel>0</WarningLevel></PropertyGroup><ItemGroup>' "$${version%%.*}"; \
@@ -537,8 +592,7 @@ define verify_packages
     csbuild "$$work/csplant" "$$work/Planted.cs" & csplant=$$!; csbuild "$$work/cs-all" "$$work/Allotment.cs"; \
     [ -f "$$work/cs-all/net/Packages.dll" ] || { head -20 "$$work/cs-all/errors"; [ -s "$$work/cs-all/errors" ] || tail -5 "$$work/cs-all/said"; echo "packages: the C# of the packages does not compile ($$(wc -l < "$$work/cs-all/errors" | tr -d ' ') errors)"; exit 1; }; \
     wait $$csplant; [ "$$(cut -d'(' -f1 "$$work/csplant/errors")" = Planted.cs ] || { head -5 "$$work/csplant/errors"; echo "packages: a text kind for a whole-number column was not the one thing refused in C#"; exit 1; }; \
-    { printf '%s' '(seq (step (read (file "lens/all.ck"))) (lens.ready) (step (read (file "data/all.ck"))) (pack text (all (choice (let w (choice "2026-12-25 17:48:01.25+08" "2024-02-29 00:00:00+00" "infinity") (choice (lens.dec (first (choice (data.moment-read w) 0))) 10)) (let m (choice 0 1766656081250000 951782399999999) (choice (lens.bytes-of (data.moment-said m)) 10)) (let p (choice "south_%" "%_7" "s%h") (choice (lens.bytes-of (if (first (choice (data.like? "south 7" p) no)) "yes" "no")) 10)) (lens.bytes-of (data.small "GRÜN Éa")) 10))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/values.ck"; ./ck text "$$work/values.ck"; echo lists; echo '2025-12-25 09:48:01+00'; echo refused; echo records; echo followed; \
-      printf '%s' '(seq (step (read (file "network/port.ck"))) (part.load (read (file "crypto/cipher.ck"))) (part.load (read (file "crypto/curve.ck"))) (part.load (read (file "crypto/certificate.ck"))) (part.load (read (file "network/tls.ck"))) (part.load (read (file "network/wire.ck"))) (part.load (read (file "data/plan.ck"))) (part.load (read (file "data/table.ck"))) (part.load (read (file "data/postgres.ck"))) (part.load (read (file "data/json.ck"))) (part.load (read (file "network/queries.ck"))) (let made (network.statements-in (network.views)) (pack text (all (let one (child made (range 0 (count made))) (let part (choice (child one 0) "\n" (child one 1) "\n") (byte part (range 0 (count part)))))))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/statements.ck"; ./ck text "$$work/statements.ck"; } > "$$work/csref"; \
+    { printf '%s' '(seq (step (read (file "lens/all.ck"))) (lens.ready) (step (read (file "data/all.ck"))) (pack text (all (choice (let w (choice "2026-12-25 17:48:01.25+08" "2024-02-29 00:00:00+00" "infinity") (choice (lens.dec (first (choice (data.moment-read w) 0))) 10)) (let m (choice 0 1766656081250000 951782399999999) (choice (lens.bytes-of (data.moment-said m)) 10)) (let p (choice "south_%" "%_7" "s%h") (choice (lens.bytes-of (if (first (choice (data.like? "south 7" p) no)) "yes" "no")) 10)) (lens.bytes-of (data.small "GRÜN Éa")) 10))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/values.ck"; ./ck text "$$work/values.ck"; echo lists; echo '2025-12-25 09:48:01+00'; echo refused; echo records; echo followed; cat "$$work/statements"; } > "$$work/csref"; \
     dotnet "$$work/cs-all/net/Packages.dll" > "$$work/csran" 2>&1 || :; cmp -s "$$work/csref" "$$work/csran" || { diff "$$work/csref" "$$work/csran" | head -10; echo "packages: the C# of the packages answers other than run code"; exit 1; }; \
     echo "packages: the C# of every package ($$(ls "$$cw" | wc -l | tr -d ' ')) and of the classes make types writes compiles on the generated runtime (dotnet $$version). It reads and says values and makes the statements of network/queries.ck as Form does, and its LINQ answers as .NET's own; a text kind for a whole-number column is refused"; \
   else echo "packages: NOT JUDGED: the C# of the packages was not compiled: this host has no dotnet or no python3 with sqlite3"; fi; \
