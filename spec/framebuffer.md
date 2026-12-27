@@ -233,7 +233,7 @@ function of what was read, and is saved once; every later start with the same na
 - **What runs after.** A node a start leaves in the cell under the entry `after` runs once the
   start is over (when two of its files leave one each, the first, then the second), in every process, whether the start ran or was entered: a package's opening, the
   door, the device, the join, follows its loading and is not saved with it. `share/all.ck`,
-  `host/metal-all.ck`, `data/all.ck`, `sqlite/all.ck` and `network/server.ck` leave theirs there, and so does the first part of a Metal image. The last three open the door as they load where the program already runs (`fb.started-at`).
+  `host/metal-all.ck`, `data/all.ck`, `sqlite/all.ck` and `network/server.ck` leave theirs there, and so does the first part of a Metal image. The last three open the door as they load where the program already runs (`fb.started-at`) and no choice is open (`host.search-open`).
 - **The saver.** When a part of a start is judged at rest the bootstrap takes a copy-on-write snapshot of
   the region below the stack (`vm_copy`), with the words of `fb.own` as 0 and the text as before
   the start, in place of an earlier part's. When the start is over, before its program runs, it hands
