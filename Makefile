@@ -463,6 +463,13 @@ identity-audit: ck
 	  observe runtime.csv $(MAKE) -s bench-revision-runtime; \
 	  revisions() { { printf '?'; cat "$$d/registry"; } | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-package-measure.ck; }; \
 	  observe runtime-reports.ck revisions; \
+	  snapshot_id() { printf '"%s" open id\n' "$$d/runtime-reports.ck" | ./ck text nums/ask.ck; }; \
+	  observe runtime.pin snapshot_id; \
+	  reproduce() { { printf '!%s\n%s\n' "$$(cat "$$d/runtime.pin")" "$$d/runtime-reports.ck"; cat "$$d/registry"; } | \
+	    CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-package-measure.ck > "$$d/reproduced.ck" || \
+	      { head -c 300 "$$d/reproduced.ck"; return 1; }; \
+	    cmp "$$d/runtime-reports.ck" "$$d/reproduced.ck"; }; \
+	  observe runtime-replay reproduce; \
 	  stages() { printf '"%s" open * at(1) * * {.where .source, .who, .when .ordinal, .how .body-index, .why .agreement}\n' "$$d/runtime-reports.ck" | ./ck text nums/ask.ck; }; \
 	  observe runtime-stages stages; \
 	  observe runtime-coverage awk 'NR==FNR {if (FNR>1) {split($$0,r,","); remaining[r[1]]=3*r[10]} next} \

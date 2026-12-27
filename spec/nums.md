@@ -2325,7 +2325,7 @@ printf '?model/rate.ck\n' | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-packag
 printf '"%s" open * at(1) * * [.who = model.rate-dispatch-cap] {.where .position, .when .ordinal, .how .body-index, .how .compiled, .how .arguments, .what .value at(0), .why .agreement}\n' "$work/runs.ck" | ./ck text nums/ask.ck
 ```
 
-Each row in the file pairs a path with its fixture groups. Packages
+Each row contains a path, its fixture groups and the package digest. Packages
 without functions have an empty list. Each group covers the original
 plan, an unused local added at the selected slot and rollback. The
 source position and package digest refer to the original file.
@@ -2340,6 +2340,37 @@ ground program compares the serialized reports with the source,
 recompiled plans and execution results. A saved report alone cannot
 prove execution or establish a trusted history. Keep the file private
 because it contains arguments and results.
+
+### Replaying a saved package run
+
+Capture the node ID at the time you trust the recording. Keep it
+independently of the file. For the example above, the first command
+captures the ID. The second starts a fresh process.
+
+```sh
+pin=$(printf '"%s" open id\n' "$work/runs.ck" | ./ck text nums/ask.ck)
+printf '!%s\n%s\nmodel/rate.ck\n' "$pin" "$work/runs.ck" |
+  CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-package-measure.ck > "$work/verified.ck"
+cmp "$work/runs.ck" "$work/verified.ck"
+```
+
+The first line contains `!` and the 64 lowercase hexadecimal digits.
+The next line names the archive. Supply the same ordered package paths
+on the remaining lines. Only the caller chooses these files. A package
+with no functions still has an edition digest.
+
+`nums.open-revisions` checks canonical bytes, the supplied ID, the paths,
+the package editions and the three stages per group. The runner then
+uses those same local package nodes and its own fixtures. It never steps
+a saved recipe. `nums.check-revisions` compares the opened record with
+the fresh results. It keeps the original nonnegative elapsed times and
+requires every other field to match. A mismatch faults before the
+runner returns any verified rows.
+
+`make identity-audit` saves the ID in `runtime.pin` and checks that
+replay returns the original bytes. That local comparison measures
+reproducibility. Recomputing an ID from an untrusted file cannot
+establish its origin or the accuracy of its recorded timing.
 
 ### Measuring a complete package pass
 
