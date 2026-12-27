@@ -201,6 +201,48 @@ see each other. Pass the returned keys to `kinds.restore-keys` before
 calling `kinds.end-answers` with the window number. A wrapper from an
 earlier window cannot publish into a later one.
 
+### Recording a generated call
+
+The Python runtime can record selected package functions as they run.
+Generate `form.py` and `reflect.py` as described below. With both modules
+on the import path, a consumer can save the returns as numeric nodes.
+
+```python
+from pathlib import Path
+import reflect
+from form import CallWindow, stored
+
+watch = CallWindow(reflect, ["occurrences", "route"], 128)
+hits = list(watch["occurrences"](42, [[42], 42], "sample"))
+Path("calls.ck").write_bytes(stored(watch.finish()))
+```
+
+```sh
+./ck run nums/check-returns.ck < calls.ck
+make ask Q='"calls.ck" open .reports * {.who, .when .ordinal, .how .call-number}'
+```
+
+The window uses a private copy of the module's function bindings on one
+thread. Unwatched package functions can call watched ones in that copy.
+Calls through the original module, imported functions and methods are
+outside this observation. An iterator enters on first demand. Each
+resumption restores its caller, and yielding releases the active call.
+Closing the window ends observation and refuses further resumptions.
+
+For these calls the key names the Python module and function. The code
+ID covers the marshalled Python code object, which can include the file
+path and varies with the interpreter. It does not identify a Form recipe,
+a source revision or the contents of globals. Window numbers are local
+to the runtime module. Positions count entries and deliveries. They
+carry neither a wall time nor a Form step count.
+
+The checker rebuilds witnesses from the reports and runs the Form window
+checks in a fresh process. It checks retained ancestry, event order,
+per-key sequences and omitted counts, then reconstructs the reports and
+returns the window ID. The first counter for a key can reflect activity
+before capture. A consistent recording does not authenticate the producer
+or recover omitted events.
+
 ## A value and its occurrences
 
 `reflect.inspect` returns a `reflect.report` in NUMS. The fields are nodes, so a second

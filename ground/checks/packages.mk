@@ -604,6 +604,17 @@ define verify_packages
       py="$$work/python"; mkdir "$$py"; cp "$$work/nums-reflect.python" "$$py/reflect.py"; \
       printf form.py | ./ck text nums/runtime-text.ck > "$$py/form.py"; \
       printf python | ./ck text nums/reflect-reference.ck > "$$py/reports.py"; python3 -B "$$py/reports.py"; \
+      printf window | ./ck text nums/reflect-reference.ck > "$$py/native.ck"; \
+      ./ck run nums/check-returns.ck < "$$py/native.ck" > "$$py/native.out"; \
+      for history in observed faulted bounded0 bounded1; do \
+        ./ck run nums/check-returns.ck < "$$py/$$history.ck" > "$$py/$$history.out"; \
+        cmp "$$py/$$history.id" "$$py/$$history.out" || { echo "Form and Python disagree about $$history"; exit 1; }; \
+      done; \
+      for history in switched repeated stale reordered wrongCount; do \
+        if ./ck run nums/check-returns.ck < "$$py/$$history.ck" > "$$py/refusal"; then echo "accepted altered history $$history"; exit 1; fi; \
+        grep -q '^fault ' "$$py/refusal" || { echo "no refusal for $$history"; exit 1; }; \
+      done; \
+      echo "packages: Form replayed native and Python call windows and refused altered histories"; \
       echo "packages: Python agrees with Form on values, occurrences, reports and nested reports"; \
     fi; \
     parses_python() { python3 -I -c 'import ast,sys; ast.parse(open(sys.argv[1]).read())' "$$1" > /dev/null 2>&1; }; \
