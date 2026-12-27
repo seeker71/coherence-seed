@@ -2875,6 +2875,11 @@ define native_cpus
           relation "$$archive" "$$left" "$$d/peer.history" "$$right" '{.relation, .common .depth, .left .value id, .right .value id}' >"$$d/fork"; \
           paste "$$d/proof-refused.rows" "$$d/peer.rows" | awk -F'\t' 'NF==4 && $$1!=$$3 && !fork {fork=NR; printf "diverged\t%d\t%s\t%s\n", NR-1,$$1,$$3} NF==4 && $$2=="proof-refused" && $$4=="proved" {splitProof=1} END {if (!fork || !splitProof) exit 1}' >"$$d/expected"; \
           cmp "$$d/expected" "$$d/fork"; \
+          calls() { printf '"%s" open audit-chain .how .reports * .how .reports * .what .value audit-journal("%s","%s") {.where .decision-id,.what .value .journal-tip,.why .verdict,.why .publication-index,.why .tip-index}\n' "$$d/peer.history.watch" "$$1" "$$2" | ./ck text nums/ask.ck; }; \
+          calls "$$d/peer.history" "$$right" >"$$d/peer.calls"; calls "$$archive" "$$left" >"$$d/fork.calls"; \
+          calls "$$archive" "$$right" >"$$d/unpinned"; test ! -s "$$d/unpinned"; \
+          awk -F'\t' 'NR==FNR {row[FNR-1]="[bytes " $$1 "]"; next} NF!=5 || $$3!="current-at-call" || row[$$4]!=$$1 || row[$$5]!=$$2 {exit 1}' "$$d/peer.rows" "$$d/peer.calls"; \
+          paste "$$d/peer.calls" "$$d/fork.calls" | awk -F'\t' 'NF!=10 || $$1!=$$6 || $$2!=$$7 {exit 1} $$8=="current-at-call" && $$4==$$9 && $$5==$$10 {shared++; next} $$8=="publication-absent" && $$9=="(b.missing)" && $$10=="(b.missing)" {only++; next} {exit 1} END {if (!shared || !only) exit 1}'; \
           relation "$$d/saved.history" "$$pin" "$$d/peer.history" "$$right" '.relation' | grep -qx before; \
           relation "$$archive" "$$left" "$$d/saved.history" "$$pin" '.relation' | grep -qx after; \
           relation "$$archive" "$$left" "$$archive" "$$left" '{.relation, .left .value blueprint, .right .value blueprint}' >"$$d/same"; \
@@ -2923,6 +2928,10 @@ define native_cpus
         if [ "$$phase" = saved ]; then \
           watchPin=$$(printf '"%s.watch" open id\n' "$$archive" | ./ck text nums/ask.ck); \
           watchPrior="(note \"watch prior\" \"$$archive.watch\") (note \"watch pin\" [bytes $$watchPin])"; \
+        fi; \
+        if [ "$$phase" = proof-refused ]; then \
+          peerPin=$$(printf '"%s/peer.history.watch" open id\n' "$$d" | ./ck text nums/ask.ck); \
+          watchPrior="$$watchPrior (note \"watch sibling\" \"$$d/peer.history.watch\") (note \"sibling pin\" [bytes $$peerPin])"; \
         fi; \
         cat "$$archive" "$$archive" >"$$d/damaged"; \
         prior="(note \"wadd prior\" \"$$archive\") (note \"wadd pin\" [bytes $$pin]) (note \"wadd damaged\" \"$$d/damaged\")"; \

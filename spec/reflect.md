@@ -2245,6 +2245,50 @@ restart. Ordinary dispatch rows carry no such proof claim. They keep
 their original structural checks. Earlier segments and omitted records
 remain outside this check.
 
+### Which installation history fits a watched call?
+
+A watched native comparison can identify two different decisions. The
+publication supplied the selected image. The journal tip is the digest
+of the latest review visible when the call began. A refused replacement
+advances the tip while the old publication continues to supply calls.
+A rollback can publish identical bytes under a new decision.
+
+Use a trusted digest for each private journal. Check the watch recording
+against its own trusted digest before drawing conclusions about a call.
+The query below checks each retained comparison in a saved watch chain.
+The same step works on a live window.
+
+```sh
+make ask Q='"watch.ck" open audit-chain .how .reports * .how .reports * .what .value audit-journal("attempts.ck","digest") {.when .call-number, .why .publication-index, .why .tip-index, .why .verdict}'
+make ask Q='region("/ck.name") cell(fence.window) .dispatches * audit-journal("attempts.ck","digest") {.where .decision-id, .what .value .journal-tip, .why .verdict}'
+```
+
+In memory, `(reflect.check-journal history pin record)` returns the
+comparison report with the journal digest, zero-based positions and
+verdict under `.why`. The original comparison is under `.why .comparison`.
+A bad pin, broken history or invalid attribution gives no report.
+
+| Verdict | What the journal establishes |
+| --- | --- |
+| `current-at-call` | The publication was still current at the recorded tip. Later reviews are outside this comparison. |
+| `publication-absent` or `tip-absent` | The corresponding decision is missing from this history. |
+| `tip-unobserved` | A legacy recording identifies the publication alone. |
+| `out-of-order` or `superseded` | The review preceded publication, or another image was published before or at the tip. |
+
+A call in a shared prefix can match both branches. The journal alone
+cannot identify which process ran it. The recorded ordering carries no
+wall time or authorship claim. Use `audit-wadd` for the arithmetic proof.
+
+For a restart tied to a specific installation, use
+`(nums.watch-journal stream pin raw expected entry runKey capacity limit action)`.
+The first two arguments identify the live attempts stream and its
+approved digest. The rest match `nums.watch-chain`. Before invoking
+the action, this path checks the existing chain and proofs, requires
+each retained comparison to match the journal, and checks that review
+positions never go backwards. Repeated positions are valid. Omitted
+calls remain unknown. The ordinary watch reader can still inspect
+earlier recordings without a journal tip.
+
 ### Comparing two installation journals
 
 Use the same `compare-history` step with two pinned journals for one entry.
