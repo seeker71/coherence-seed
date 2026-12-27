@@ -1634,6 +1634,35 @@ make ask Q='"history.ck" open .returns * {.report .who, .report .when .step, .re
 make ask Q='region("/ck.name") cell("history") {.run .run .declaration .who, .root-returns}'
 ```
 
+### Which deliveries survived collection?
+
+Use `(q.reply-collections initial budget expected chain)` with a fresh
+start and the independently pinned private chain. The query checks
+every window and reply. A failed check gives no answer. A checked
+prefix can have an empty list of changes.
+
+Each change names the chain, transition and source derivation. Steps
+are zero-based across windows, excluding the replies. A closed change
+lists the deliveries gathered into that collection in order, including
+an empty list for a collection with no answers. When closed is false,
+the listed deliveries were withdrawn from the buffer. Finished is true
+only when the next verified transition enters the done state. A nested
+collection can close even if its result is later discarded.
+
+Each delivery names the step and site that appended the value.
+`first-step` reaches back through continuations that forwarded the same
+register. Match the chain ID and the inclusive range from `first-step`
+to `delivery-step` against a returned frame's chain ID and report step.
+Multiple tail frames can explain one answer. A computed replacement
+can have equal contents without a forwarding link. Intermediate values
+consumed before collection and pending buffer entries have no such
+disposition here.
+
+```sh
+make ask Q='"changes.ck" open * {.change-step, .closed, .finished, .deliveries}'
+make ask Q='region("/ck.name") cell("changes") * .deliveries * {.first-step, .delivery-step, .delivery-site .location .source-path}'
+```
+
 ### When an installed call needs the clock
 
 The isolated evaluator computes unary `id` on the supplied value. It
