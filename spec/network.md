@@ -200,7 +200,8 @@ curl --cacert here.pem https://localhost:8010/api/health
 ```
 
 A greeting has ten seconds in all, as the request after it does, and five for each wait. The greeting holds the worker, as
-reading a request does.
+reading a request does. Request, handshake and retry deadlines use Form’s monotonic clock in milliseconds.
+Certificate issuance and trust checks use wall time.
 
 ### Before relying on it
 

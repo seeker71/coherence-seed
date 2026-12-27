@@ -1009,7 +1009,7 @@ static uint32_t enter(H recipe, const H *a, uint32_t n, uint64_t lim, uint32_t u
   room(A_ACTIVATIONS, (uint64_t)nact + 1); room(A_ARGUMENTS, (uint64_t)nargp + 2 * (uint64_t)n);
   for (uint32_t i = 0; i < n; i++) ARGS(nargp)[i] = (Argument){ a[i], 0 };
   act[nact] = (Activation){ E(ACTIVATION), W->at, lim, recipe, nargp, n, up, cut, charged, foreign, {0} }; nargp += 2 * n;
-  return nact++;
+  fb->me.interpreted += recipe != 0; return nact++;
 }
 /* Each implementation sees earlier bindings and outside ones above OUT. Limit 0 selects the bootstrap. OWN selects program
  * bindings. COOL avoids retrying a faster form that already declined higher in the call. An entry's word in bound-by-node
@@ -1183,7 +1183,7 @@ static void forgot(H h) { uint64_t s = hash(nd[h].comp, nd[h].bp, payload_of(h),
   if (nd[h].ida && icap) { for (i = idstart(NID(h), icap); idtab[i] && idtab[i] != h; i = (i + 1) & (icap - 1)) {} if (idtab[i] == h) idtab[i] = TOMB; } }
 static void rekey(int a, void *t, H h, H n, int values) {   /* what a table keyed by handle holds for h goes with it to n; values: it holds a node, forwarded here */
   uint64_t v = 0, s = L[a].size; if (later(a, h)) memcpy(&v, (uint8_t *)t + s * h, s); if (v) { memset((uint8_t *)t + s * h, 0, s); charge(a, n); v = values ? fwd((H)v) : v; memcpy((uint8_t *)t + s * n, &v, s); } }
-static int64_t look, bound_gen;   /* bound_gen: up where a binding changes */
+static int64_t look; static int unit_watch = -1;   /* 0 clear, 1 intercepted, -1 reconstruct at the next unit entry after removal, rollback or relocation */
 static void ended_keys(H to) { int a[] = { A_CELLS, A_BOUND_BY_NODE, A_PRINT_NUMBERS, A_FOREIGN_CELLS }; uint64_t was = fb->me.charged; if (N(A_CELLS) > gives->crest) gives->crest = (uint32_t)N(A_CELLS);   /* each table keyed by handle ends at to alone, and for a member past the last key it holds, since its keys are every lane's handles. A page wholly past the end goes back to the host, and its account; gives names the give-back, and its crest the most the cells came to (an ask sets it to where it began) */
   for (int i = 0; i < 4; i++) { int k = a[i]; uint8_t *t = (uint8_t *)fb + fb->a[k].off; uint64_t hue = fb->a[k].off % FB_PAGE, b, s = L[k].size, none = 0, n, at, low;
     while ((n = N(k)) > to) { int on = on_page(k, n - 1); at = (hue + s * (n - 1)) / FB_PAGE * FB_PAGE; low = at > hue ? (at - hue) / s : 0; if (low < to) low = to;   /* a page at a time: the keys between two lanes are many and hold nothing */
@@ -1241,7 +1241,7 @@ static void reclaim(ChoicePoint *q) {
   for (H h = fb->me.top; h-- > fb->me.low; ) {          /* only the suffix leaves the working indexes; fb->me.forwarding, they are settled, and their indexes are made again whole */
     if (h >= same && (!fb->me.forwarding || ncp || shared)) forgot(h);
     if (!fw[h - fb->me.low]) { if (later(A_CELLS, h)) held[h] = 0; if (later(A_FOREIGN_CELLS, h)) fcell[h] = 0; }
-    if (!(fb->me.forwarding && fw[h - fb->me.low]) && later(A_BOUND_BY_NODE, h)) { bykey[h] = 0; bound_gen++; } if (later(A_PRINT_NUMBERS, h)) pnum[h] = 0;   /* fb->me.forwarding, a binding stays with its entry */
+    if (!(fb->me.forwarding && fw[h - fb->me.low]) && later(A_BOUND_BY_NODE, h)) { bykey[h] = 0; unit_watch = -1; } if (later(A_PRINT_NUMBERS, h)) pnum[h] = 0;   /* fb->me.forwarding, a binding stays with its entry */
   }
   *gives = (Give){ gives->count + 1, fnode, fb->me.low, fb->me.top, gives->crest, gives->returning, gives->visited + (q->bp ? fb->me.top - fb->me.low : 0) }; N(A_GIVES) = 1;
   nn = fb->me.low; if (shared) ST(ln->n, fb->me.low);     /* a watcher sees that places were given back, and none half moved */
@@ -1272,7 +1272,7 @@ static void reclaim(ChoicePoint *q) {
   for (uint32_t i = q->mcoll; i < ncoll; i++) { coll[i].v = fwd(coll[i].v); coll[i].by = byfwd(coll[i].by); }
   for (uint32_t i = q->mtrail; i < ntrail; i++) {   /* a note is written where its cell now lies */
     Trail *e = &trail[i]; e->old = fwd(e->old); e->by = byfwd(e->by); e->key = fwd(e->key); charge(A_CELLS, e->key); held[e->key] = e->old; }
-  for (uint32_t i = 0; i < nout; i++) if (USED(A_BOUND_BY_NODE, out[i].entry)) bykey[out[i].entry] &= PM; bound_gen++;   /* the newest from outside is found again where its entry now lies */
+  for (uint32_t i = 0; i < nout; i++) if (USED(A_BOUND_BY_NODE, out[i].entry)) bykey[out[i].entry] &= PM; unit_watch = -1;   /* the newest from outside is found again where its entry now lies */
   outside(2, rtop);
   for (uint32_t i = 0; i < nout; i++) { H e = out[i].entry; if (e) { touch(A_BOUND_BY_NODE, e); out[i].prev = bykey[e] / (PM + 1); bykey[e] = (bykey[e] & PM) | (i + 1) * (PM + 1); } }
   for (uint32_t i = 0; i < nreads; i++) { reads[i].name = fwd(reads[i].name); reads[i].content = fwd(reads[i].content); }
@@ -1356,7 +1356,7 @@ COLD void commit(void) {
       if (in_cell(h)) { over |= moved(A_CELLS, o); held[o] = held[h]; held[h] = 0;
         if (USED(A_FOREIGN_CELLS, h) && fcell[h]) { over |= moved(A_FOREIGN_CELLS, o); fcell[o] = fcell[h]; fcell[h] = 0; }
         else if (USED(A_FOREIGN_CELLS, o)) fcell[o] = 0; }
-      if (USED(A_BOUND_BY_NODE, h) && bykey[h]) { over |= moved(A_BOUND_BY_NODE, o); bykey[o] = bykey[h]; bykey[h] = 0; bound_gen++; }
+      if (USED(A_BOUND_BY_NODE, h) && bykey[h]) { over |= moved(A_BOUND_BY_NODE, o); bykey[o] = bykey[h]; bykey[h] = 0; unit_watch = -1; }
       if (x.ida) memcpy(ids + (uint64_t)x.ida * IDREC, &o, 4);
     }
     if (x.ida) { if (o != to) CAS(nd[o].ida, &z, x.ida); index_id(o); }
@@ -1522,8 +1522,8 @@ static int64_t resume_frame(uint8_t *frame) {
  * have, a hold on the cells' trail where a choice is open or its function is suspended. Each entry keeps fb->keep. */
 static Stood stood(void) { return (Stood){ nbind, nout, (uint32_t)nrtrail, (uint32_t)ntrail, (uint32_t)N(A_ROOMS) }; }
 static void restood(const Stood *s) {     /* bindings, rooms and their bytes put back */
-  while (nbind > s->bind) { nbind--; bound_gen++; bykey[bd[nbind].entry] = (bykey[bd[nbind].entry] & ~PM) | bd[nbind].prev; }
-  for (; nout > s->out; nout--, bound_gen++) if (out[nout-1].entry) bykey[out[nout-1].entry] = (bykey[out[nout-1].entry] & PM) | out[nout-1].prev * (PM + 1);
+  while (nbind > s->bind) { nbind--; unit_watch = -1; bykey[bd[nbind].entry] = (bykey[bd[nbind].entry] & ~PM) | bd[nbind].prev; }
+  for (; nout > s->out; nout--, unit_watch = -1) if (out[nout-1].entry) bykey[out[nout-1].entry] = (bykey[out[nout-1].entry] & PM) | out[nout-1].prev * (PM + 1);
   rewriting(s->rtrail); while (nrtrail > s->rtrail) { nrtrail--; memcpy(rooms + rtrail[nrtrail].at, &rtrail[nrtrail].old, 4); }
   N(A_ROOMS) = s->rooms;
 }
@@ -1671,13 +1671,13 @@ static void again_in(uint64_t at) {
   W->env = enter(s.impl, s.a, s.argn, s.sees | COOL, s.up, s.cut, s.b); act[W->env].since = s.since; W->cut = ncp; W->x = KID(s.impl, 0); W->mode = M_EVAL;
 }
 static H cell_of(uint64_t w, H e) { Status why; H k = mk(1, catalogue(w), &e, 1, &why); return k ? in_cell(k) : 0; }   /* (held (join w (tuple e))) */
-/* Something bound from outside sits on an operation of the bootstrap or on an entry the program defines:
- * while it does, a binding's faster form steps aside, so what watches sees every use. */
-static int64_t watch_gen = -1; static int watch_seen; static int watched(H fast) {   /* what the outside bindings guard is read once for each change of a binding */
-  if (choosing) { uint64_t offset; H leaf = entered(fast, &offset); if (!leaf || !nd[leaf].trusted) return 1; }
-  for (uint32_t j = watch_gen == bound_gen ? nout : (watch_seen = 0); j < nout && !watch_seen; j++) { H e = out[j].entry; long long n = catn(e);
-    watch_seen = e && ((n >= 0 && n < SEEDED) || (USED(A_BOUND_BY_NODE, e) && bykey[e] & PM)); }
-  watch_gen = bound_gen; return watch_seen;
+/* Generated internal calls share this decision. Outside replacement closes the unit gate at bind time. */
+static int unit_ready(H fast) {
+  if (choosing) { uint64_t offset; H leaf = entered(fast, &offset); if (!leaf || !nd[leaf].trusted) return 0; }
+  if (unit_watch < 0) { unit_watch = 0;
+    for (uint32_t j = 0; j < nout; j++) { H e = out[j].entry; long long n = catn(e);
+      if (e && ((n >= 0 && n < SEEDED) || (USED(A_BOUND_BY_NODE, e) && bykey[e] & PM))) { unit_watch = 1; break; } } }
+  return !unit_watch;
 }
 /* Give a step the node and activation, other code the values. Zero leaves the call to the next binding. */
 static int apply(uint32_t b, uint64_t lim, const H *a, uint32_t c, uint32_t from, H node) {
@@ -1689,7 +1689,7 @@ static int apply(uint32_t b, uint64_t lim, const H *a, uint32_t c, uint32_t from
   }
   uint64_t sees = sees_of(b, lim, from), cool = node ? 0 : act[from].lim & COOL; B(b)->uses += !quiet();
   if (quiet() && cell_of(OBSERVES, B(b)->entry)) { touch(A_CELLS, catalogue(OBSERVES)); held[catalogue(OBSERVES)] = E(YES); }   /* the handed call read the machine: (held observes) */
-  if (nd[impl].comp && !node && B(b)->fast && !(cool && B(b)->fell) && !watched(B(b)->fast) && passing >= passend && !quiet()) {   /* a faster form is tried first, not in the fence's walk nor while a walk passes rows of effects (code reads in place, past its row): beneath one */
+  if (nd[impl].comp && !node && B(b)->fast && !(cool && B(b)->fell) && unit_ready(B(b)->fast) && passing >= passend && !quiet()) {   /* a faster form is tried first, not in the fence's walk nor while a walk passes rows of effects (code reads in place, past its row): beneath one */
     uint32_t since = since_for(impl, from);
     Suspended as = {0};
     if (c <= sizeof as.a / sizeof *as.a) { as = (Suspended){ .impl = impl, .b = b, .argn = c, .sees = sees | cool, .up = act[from].up, .cut = act[from].cut, .since = since }; if (c) memcpy(as.a, a, sizeof(H) * c); }
@@ -1811,9 +1811,9 @@ static void parts(long long op, const H *a, uint32_t c, int own) {
     if ((e >= 0 && is_data(e)) || (e < 0 && !nd[x].comp) || (nd[l].comp && !is_recipe(l) && !is_lazy(l))) { fault(S_KIND); return; }
     touch(A_BOUND_BY_NODE, x);
     if (!own) { room(A_OUTSIDE, (uint64_t)nout + 1);   /* bound from outside the run: seen at every limit, and no fail undoes it */
-      out[nout] = (Binding){ .bp = E(BINDING), .by = W->at, .entry = x, .impl = l, .prev = bykey[x] / (PM + 1), .sees = nout }; nout++; bound_gen++; outward(OUTER, nout - 1, UINT32_MAX); bykey[x] = (bykey[x] & PM) | nout * (PM + 1); W->v = E(YES); return; }
+      out[nout] = (Binding){ .bp = E(BINDING), .by = W->at, .entry = x, .impl = l, .prev = bykey[x] / (PM + 1), .sees = nout }; nout++; if ((e >= 0 && e < SEEDED) || (bykey[x] & PM)) unit_watch = 1; outward(OUTER, nout - 1, UINT32_MAX); bykey[x] = (bykey[x] & PM) | nout * (PM + 1); W->v = E(YES); return; }
     room(A_BINDINGS, (uint64_t)nbind + 1);
-    bd[nbind] = (Binding){ .bp = E(BINDING), .by = W->at, .entry = x, .impl = l, .prev = bykey[x] & PM, .sees = nbind }; bykey[x] = (bykey[x] & ~PM) | ++nbind; bound_gen++; outward(OWNED, nbind - 1, UINT32_MAX); W->v = E(YES); return;
+    bd[nbind] = (Binding){ .bp = E(BINDING), .by = W->at, .entry = x, .impl = l, .prev = bykey[x] & PM, .sees = nbind }; bykey[x] = (bykey[x] & ~PM) | ++nbind; if (bykey[x] > PM) unit_watch = 1; outward(OWNED, nbind - 1, UINT32_MAX); W->v = E(YES); return;
   }
   if (op == BLUEPRINT) { if (!(W->v = nd[x].bp)) W->reason = notice(S_ROOT); return; }
   if (op == COUNT) { W->v = mki(nd[x].n); return; }
@@ -2000,11 +2000,11 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
   if (op == UNBIND) {                 /* the newest binding of an entry is taken out of its chain; the record that says so points back at it, so a fail restores it */
     if (!(act[env].lim & OWN)) {    /* from outside: the newest one made there, which no fail brings back */
       uint32_t j = outer(a[0], OMOST);
-      if (j) { out[j-1].entry = 0; bound_gen++; bykey[a[0]] = (bykey[a[0]] & PM) | out[j-1].prev * (PM + 1); while (nout && !out[nout-1].entry) nout--; }
+      if (j) { out[j-1].entry = 0; unit_watch = -1; bykey[a[0]] = (bykey[a[0]] & PM) | out[j-1].prev * (PM + 1); while (nout && !out[nout-1].entry) nout--; }
       W->v = truth(j != 0); return;
     }
     uint32_t i = USED(A_BOUND_BY_NODE, a[0]) ? bykey[a[0]] & PM : 0; if (!i) { W->v = E(NO); return; }
-    room(A_BINDINGS, (uint64_t)nbind + 1); bd[nbind] = (Binding){ .bp = E(BINDING), .by = W->at, .entry = a[0], .prev = i, .sees = nbind }; nbind++; bound_gen++; outward(OWNED, nbind - 1, UINT32_MAX);
+    room(A_BINDINGS, (uint64_t)nbind + 1); bd[nbind] = (Binding){ .bp = E(BINDING), .by = W->at, .entry = a[0], .prev = i, .sees = nbind }; nbind++; unit_watch = -1; outward(OWNED, nbind - 1, UINT32_MAX);
     bykey[a[0]] = (bykey[a[0]] & ~PM) | bd[i - 1].prev; W->v = E(YES); return;
   }
   if (op == HOLD || op == HELD || op == NOTE) {   /* a cell is any node; what it holds is a node. While a choice is */
@@ -2746,7 +2746,7 @@ static int snapshot(Rest *s, int at_rest) {
   return got;
 }
 static void put_back(Rest *s) {
-  look = 0; bound_gen++; keep_own(); wipe();
+  look = 0; unit_watch = -1; keep_own(); wipe();
   copy_pages(s, (uint8_t *)fb, s->snap);
   put_own();
 }

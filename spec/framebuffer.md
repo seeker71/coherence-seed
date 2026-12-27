@@ -799,6 +799,11 @@ words, a line each to sort:
 printf /ck.demo | ./ck text region/costs.ck | sort -rn | head -30
 ```
 
+The cost heading includes the member’s interpreted recipe entries. This counts named and anonymous
+recipe activations, including fallback and comparison walks. It excludes the outer driver activation.
+Subtract two readings on the same worker to measure a warm interval. A zero decline count alone
+cannot tell whether every recipe ran compiled.
+
 What the count does not see: the instructions inside a step (a step that makes a node, restores a
 choice or runs the return leaf costs many times one that does not), and anything code does.
 

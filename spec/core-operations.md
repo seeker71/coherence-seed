@@ -1408,9 +1408,18 @@ When the code or the walk wrote a cell or a room, the walk is the call's one run
 its end, as one answer or as a choice. Stopped at the step limit it would lose the writes the
 code journaled before it had made the same ones itself.
 
-The code steps aside while something bound from outside sits on an operation of the bootstrap or
-on an entry the program defines: a counter put on `add` from outside sees every addition, the
-compiled ones too, and when it is taken off the code runs again.
+A compiled unit checks for interception at entry. Installing an outside binding on a bootstrap
+operation or a program entry immediately blocks compiled units, including callers that inlined
+the replaced operation. Internal calls share the decision. After removal, rollback or relocation,
+the next unit entry checks the remaining interceptors before resuming compiled execution.
+This guard is conservative across units.
+
+An explicitly prepared unit can return a cached value without compiling its initializer.
+For a choice that returns a truthy argument unchanged and otherwise writes a cell with
+`note`, the JIT emits an internal `emit.deopt` exit on the write branch. A miss declines
+to the original recipe, so initialization still runs under its normal bindings and the
+next call tests the current value again. The optimization applies to prepared units on
+both processors.
 
 ### Checking a wrapping addition before installation
 
