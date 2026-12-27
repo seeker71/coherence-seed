@@ -201,6 +201,169 @@ see each other. Pass the returned keys to `kinds.restore-keys` before
 calling `kinds.end-answers` with the window number. A wrapper from an
 earlier window cannot publish into a later one.
 
+### Recording a generated call
+
+The Python runtime can record selected package functions as they run.
+Generate `form.py` and `reflect.py` as described below. With both modules
+on the import path, a consumer can save the returns as numeric nodes.
+
+```python
+from pathlib import Path
+import reflect
+from form import CallWindow, stored
+
+watch = CallWindow(reflect, ["occurrences", "route"], 128)
+hits = list(watch["occurrences"](42, [[42], 42], "sample"))
+Path("calls.ck").write_bytes(stored(watch.finish()))
+```
+
+```sh
+./ck run nums/check-returns.ck < calls.ck
+make ask Q='"calls.ck" open .reports * {.who, .when .ordinal, .how .call-number}'
+```
+
+The window uses a private copy of the module's function bindings on one
+thread. Unwatched package functions can call watched ones in that copy.
+Calls through the original module, imported functions and methods are
+outside this observation. An iterator enters on first demand. Each
+resumption restores its caller, and yielding releases the active call.
+Closing the window ends observation and refuses further resumptions.
+
+For these calls the key names the Python module and function. The code
+ID covers the marshalled Python code object, which can include the file
+path and varies with the interpreter. It does not identify a Form recipe,
+a source revision or the contents of globals. Window numbers are local
+to the runtime module. Positions count entries and deliveries. They
+carry neither a wall time nor a Form step count.
+
+The checker rebuilds witnesses from the reports and runs the Form window
+checks in a fresh process. It checks retained ancestry, event order,
+per-key sequences and omitted counts, then reconstructs the reports and
+returns the window ID. The first counter for a key can reflect activity
+before capture. A consistent recording does not authenticate the producer
+or recover omitted events.
+
+### Recording compiled Rust returns
+
+The writer can add observation to selected package functions. The
+[example lens](../ground/reflect-rust.ck) extends the Rust observation
+templates and names the functions to watch in a `write.openings` row.
+The writer supplies the parameter names and the content ID of the
+resolved NUMS function it renders. Openings are shared by equal bodies,
+so the selection must explicitly include their aliases. The writer
+also refuses a selection that emits a constant without a callable
+opening. Reports use
+the Rust module path and emitted function name to distinguish calls.
+
+Generate the observer and the instrumented package in a fresh `out`
+directory. The reference program exercises the ordinary comparisons,
+captures a recursive walk, and writes the window and its ID.
+
+```sh
+./ck text nums/runtime-rust.ck > "$out/form.rs"
+./ck text nums/observe-rust.ck > "$out/observe.rs"
+for fixture in aliases both
+do
+    printf %s "$fixture" | ./ck text ground/observe-aliases.ck > "$out/$fixture.ck"
+done
+printf '%s/aliases.ck\n%s/both.ck\n' "$out" "$out" | ./ck text nums/write-text.ck > "$out/twins.rs"
+printf 'nums/reflect.ck\nground/reflect-rust.ck\n' | ./ck text nums/write-text.ck > "$out/reflect.rs"
+printf rust-observed | ./ck text nums/reflect-reference.ck > "$out/main.rs"
+(cd "$out" && rustc --edition 2021 main.rs && ./main)
+./ck run nums/check-returns.ck < "$out/observed.ck" | cmp - "$out/observed.id"
+```
+
+Use `observe::capture(limit, || ...)` for a synchronous window on the
+current thread. It returns the original result and an `AnswerWindow`.
+A search returns a vector in this view. The observer records its elements
+in order when that vector returns. These events describe deliveries
+at the function boundary. They do not date intermediate yields or the
+steps of a Form evaluator. Unwinding restores the caller. Report
+construction runs outside the capture so it cannot observe itself.
+The code ID identifies the rendered function node. It makes no claim
+about the bytes produced by the Rust compiler.
+
+### Recording compiled Go returns
+
+The [reflection](../ground/reflect-go.ck) and [arithmetic](../ground/antt-go.ck)
+lenses select functions by definition. For example, generate the two files
+in the arithmetic package alongside the Go runtime and reflection package.
+
+```sh
+printf 'nums/antt.ck\nground/antt-go.ck\n' | ./ck text nums/write-text.ck > body.go
+printf nums/antt.ck | ./ck text nums/observe-go.ck > observe.go
+```
+
+Call `w := WordArithmetic.NewCallWindow(512)`, then
+`w.WrappingAdd(1, 2)`. Save `form.NodeRecords(w.Finish())` for replay with
+`./ck run nums/check-returns.ck`. The window belongs to one caller. Parallel
+readers use separate receivers. The runtime assigns serials across packages
+within one process. Ordinary package calls run without a receiver window.
+A selected body calls other selected functions through its receiver.
+An unselected helper ends that chain. A compiled loop records one entry,
+even when the source uses tail recursion. For a function returning several
+answers, delivery order is the order in the completed result slice.
+
+The package check compares concurrent walks of the same shape with different
+source labels. It also follows the carry calculation and audits two AArch64
+images as data. Changing the first operand of the sum from register one
+to register zero conflicts with the supplied goal. Neither image runs.
+
+### Recording TypeScript generators
+
+The [TypeScript lens](../ground/reflect-typescript.ck) uses the same
+openings. Run `./ck text nums/observe-typescript.ck </dev/null > observe.ts`
+beside the generated modules. Append the output of
+`printf nums/reflect.ck | ./ck text nums/observe-typescript.ck` to the
+selected reflection module, giving its registered path. Do the same for
+each selected package with its own path.
+
+Import `CallWindow` from `./observe.ts`. Use `w.run(() => walk.next())`
+for each synchronous step of a generator. The first step assigns its
+window. Each yield restores the caller until the generator resumes.
+Resuming in another window faults and closes the walk. Exhaust it or
+call `w.run(() => walk.return(undefined))` before `w.finish()`.
+The scope ends when the callback returns, including a callback that
+returns a promise. Save the answer with `nodeRecords` from `./form.ts`.
+
+The package check alternates two walks and makes unrelated calls between
+yields. When both tools are present, it also compares the ordered recipe,
+argument and result identities, call numbers and return ordinals from
+the Go and TypeScript carry and image audits.
+
+### Recording C# iterators
+
+Generate `Observe.cs` with `./ck text nums/observe-csharp.ck` alongside the
+[observed reflection package](../ground/reflect-csharp.ck). Generated
+classes register their entries before their first method runs, so the
+first watched call can identify a quoted argument. A key combines the
+emitted name and the recipe digest. Identical names with identical bodies
+share that key. It carries no claim about which file called the method.
+
+Use `w.Run(iterator.MoveNext)` for each step on the same thread. Between
+steps another window can advance a different iterator. Exhaust or dispose
+the iterator before calling `w.Finish()`. Save the result with
+`Runtime.NodeRecords`. The AnTT example calls AddBits recursively, so
+the C# history retains the recursive entries and their individual returns.
+
+### Recording Java streams
+
+Generate `form/CallWindow.java` with `./ck text nums/observe-java.ck`.
+Use the [selected Java lens](../ground/reflect-java.ck) and call
+`w.run(() -> Reflection.occurrences(subject, tree, source))`. Run each
+pull under the same window on its creating thread. Exhaust the stream
+or use try-with-resources to close it. Save `Runtime.nodeRecords(w.finish())`.
+A stream records its opening when constructed. Delivery counts values
+actually pulled through each observed boundary. An inner stream can
+supply several values before the outer stream delivers its first one.
+
+The package check compares Java and C# on the recursive arithmetic path.
+It also tests two forms of changed evidence. Form rejects a report with
+an old content ID beside a new value. A replacement consistent within
+itself passes structural replay. Comparing the reconstructed window ID
+with the separately retained original detects that substitution. Anyone
+able to replace both the window and its receipt can change this evidence.
+
 ## A value and its occurrences
 
 `reflect.inspect` returns a `reflect.report` in NUMS. The fields are nodes, so a second
