@@ -1717,6 +1717,35 @@ and dependence on a result require separate evidence.
 make ask Q='"flow.ck" open * :q.argument-link {.application-step, .argument-index, .delivery-step}'
 ```
 
+### Which arguments did the function read across replies?
+
+Use `q.reply-flow` on the original machine and pinned chain.
+Each successful `arg` evaluation produces a `q.parameter-link`.
+Its read site locates the lookup. The frame read names the parameter,
+the kind of supplier and the global source step when available.
+The source site shows the transition that supplied the frame slot.
+A missing source stays missing. Quoted parameters and untaken branches
+produce no reads.
+
+For a direct argument, match the reader's application step and argument
+index with a `q.argument-link` in the same chain. Follow its delivery
+step to the sender. The explicit recipe of a `call` occupies slot zero.
+A read of parameter zero can therefore refer to argument one. To follow
+the read forward, look for the delivery immediately after the reader's
+`to-step`. Its control may pass the value on or discard it.
+
+The read and its supplier can belong to different windows. Global steps
+exclude host replies. At the first transition of a new window the
+lookup uses the resumed machine, including the host reply. The reader
+can use one parameter more than once. A read establishes access, while
+a claim about influence on an answer also needs evidence of how the
+receiver used the value.
+
+```sh
+make ask Q='"flow.ck" open * :q.parameter-link .frame-read .reader {.to-step, .parameter-index, .application-step, .argument-index}'
+make ask Q='region("/ck.name") cell("flow") * :q.parameter-link {.frame-read .supplier, .frame-read .source-step, .read-site .location .source-path}'
+```
+
 ### When an installed call needs the clock
 
 The isolated evaluator computes unary `id` on the supplied value. It
