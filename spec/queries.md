@@ -47,6 +47,7 @@ The class of the rows goes with a query from its table to its answer:
 | `Select<T>` | a query that gives rows of `T`. `where`, `order-by`, `limit` and `offset` keep the `T`; `extended`, `gathered`, `drawn`, `paired` and `unfolded` name the class they give |
 | `Question<T>`, `Prepared<T>` | a query with its name, and the same made ready for one database |
 | `Field<T, V>` | a member of `T` whose kind is `V`: `(b.member-ref garden.plant garden.bed)` in the nodes, `Plant.bed` in a view |
+| `Reference<L, R>` | a foreign key from `L` to `R`: `followed`, `referring`, `followed-from`, `referring-to` and `matched` give queries and a condition from it ([`types.md`](types.md), "Foreign keys") |
 | `Expression<T, V>` | something worked out for a row of `T`, of the kind `V`. A condition has the kind `Bool` |
 
 `rows` gives a `List<T>`. In the nodes a kind is written `(b.instance table.select (list garden.plant))`; a call need not say its

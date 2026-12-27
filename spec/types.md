@@ -41,6 +41,33 @@ def orders-table(): Table<Order> = table-for<Order>();
 - `@Json` lets a row be written as JSON and read back, under the names of its columns: `json.to-json` and `json.from-json`. A type
   carried as the words of the database is a text there. A document comes back in the form a database answers it.
 
+### Foreign keys
+
+A foreign key between two tables of the package becomes a function that gives it, with the classes of both ends:
+
+```
+def customer-of-order(): Reference<Order, Customer> = reference-by(
+    orders-table(), [Order.customer-id],
+    customers-table(), [Customer.id]
+);
+```
+
+The word is the column without its `-id`, then the class that refers: `payer_id` gives `payer-of-order`, and a `parent_id` into the
+same table gives `parent-of-node`. A key of several columns has the word of the class it leads to. Where that word is taken, the
+longer one names the columns: `branch-by-bank-place-of-transfer`.
+
+A reference is followed from a row, from a query, or in a join, and what comes back is a query like any other:
+
+| Call | What it is |
+| --- | --- |
+| `customer-of-order().followed(order)` | `Select<Customer>`: the customer of an order, no row where the column is missing |
+| `customer-of-order().referring(customer)` | `Select<Order>`: the orders of a customer |
+| `customer-of-order().followed-from(orders)` | `Select<Customer>`: the customers of all orders of a query, each once, in one question |
+| `customer-of-order().referring-to(customers)` | `Select<Order>`: the orders whose customer is in a query |
+| `customer-of-order().matched()` | the condition of a join, for `paired` |
+
+A key into its own table is followed from a row. From a query, or in a join, it is refused, since a query does not hold one class twice.
+
 ### Times kept as whole numbers
 
 A database without a kind for times keeps them as whole numbers, and its catalogue does not say so. `KEPT` says it:
@@ -110,7 +137,8 @@ The report names each table that is left out, and why:
 - In a SQLite file, a view and a virtual table; a virtual column is left out of its table.
 - A table without columns.
 
-A foreign key into a table that is left out stays a plain column, and the report says so. A key whose columns can be missing, or cannot be
+A foreign key into a table that is left out stays a plain column, and the report says so. One whose columns are of two kinds, or of a kind that
+is not compared, has no function, with a note. When `KEPT` keeps one end as a time and the other not, the package is refused. A key whose columns can be missing, or cannot be
 compared, is left out of the class with a note.
 
 A type that no kind stands for is carried as `table.as-written`: the words the database writes for it. It can be read and shown, and not
@@ -138,17 +166,23 @@ same octets twice. It compares what is left out, sees clashing words and a used 
 none in an unchanged database. It makes a SQLite file with the same tables, finds the same classes in it, and asks two queries over the
 made classes, one a join, of the file and of lists. Each of the seven tables its class describes is compared with the same table
 written out column by column. Rows go to JSON and back, a whole number is kept as a time, and three ways that do not fit are
-refused together.
+refused together. Foreign keys are followed both ways, from a row and from a query, over the file and over lists, and one join goes by
+its key. A made-up bank has two keys into one table, two of two columns, one into its own table and one that is not compared. The package
+check follows a key in C# from a row of a made class.
 
 By hand, in a session on macOS with PostgreSQL 14: the two targets on servers with the locales `en_US` and `C`, which gave the same
-octets; the two queries on the server, with the same rows but for the digits of an amount, `12.50` beside `12.5`; and a schema of 83 tables.
+octets; the two queries on the server, with the same rows but for the digits of an amount, `12.50` beside `12.5`; a schema of 83 tables; and nine foreign keys of a small shop, two
+keys into one table, one of two columns and one into its own table among them, each followed from every row and from a query on PostgreSQL and on a SQLite file,
+with the same rows but for the digits of an amount.
 
 ## What is not covered
 
 - PostgreSQL 15 to 18 were not run. A server was signed in to without a password and with one (SCRAM), and one that takes TLS 1.3 only
   was read with `sslmode=verify-full` without a password.
-- References and other unique sets of columns are in the description; no function follows a reference yet. A unique index counts as
-  such a set when it covers whole columns and every row; one over an expression or over some rows does not.
+- Unique sets of columns are in the description only. A unique index counts as such a set when it covers whole columns and
+  every row; one over an expression or over some rows does not.
 - A text column that holds JSON for a class stays a text, since the class is not known.
 - A list, a range and an enumeration of PostgreSQL are carried as written, and so is a time without a zone.
+- The classes and tables are written in every language and compile in Java and C#. A query over them runs in Form and in C#; the Java runtime
+  does not hold the typed nodes a query is made of.
 - When a database is not reached, a line says why, in words of its own: what PostgreSQL writes can name a user or a database.
