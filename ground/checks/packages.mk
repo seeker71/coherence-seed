@@ -443,7 +443,7 @@ define verify_packages
   views=; if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then views="nums/query.ck nums/reflect.ck nums/antt.ck"; fi; \
   replay_returns() { ( \
     dir="$$1"; label="$$2"; extra="$$3"; shift 3; \
-    for sample in observed faulted bounded0 bounded1 $$extra; do \
+    for sample in automatic observed faulted bounded0 bounded1 $$extra; do \
       ./ck run nums/check-returns.ck < "$$dir/$$sample.ck" > "$$dir/$$sample.out" || exit 1; \
       cmp "$$dir/$$sample.id" "$$dir/$$sample.out" || { echo "Form and $$label disagree about $$sample"; exit 1; }; \
     done; \
@@ -457,7 +457,7 @@ define verify_packages
     printf window | ./ck text nums/reflect-reference.ck > "$$work/native.ck"; \
     ./ck run nums/check-returns.ck < "$$work/native.ck" > "$$work/native.out"; \
   fi; \
-  { if [ -n "$$views" ]; then for l in java csharp go typescript rust; do echo "nums/reflect.ck watch-$$l"; if [ "$$l" != rust ]; then echo "nums/antt.ck watch-$$l"; fi; done; fi; for p in nums/write.ck nums/compile.ck $$views $$packages; do for l in java python csharp typescript bml rust; do echo "$$p $$l"; done; done; for p in $$views $$gopackages; do echo "$$p go"; done; if [ -n "$$views" ]; then for l in java python csharp typescript bml; do echo "data/linq.ck $$l"; done; fi; } | awk '!seen[$$0]++' > "$$work/renders"; \
+  { if [ -n "$$views" ]; then echo "nums/reflect.ck watch-python"; for l in java csharp go typescript rust; do echo "nums/reflect.ck watch-$$l"; if [ "$$l" != rust ]; then echo "nums/antt.ck watch-$$l"; fi; done; fi; for p in nums/write.ck nums/compile.ck $$views $$packages; do for l in java python csharp typescript bml rust; do echo "$$p $$l"; done; done; for p in $$views $$gopackages; do echo "$$p go"; done; if [ -n "$$views" ]; then for l in java python csharp typescript bml; do echo "data/linq.ck $$l"; done; fi; } | awk '!seen[$$0]++' > "$$work/renders"; \
   export work; xargs -P $(RENDERS) -L 1 sh -c 'name="$$work/$$(printf %s "$${0%.ck}" | tr / -).$$1"; case "$$1" in watch-*) unit=$${0#nums/}; lens="ground/$${unit%.ck}-$${1#watch-}.ck";; *) lens="nums/lang-$$1.ck";; esac; if printf "%s\n%s\n" "$$0" "$$lens" | ./ck text nums/write-text.ck > "$$name" 2> "$$name.err"; then echo 0 > "$$name.rc"; else echo 1 > "$$name.rc"; fi' < "$$work/renders"; \
   rendered=$$(ls "$$work"/*.rc | wc -l | tr -d ' '); asked=$$(wc -l < "$$work/renders" | tr -d ' '); \
   test "$$rendered" = "$$asked" || { echo "a render did not run, or two wrote one file: $$rendered results of $$asked renders"; exit 1; }; \
@@ -637,7 +637,7 @@ define verify_packages
   else echo "packages: NOT JUDGED: the C# of the packages was not compiled: this host has no dotnet or no python3 with sqlite3"; fi; \
   if python3 -I -c 'import ast' > /dev/null 2>&1; then \
     if [ -n "$$views" ]; then \
-      py="$$work/python"; mkdir "$$py"; cp "$$work/nums-reflect.python" "$$py/reflect.py"; \
+      py="$$work/python"; mkdir "$$py"; cp "$$work/nums-reflect.watch-python" "$$py/reflect.py"; \
       printf form.py | ./ck text nums/runtime-text.ck > "$$py/form.py"; \
       printf python | ./ck text nums/reflect-reference.ck > "$$py/reports.py"; python3 -B "$$py/reports.py"; \
       replay_returns "$$py" Python "" switched repeated stale reordered wrongCount; \

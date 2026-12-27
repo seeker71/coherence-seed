@@ -203,7 +203,19 @@ earlier window cannot publish into a later one.
 
 ### Recording a generated call
 
-The Python runtime can record selected package functions as they run.
+The observation lenses record selected functions during ordinary calls.
+Generate the Python view with `ground/reflect-python.ck` in place of
+`nums/lang-python.ck`. For a thread's completed work use `form.drain()`
+in Python, `CallWindow.drain()` in Java, `CallWindow.Drain()` in C#
+or `observe::drain()` in Rust. TypeScript's `drain()` covers its module
+instance. A drain takes the accumulated window and starts another. Each
+retains up to 4096 entries and 4096 deliveries, with counts for omissions.
+Finish iterators before draining. Use explicit windows to separate
+interleaved work. Plain language views have no observation hooks.
+These windows may include private arguments' identifiers and actual
+return values. The caller chooses where to save them.
+
+The Python runtime also supports explicit selection.
 Generate `form.py` and `reflect.py` as described below. With both modules
 on the import path, a consumer can save the returns as numeric nodes.
 
@@ -298,7 +310,12 @@ Call `w := WordArithmetic.NewCallWindow(512)`, then
 `w.WrappingAdd(1, 2)`. Save `form.NodeRecords(w.Finish())` for replay with
 `./ck run nums/check-returns.ck`. The window belongs to one caller. Parallel
 readers use separate receivers. The runtime assigns serials across packages
-within one process. Ordinary package calls run without a receiver window.
+within one process. Each ordinary observed Go call owns a fresh receiver. At return it
+publishes the last completed window for its package. `TakeLastCall()`
+consumes this slot once and returns nil when empty. Concurrent completions
+can replace it. The implicit window copies Form values at entry and return,
+then computes identifiers and reports on `Finish()`. Explicit receivers
+check retained results for mutation when closed.
 A selected body calls other selected functions through its receiver.
 An unselected helper ends that chain. A compiled loop records one entry,
 even when the source uses tail recursion. For a function returning several
@@ -799,7 +816,15 @@ with its old pin.
 ### Recording Form evaluation
 
 Load `nums/reflect.ck`, `nums/evaluate.ck` and `nums/evaluation-trace.ck`
-through `part.load`. Given an evaluator machine from `eval.start`, call
+through `part.load`. Ordinary `eval.run` retains the immutable machine
+states of its latest completed walk in the current binding context.
+Use `(eval.recorded-run (need (held eval.last-run)))` to project the
+events without stepping again. Keep the chain before another run replaces
+it. Storage grows with the walk. This records the independent NUMS
+interpreter, outside the bootstrap's own evaluation. Validate a saved
+history with `eval.matches?` before relying on it.
+
+For bounded execution, given an evaluator machine from `eval.start`, call
 `(eval.capture machine limit)` to execute up to that many transitions.
 A zero limit preserves the machine. A negative limit faults. Done, broken
 and parked states stop the walk, including a request for an external

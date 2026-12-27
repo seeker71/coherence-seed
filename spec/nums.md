@@ -2377,9 +2377,12 @@ then `(call (nums.plan-batch) invocation repeats capacity)`. Keep the
 returned node to retain the invocation, capacity, ordered results and
 repeat count. Each result uses the bounded `outcome` representation.
 `(all (nums.plan-deliveries batch))` constructs numbered receipts from
-those nodes without executing the plan again. The CSV runs release the
-batches after comparison. Use the archive mode above for durable reports
-including the package and revision context. The status is `node` for a completed search with answers,
+those nodes without executing the plan again. Both `make bench-packages` and
+`make bench-revision-runtime` save verified baseline, edit and rollback
+records from the measured run. The default archive lives in a private
+temporary directory printed on standard error. Set `NUMS_ARCHIVE` to a
+fresh path for longer retention. The reported execution times exclude
+archive projection and writing. The paired control releases its batches. The status is `node` for a completed search with answers,
 `empty` for none and `fault` for a fault, including one after earlier
 deliveries. A returned `no` counts as an answer. The first answer past
 capacity stops observation with status `limit` and the capacity in

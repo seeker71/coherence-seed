@@ -460,9 +460,8 @@ identity-audit: ck
 	  observe incremental.csv $(MAKE) -s bench-incremental; \
 	  observe installs.csv $(MAKE) -s bench-installations; \
 	  observe reuse awk -F, 'FNR==1 {next} NR==FNR {b[$$1]=$$2; next} {if (!($$1 in b) || b[$$1]!=$$2 || NF!=6 || $$4!=0) exit 1; delete b[$$1]; n++; total+=$$2; made+=$$3} END {print n,total,made; if (!n || length(b)) exit 1}' "$$d/incremental.csv" "$$d/installs.csv"; \
-	  observe runtime.csv $(MAKE) -s bench-revision-runtime; \
-	  revisions() { { printf '?'; cat "$$d/registry"; } | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-package-measure.ck; }; \
-	  observe runtime-reports.ck revisions; \
+	  observe runtime.csv $(MAKE) -s bench-revision-runtime NUMS_ARCHIVE="$$d/runtime-reports.ck"; \
+	  observe runtime-archive test -s "$$d/runtime-reports.ck"; \
 	  snapshot_id() { printf '"%s" open id\n' "$$d/runtime-reports.ck" | ./ck text nums/ask.ck; }; \
 	  observe runtime.pin snapshot_id; \
 	  reproduce() { { printf '!%s\n%s\n' "$$(cat "$$d/runtime.pin")" "$$d/runtime-reports.ck"; cat "$$d/registry"; } | \
@@ -944,9 +943,16 @@ endef
 bench-nums: ck
 	@CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-natural-measure.ck
 
-.PHONY: bench-packages
-bench-packages: ck
-	@git ls-files '*.ck' | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-package-measure.ck
+.PHONY: bench-packages bench-revision-runtime
+bench-packages bench-revision-runtime: ck
+	@set -eu; umask 077; target="$${NUMS_ARCHIVE:-}"; \
+	  if [ -z "$$target" ]; then target=$$(mktemp -d "$${TMPDIR:-/tmp}/nums-run.XXXXXX")/plans.ck; echo "NUMS archive $$target" >&2; fi; \
+	  if [ -e "$$target" ] || [ -L "$$target" ]; then echo "archive already exists: $$target" >&2; exit 1; fi; \
+	  stage=$$(mktemp -d "$$(dirname "$$target")/.nums.XXXXXX"); \
+	  trap 'rm -f "$$stage/plans.ck"; rmdir "$$stage"' EXIT; \
+	  { printf '%s%s\n' '$(if $(filter bench-packages,$@),~,@)' "$$stage/plans.ck"; git ls-files '*.ck'; } | \
+	    CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-package-measure.ck; \
+	  test -s "$$stage/plans.ck" && ln "$$stage/plans.ck" "$$target" && test -f "$$target"
 .PHONY: bench-incremental bench-revision-edits
 bench-revision-edits: ck
 	@{ printf '*'; git ls-files '*.ck'; } | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-incremental-measure.ck
@@ -956,11 +962,9 @@ bench-plan-replay: ck
 .PHONY: bench-installations
 bench-installations: ck
 	@{ printf '+'; git ls-files '*.ck'; } | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-incremental-measure.ck
-.PHONY: bench-revision-runtime bench-revision-control
+.PHONY: bench-revision-control
 bench-revision-control: ck
 	@{ printf '%s' '$(if $(RECORDED_FIRST),=,-)'; git ls-files '*.ck'; } | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-package-measure.ck
-bench-revision-runtime: ck
-	@{ printf '+'; git ls-files '*.ck'; } | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-package-measure.ck
 bench-incremental: ck
 	@git ls-files '*.ck' | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-incremental-measure.ck
 
