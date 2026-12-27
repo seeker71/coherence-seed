@@ -243,6 +243,46 @@ returns the window ID. The first counter for a key can reflect activity
 before capture. A consistent recording does not authenticate the producer
 or recover omitted events.
 
+### Recording compiled Rust returns
+
+The writer can add observation to selected package functions. The
+[example lens](../ground/reflect-rust.ck) extends the Rust observation
+templates and names the functions to watch in a `write.openings` row.
+The writer supplies the parameter names and the content ID of the
+resolved NUMS function it renders. Openings are shared by equal bodies,
+so the selection must explicitly include their aliases. The writer
+also refuses a selection that emits a constant without a callable
+opening. Reports use
+the Rust module path and emitted function name to distinguish calls.
+
+Generate the observer and the instrumented package in a fresh `out`
+directory. The reference program exercises the ordinary comparisons,
+captures a recursive walk, and writes the window and its ID.
+
+```sh
+./ck text nums/runtime-rust.ck > "$out/form.rs"
+./ck text nums/observe-rust.ck > "$out/observe.rs"
+for fixture in aliases both
+do
+    printf %s "$fixture" | ./ck text ground/observe-aliases.ck > "$out/$fixture.ck"
+done
+printf '%s/aliases.ck\n%s/both.ck\n' "$out" "$out" | ./ck text nums/write-text.ck > "$out/twins.rs"
+printf 'nums/reflect.ck\nground/reflect-rust.ck\n' | ./ck text nums/write-text.ck > "$out/reflect.rs"
+printf rust-observed | ./ck text nums/reflect-reference.ck > "$out/main.rs"
+(cd "$out" && rustc --edition 2021 main.rs && ./main)
+./ck run nums/check-returns.ck < "$out/observed.ck" | cmp - "$out/observed.id"
+```
+
+Use `observe::capture(limit, || ...)` for a synchronous window on the
+current thread. It returns the original result and an `AnswerWindow`.
+A search returns a vector in this view. The observer records its elements
+in order when that vector returns. These events describe deliveries
+at the function boundary. They do not date intermediate yields or the
+steps of a Form evaluator. Unwinding restores the caller. Report
+construction runs outside the capture so it cannot observe itself.
+The code ID identifies the rendered function node. It makes no claim
+about the bytes produced by the Rust compiler.
+
 ## A value and its occurrences
 
 `reflect.inspect` returns a `reflect.report` in NUMS. The fields are nodes, so a second

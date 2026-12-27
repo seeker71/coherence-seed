@@ -441,6 +441,22 @@ define verify_packages
   echo "kinds: nums/kinds.ck is what the solver answers for the nodes and what the cache keeps under the digest of ck and the node files, whose key moves with either; and in a copy with a scope of four asking again changes nothing; a wrong row, a row with no proof, a dropped row, a changed reason, a changed count, four changes of the nodes (a result that changes kind, a declared result that conflicts, a caller that no longer pays, a make of the wrong count), a reason for a field that has its proof, a reason of an unknown word and a new file that names a function are each refused";) > "$$work/kinds.out" 2>&1 & kinds=$$!; \
   gopackages=$$(compiled go | cut -f1 | tr '\n' ' '); \
   views=; if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then views="nums/query.ck nums/reflect.ck nums/antt.ck"; fi; \
+  replay_returns() { ( \
+    dir="$$1"; label="$$2"; extra="$$3"; shift 3; \
+    for sample in observed faulted bounded0 bounded1 $$extra; do \
+      ./ck run nums/check-returns.ck < "$$dir/$$sample.ck" > "$$dir/$$sample.out" || exit 1; \
+      cmp "$$dir/$$sample.id" "$$dir/$$sample.out" || { echo "Form and $$label disagree about $$sample"; exit 1; }; \
+    done; \
+    for sample in "$$@"; do \
+      if ./ck run nums/check-returns.ck < "$$dir/$$sample.ck" > "$$dir/refusal"; then echo "accepted altered $$label history $$sample"; exit 1; fi; \
+      grep -q '^fault ' "$$dir/refusal" || { echo "no refusal for $$label history $$sample"; exit 1; }; \
+    done; \
+    echo "packages: Form replayed $$label call windows and refused altered histories"; \
+  ); }; \
+  if [ -n "$$views" ]; then \
+    printf window | ./ck text nums/reflect-reference.ck > "$$work/native.ck"; \
+    ./ck run nums/check-returns.ck < "$$work/native.ck" > "$$work/native.out"; \
+  fi; \
   { for p in nums/write.ck nums/compile.ck $$views $$packages; do for l in java python csharp typescript bml rust; do echo "$$p $$l"; done; done; for p in $$views $$gopackages; do echo "$$p go"; done; if [ -n "$$views" ]; then for l in java python csharp typescript bml; do echo "data/linq.ck $$l"; done; fi; } | awk '!seen[$$0]++' > "$$work/renders"; \
   export work; xargs -P $(RENDERS) -L 1 sh -c 'name="$$work/$$(printf %s "$${0%.ck}" | tr / -).$$1"; if printf "%s\nnums/lang-%s.ck\n" "$$0" "$$1" | ./ck text nums/write-text.ck > "$$name" 2> "$$name.err"; then echo 0 > "$$name.rc"; else echo 1 > "$$name.rc"; fi' < "$$work/renders"; \
   rendered=$$(ls "$$work"/*.rc | wc -l | tr -d ' '); asked=$$(wc -l < "$$work/renders" | tr -d ' '); \
@@ -604,17 +620,7 @@ define verify_packages
       py="$$work/python"; mkdir "$$py"; cp "$$work/nums-reflect.python" "$$py/reflect.py"; \
       printf form.py | ./ck text nums/runtime-text.ck > "$$py/form.py"; \
       printf python | ./ck text nums/reflect-reference.ck > "$$py/reports.py"; python3 -B "$$py/reports.py"; \
-      printf window | ./ck text nums/reflect-reference.ck > "$$py/native.ck"; \
-      ./ck run nums/check-returns.ck < "$$py/native.ck" > "$$py/native.out"; \
-      for history in observed faulted bounded0 bounded1; do \
-        ./ck run nums/check-returns.ck < "$$py/$$history.ck" > "$$py/$$history.out"; \
-        cmp "$$py/$$history.id" "$$py/$$history.out" || { echo "Form and Python disagree about $$history"; exit 1; }; \
-      done; \
-      for history in switched repeated stale reordered wrongCount; do \
-        if ./ck run nums/check-returns.ck < "$$py/$$history.ck" > "$$py/refusal"; then echo "accepted altered history $$history"; exit 1; fi; \
-        grep -q '^fault ' "$$py/refusal" || { echo "no refusal for $$history"; exit 1; }; \
-      done; \
-      echo "packages: Form replayed native and Python call windows and refused altered histories"; \
+      replay_returns "$$py" Python "" switched repeated stale reordered wrongCount; \
       echo "packages: Python agrees with Form on values, occurrences, reports and nested reports"; \
     fi; \
     parses_python() { python3 -I -c 'import ast,sys; ast.parse(open(sys.argv[1]).read())' "$$1" > /dev/null 2>&1; }; \
@@ -806,6 +812,18 @@ define verify_packages
       cp "$$work/nums-reflect.rust" "$$rd/reflect.rs"; printf rust | ./ck text nums/reflect-reference.ck > "$$rd/reports.rs"; \
       (cd "$$rd" && rustc --edition 2021 -o reports reports.rs && ./reports) || { echo "Rust reflection differs from Form"; exit 1; }; \
       echo "packages: Rust agrees with Form on values, reflection reports and nested reports"; \
+      watched="$$rd/watched"; mkdir "$$watched"; cp "$$rd/form.rs" "$$watched/"; \
+      for fixture in aliases constant one both; do printf %s "$$fixture" | ./ck text ground/observe-aliases.ck > "$$watched/$$fixture.ck"; done; \
+      for fixture in aliases constant; do \
+        if printf '%s/%s.ck\n%s/one.ck\n' "$$watched" "$$fixture" "$$watched" | ./ck text nums/write-text.ck > "$$watched/refusal"; then echo "unexpected observation of $$fixture"; exit 1; fi; \
+        grep -q '^fault ' "$$watched/refusal" || exit 1; \
+      done; \
+      printf '%s/aliases.ck\n%s/both.ck\n' "$$watched" "$$watched" | ./ck text nums/write-text.ck > "$$watched/twins.rs"; \
+      printf 'nums/reflect.ck\nground/reflect-rust.ck\n' | ./ck text nums/write-text.ck > "$$watched/reflect.rs"; \
+      ./ck text nums/observe-rust.ck > "$$watched/observe.rs"; \
+      printf rust-observed | ./ck text nums/reflect-reference.ck > "$$watched/main.rs"; \
+      (cd "$$watched" && rustc --edition 2021 -o reports main.rs && ./reports) || { echo "Rust return capture failed"; exit 1; }; \
+      replay_returns "$$watched" Rust paired stale; \
     fi; \
     test -z "$$(tr '\n' ' ' < "$$rd/form.rs" | grep -Eo 'fn [a-z_0-9]+\([^)]*\) -> [A-Za-z<>]+ \{ *Val::Nothing *\}' | grep -v '^fn default(' || true)" || { echo "the Rust runtime has a function that answers nothing"; exit 1; }; \
     grep -q '^pub fn count(' "$$rd/form.rs" && grep -q '^pub fn shr(' "$$rd/form.rs" && grep -q '^pub fn load(' "$$rd/form.rs" && grep -q 'fault(entry("load"))' "$$rd/form.rs" || { echo "the Rust runtime writer did not write the operations, or an operation it does not run does not fault with its name"; exit 1; }; \
