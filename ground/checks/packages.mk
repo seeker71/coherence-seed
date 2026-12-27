@@ -666,6 +666,15 @@ define verify_packages
     printf go | ./ck text nums/reflect-reference.ck > "$$gd/reports/main.go"; \
     (cd "$$gd" && $(GO) run ./reports) || { echo "Go reflection differs from Form"; exit 1; }; \
     echo "packages: Go agrees with Form on values, reflection reports and nested reports"; \
+    watched="$$gd/watched"; mkdir "$$watched" "$$watched/reflect" "$$watched/antt" "$$watched/check"; \
+    cp "$$gd/form.go" "$$gd/go.mod" "$$watched/"; \
+    for unit in reflect antt; do \
+      printf 'nums/%s.ck\nground/%s-go.ck\n' "$$unit" "$$unit" | ./ck text nums/write-text.ck > "$$watched/$$unit/body.go" || exit 1; \
+      printf 'nums/%s.ck' "$$unit" | ./ck text nums/observe-go.ck > "$$watched/$$unit/observe.go" || exit 1; \
+    done; \
+    printf go-observed | ./ck text nums/reflect-reference.ck > "$$watched/check/main.go" || exit 1; \
+    (cd "$$watched" && $(GO) run ./check) || { echo "Go call observation failed"; exit 1; }; \
+    replay_returns "$$watched" Go "parallel addition" stale || exit 1; \
     ! grep -q '{ return nil }' "$$gd/form.go" || { echo "the Go runtime has a function that answers nothing"; exit 1; }; \
     grep -q '^func Count(' "$$gd/form.go" && grep -q '^func Shr(' "$$gd/form.go" && grep -q '^func Load(' "$$gd/form.go" && grep -q 'return ported("load", ' "$$gd/form.go" && grep -q 'panic(Fault{"cas"})' "$$gd/form.go" || { echo "the Go runtime writer did not write the operations, or an operation it does not run does not fault with its name"; exit 1; }; \
     for pair in $$(modules go); do p=$${pair%%:*}; d=$${pair##*:}; mkdir "$$gd/$$d"; \

@@ -283,6 +283,32 @@ construction runs outside the capture so it cannot observe itself.
 The code ID identifies the rendered function node. It makes no claim
 about the bytes produced by the Rust compiler.
 
+### Recording compiled Go returns
+
+The [reflection](../ground/reflect-go.ck) and [arithmetic](../ground/antt-go.ck)
+lenses select functions by definition. For example, generate the two files
+in the arithmetic package alongside the Go runtime and reflection package.
+
+```sh
+printf 'nums/antt.ck\nground/antt-go.ck\n' | ./ck text nums/write-text.ck > body.go
+printf nums/antt.ck | ./ck text nums/observe-go.ck > observe.go
+```
+
+Call `w := WordArithmetic.NewCallWindow(512)`, then
+`w.WrappingAdd(1, 2)`. Save `form.NodeRecords(w.Finish())` for replay with
+`./ck run nums/check-returns.ck`. The window belongs to one caller. Parallel
+readers use separate receivers. The runtime assigns serials across packages
+within one process. Ordinary package calls run without a receiver window.
+A selected body calls other selected functions through its receiver.
+An unselected helper ends that chain. A compiled loop records one entry,
+even when the source uses tail recursion. For a function returning several
+answers, delivery order is the order in the completed result slice.
+
+The package check compares concurrent walks of the same shape with different
+source labels. It also follows the carry calculation and audits two AArch64
+images as data. Changing the first operand of the sum from register one
+to register zero conflicts with the supplied goal. Neither image runs.
+
 ## A value and its occurrences
 
 `reflect.inspect` returns a `reflect.report` in NUMS. The fields are nodes, so a second
