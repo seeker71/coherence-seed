@@ -1439,6 +1439,12 @@ On ARM64, pushed calls and yielding recipes reserve space for the return PC and 
 pointers. The compiler moves locals that overlap those slots above them and allocates temporary
 values after the locals. The frame must fit both. The argument mask still describes arguments.
 
+When ARM64 compiles a keyed recipe unit it collects the nodes named by literal IDs.
+The cache stores those nodes with the slot table as a checked record. Reading it
+recreates the nodes and verifies the record ID before attaching the code. This also
+covers constants introduced during lowering that the source recipe never named.
+
+
 A generator can read a cell or temporarily change it with `hold` while yielding into a
 direct `all`. The saved frame carries the journal position. Leaving an alternative puts
 back its holds before the next one runs. A consumer between answers could change the
