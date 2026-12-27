@@ -3915,6 +3915,7 @@ recheck: ck
 	  a=h; folder h; healed=$$(at h ./ck run "$$d/healed.ck"); \
 	  alone "$$healed" - "$$d/compiles.ck" > "$$d/healed.out"; \
 	  grep -q '^held ' "$$d/healed.out" || { cat "$$d/healed.out"; exit 1; }; \
+	  [ "$$fast" = "$$healed" ] || { echo "recheck: over the planted compiler in both places that keep one, a start answered $$fast and not $$healed"; exit 1; }; \
 	  printf '(1 + 1)' | words > "$$d/verdict.ck"; printf '(note "run" (tuple (tuple "%s" "kept" 0 0 "planted")))' "$$d/verdict.ck" | words > "$$d/kept-run.ck"; \
 	  a=b; folder b; at b ./ck run "$$d/kept-run.ck" > /dev/null; rb=/ck.rk.b.$$$$; \
 	  printf '(note "recheck.v" 1)' | words > "$$d/pre.ck"; printf '(note "recheck.v" 2)' | words > "$$d/pre2.ck"; printf '(held "recheck.v")' | words > "$$d/main.ck"; \

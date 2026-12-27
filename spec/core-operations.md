@@ -338,8 +338,8 @@ the first of a choice's alternatives in such a frame, an `all` of up to six alte
 those that answered, and a larger `all` as a generator: each answer of its choices, ranges, lets and calls
 goes to the rest of the expression once (the continuation AArch64's `emit.gen` takes) and is added through
 the serve's gathered, which then makes the list. `held`, `join`, `tuple`, `pack`, `fault` and a quoted node
-are asks of the walker's serve. A recipe whose own answers are more than one stays with the walker:
-x86-64 code keeps its range counters and frames on the machine stack, so it is not suspended. `x64.takes?`
+are asks of the walker's serve. A recipe whose own answers are more than one is suspended after each and
+entered again for the next: a range, a tuple of alternatives and a walk of a tree that calls itself run so. `x64.takes?`
 (`form/floor-x86.ck`) asks whether a recipe and everything it calls are of those kinds before it
 is compiled, and `x64.told` gives the handle mask its arguments need.
 Where a read goes past an end, a cell is empty, a division meets zero or a number grows too large,

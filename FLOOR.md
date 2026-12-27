@@ -34,8 +34,8 @@ Processes share the machine's lanes, memory and GPU turns through one account. A
 On Darwin, Form queries CPU and process counters, disk I/O, Metal device allocations and completed command-buffer timestamps through the existing host ABI. The caller chooses when to sample. Process measurements identify the PID and its start time. The duration of a GPU command and caller-visible wall time measure different intervals. [Measurement API](spec/core-operations.md#measuring-the-darwin-host-from-form)
 
 A running program can be offered a new implementation of one of its entries, by an ask from outside or from
-inside the run: load `form/ab.ck` and call `(ab.offer (quote e) recipe n)`; e may be a recipe value called
-through `(call (self))` or through a name, tried through a binding of the value itself. Each later call of e runs
+inside the run: load `form/ab.ck` and call `(ab.offer (quote e) recipe n)`; e may be a recipe value, tried
+where it is called as a value (`(call (self))` among them) through a binding of the value itself; a call through a name bound to it is not tried. Each later call of e runs
 the candidate with its own name bound to itself, its notes held and taken back, and then the implementation in place,
 on the same arguments, both where the caller stands; the implementation's own calls of e run as itself, not as
 further trials. Every answer the implementation in place gives is compared with the candidate’s answer at that place,
@@ -162,7 +162,7 @@ query still answers, the running shapes stay and the package's other declaration
 ### Calls and storage
 
 The walker passes the first six native arguments in registers and further arguments
-on the stack. The current entry mask covers 23 positions. `ground/threads.ck` exercises
+on the stack. The entry mask covers 31 value positions. `ground/threads.ck` exercises
 both ABIs, nested calls, short calls and the owning walker. Completion events return worker stacks
 to the pool even when the caller postpones collecting the result. Shared effects keep their
 node arguments and answers through reclamation. A failed path can skip reclamation
