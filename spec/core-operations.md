@@ -345,6 +345,10 @@ is compiled, and `x64.told` gives the handle mask its arguments need.
 Where a read goes past an end, a cell is empty, a division meets zero or a number grows too large,
 and where a part of an operation came to nothing that way, the code answers nothing with the walker's
 reason. A `need` of it fails, so the next way of a choice runs.
+This holds for a `need` around a whole `if`, `let`, `seq` or `first` as for one around a single
+read. A comparison comes to nothing only because a part did, so its reason is `nothing-in`; where
+compiled code cannot tell which reason came last, it leaves the failing to the walker. A number
+compared with a node that is none gives the call back too, and the walker faults with `kind`.
 
 An integer of up to eight bytes travels as its value. Every other argument travels as a
 node handle. The low byte of the argument-count word gives the count, and the following bits
