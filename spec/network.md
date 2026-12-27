@@ -233,9 +233,9 @@ again after a second, and all workers end when the first process does.
 
 A data worker avoids pausing for compilation while a client waits. When clients, the database or
 the upstream service use TLS, it loads matching compiled ciphers and curves or builds them before
-taking its first client. Workers with the runtime compiler also give `form/keep.ck` a list of
-entry names in `form.roots`. It prepares the supported calls before serving, with closure
-lowering enabled on both targets. Unsupported calls and declined code still use the walker.
+taking its first client. A data worker gives `form/keep.ck` the ID of `network.work` in a
+`form.roots` record. Discovery follows the prepared calls on both processors. Calls that
+the compiler cannot take and code that declines still use the walker.
 Loading a second copy of the compiler as outside bindings would trigger the observation
 guard, so TLS startup reuses the loaded bindings.
 
@@ -295,8 +295,8 @@ On closing after an answer, the worker shuts down its sending side and drains la
 
 A data worker supplies the known TLS suites to the compiler as method rows. The compiler
 reads the method ID from the selected record once and branches to a prepared recipe on
-a match. An unfamiliar ID resumes normal lookup. An empty table for handshake turns
-keeps that dispatch in the walker. Socket reads and writes still cross the walker.
+a match. An unfamiliar ID resumes normal lookup. Empty tables for handshake turns and the request handler
+keep those calls in the walker. Socket reads and writes still cross the walker.
 
 `network/server.ck` loads what a data worker needs and `network/port.ck` what the playground needs. A
 package sees the bindings made before it, so routing, which calls the handlers, is loaded last.

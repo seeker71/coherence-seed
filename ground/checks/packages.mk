@@ -292,6 +292,7 @@ export PACKAGES_CSHARP PACKAGES_JAVA PACKAGES_JAVA_ASKING PACKAGES_ASKED
 stage_folder = for staged in 1 2; do said=$$(if [ $$staged = 1 ]; then CK_NO_BOOT=1 CK_IMAGES=$(1) ./ck run ground/add.ck "$$(pwd -P)/form/stage.aarch64.ck" "$$(pwd -P)/form/passes.aarch64.ck"; else CK_IMAGES=$(1) ./ck run ground/add.ck; fi 2>&1) || { echo "stage: start $$staged of 2 of the folder $(1) (1: the stage's leaves and passes, walked; 2: entered through them) ended with $$?, saying: $$(printf %s "$$said" | tail -c 600)"; exit 1; }; done
 # Each writer layout needs its own stage image. Compile once with room for the compiler,
 # then let the 128 MiB stage load that code for the renders. Compare Java and Python
+# Keep the kind solver and blueprint reader on the same prepared images while parallel renderers rotate their own.
 # with the walker and check the framebuffer for calls answered by compiled code.
 # Count the reference in the compiler image just made. The candidate also builds and runs at STAGE_BYTES.
 # Deno keeps what it translates in the scratch folder too, so a run leaves nothing in its shared cache.
@@ -314,6 +315,7 @@ define verify_packages
     ( export CK_MEMORY_BYTES=1073741824; $(call stage_folder,"$$CK_IMAGES"); \
       said=$$(printf 'nums/write.ck\nnums/lang-java.ck\n' | ./ck text nums/write-text.ck 2>&1) || { echo "stage: the Java render that compiles the writer into the stage folder ended with $$?, saying: $$(printf %s "$$said" | tail -c 600)"; exit 1; } ) || exit 1; \
     if [ -n "$${PACKAGES_COUNTS_TO:-}" ]; then export CK_MEMORY_BYTES=1073741824; else $(call stage_folder,"$$CK_IMAGES"); fi; \
+    if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then case "$$(uname -s)" in Darwin) cp -cR "$$CK_IMAGES" "$$work/kind-stage";; *) cp -R "$$CK_IMAGES" "$$work/kind-stage";; esac; fi; \
   fi; \
   no_more() { [ "$$2" -lt 999999 ] || { echo "packages: the $$3 were not counted"; exit 1; }; printf '%s %s %s\n' "$$1" "$$2" "$$3" >> "$$work/counts"; }; \
   base=; short=; held=; based=; counted=; \
@@ -376,17 +378,17 @@ define verify_packages
   printf '%s\n' "$$work/unlisted.ck" nums/lang-python.ck nums/view-patterns.ck bmf/items.ck | ./ck text nums/write-text.ck > "$$work/unlisted.text" 2>&1 || { status=$$?; tail -c 400 "$$work/unlisted.text"; echo "unlisted Python render ended with $$status"; exit 1; }; \
   if grep -q '^fault ' "$$work/unlisted.text" || ! test -s "$$work/unlisted.text"; then echo "a language that names no package refused a package with no row in nums/packages.ck"; exit 1; fi; \
   test "$$(printf '%s\n' "$$work/unlisted.ck" nums/lang-java.ck nums/view-patterns.ck bmf/items.ck | ./ck text nums/write-text.ck 2>&1 | head -1 | sed -n 's/^fault //p' | ./ck text form/from-print.ck | ./ck text lens/to-words.ck lens/all.ck | head -1 | cut -c1-15)" = '(list e.no-path' || { echo "a package with no row in nums/packages.ck was written with a header of nothing"; exit 1; }; ) > "$$work/words.out" 2>&1 & words=$$!; \
-  ( $(KIND_FILES) > "$$work/files.ck"; \
+  ( if [ -d "$$work/kind-stage" ]; then export CK_IMAGES="$$work/kind-stage"; fi; $(KIND_FILES) > "$$work/files.ck"; \
   kinds_all() { printf 'check\n%s\n' "$$work/files.ck" | CK_MEMORY_BYTES=1073741824 ./ck text nums/kind-check.ck; }; \
   ./ck run ground/kind-projections.ck > "$$work/kinds.projections" && grep -qx 'node #33' "$$work/kinds.projections" || { cat "$$work/kinds.projections"; exit 1; }; \
-  kinds_all > "$$work/kinds.all"; \
+  kinds_all > "$$work/kinds.all" || { head -c 600 "$$work/kinds.all"; exit 1; }; \
   test "$$(cut -c1-3 "$$work/kinds.all" | head -1)" = 'ok ' || { echo "kinds: nums/kinds.ck is not what the solver answers for the nodes now (make kinds asks again)"; head -40 "$$work/kinds.all"; exit 1; }; \
   no_more kind-conflicts "$$(sed -n '1s/^ok [0-9]* kind rows, \([0-9]*\) conflicts.*/\1/p' "$$work/kinds.all")" "conflicts between a declared kind and what the nodes say"; \
   no_more kinds-unproved "$$(sed -n '1s/.* unproved \([0-9]*\),.*/\1/p' "$$work/kinds.all")" "fields the solver has no proof for"; \
   [ -z "$${PACKAGES_COUNTS_TO:-}" ] || exit 0; \
   cmp -s nums/kinds.ck "$(KINDS_KEPT)/$$($(KINDS_KEY))" || { echo "kinds: the answer kept under the digest of ck and the node files is not nums/kinds.ck"; exit 1; }; \
   shapes_all() { ./ck text nums/blueprint-check.ck < /dev/null; }; \
-  shapes_all > "$$work/shapes.all"; \
+  shapes_all > "$$work/shapes.all" || { head -c 600 "$$work/shapes.all"; exit 1; }; \
   test "$$(cut -c1-3 "$$work/shapes.all" | head -1)" = 'ok ' || { echo "blueprints: a composite of the packages does not conform to its blueprint (nums/blueprints.ck)"; head -20 "$$work/shapes.all"; exit 1; }; \
   kinds_tree="$$work/kinds"; mkdir -p "$$kinds_tree"; cp -R nums bmf lens ice form region "$$kinds_tree"/; cp ck "$$kinds_tree/ck"; \
   printf '(list "nums/part.ck" "bmf/items.ck" "nums/bml-alphabet.ck" "nums/blueprints.ck" "nums/write-text.ck" "nums/bml.ck" "lens/words.ck" "nums/names.ck")' | ./ck text lens/to-nodes.ck lens/all.ck > "$$kinds_tree/callers.ck"; \
