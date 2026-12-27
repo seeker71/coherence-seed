@@ -150,6 +150,7 @@ using static Form.Data.DatabaseSchema;
 using static Form.Data.WorkedValues;
 using static Form.Types.AllotmentTypes;
 using Rows = Form.Linq.Enumerable;
+Reports.Check();
 
 foreach (var words in new[] { "2026-12-25 17:48:01.25+08", "2024-02-29 00:00:00+00", "infinity" }) Console.WriteLine(MomentRead(words).First());
 foreach (var moment in new[] { 0L, 1766656081250000L, 951782399999999L }) Console.WriteLine(MomentSaid(moment));
@@ -583,9 +584,10 @@ define verify_packages
     cw="$$work/cs"; mkdir "$$cw"; for p in $$packages data/linq.ck; do cp "$$work/$$(named "$$p").csharp" "$$cw/$$(named "$$p").cs"; done; \
     printf 'Form.cs' | ./ck text nums/runtime-text.ck > "$$work/Form.cs"; \
     printf '%s\nnums/lang-csharp.ck\n' "$$work/allotment.ck" | ./ck text nums/write-text.ck > "$$work/Allotment.cs"; \
+    cp "$$work/nums-reflect.csharp" "$$cw/Reflection.cs"; printf csharp | ./ck text nums/reflect-reference.ck > "$$work/Reports.cs"; \
     printf '%s\n' "$$PACKAGES_CSHARP" > "$$work/Drive.cs"; \
     csbuild() { mkdir "$$1"; { printf '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net%s.0</TargetFramework><EnableDefaultCompileItems>false</EnableDefaultCompileItems><WarningLevel>0</WarningLevel></PropertyGroup><ItemGroup>' "$${version%%.*}"; \
-        printf '<Compile Include="%s"/>' "$$work/Form.cs" "$$work/Drive.cs" "$$2" "$$cw"/*.cs; printf '</ItemGroup></Project>\n'; } > "$$1/Packages.csproj"; \
+        printf '<Compile Include="%s"/>' "$$work/Form.cs" "$$work/Drive.cs" "$$work/Reports.cs" "$$2" "$$cw"/*.cs; printf '</ItemGroup></Project>\n'; } > "$$1/Packages.csproj"; \
       dotnet build "$$1/Packages.csproj" -nodeReuse:false -p:UseSharedCompilation=false -o "$$1/net" --nologo --verbosity quiet > "$$1/said" 2>&1 || : ; \
       sed -nE 's/^.*\/([^/]*\([0-9]+,[0-9]+\): error CS[0-9]+: .*) \[.*$$/\1/p' "$$1/said" | sort -u > "$$1/errors"; }; \
     sed 's/Column("bed", Plant\.BED, WHOLE_KIND)/Column("bed", Plant.BED, TEXT_KIND)/' "$$work/Allotment.cs" > "$$work/Planted.cs"; ! cmp -s "$$work/Allotment.cs" "$$work/Planted.cs" || { echo "packages: the C# plant changed nothing"; exit 1; }; \
@@ -594,7 +596,7 @@ define verify_packages
     wait $$csplant; [ "$$(cut -d'(' -f1 "$$work/csplant/errors")" = Planted.cs ] || { head -5 "$$work/csplant/errors"; echo "packages: a text kind for a whole-number column was not the one thing refused in C#"; exit 1; }; \
     { printf '%s' '(seq (step (read (file "lens/all.ck"))) (lens.ready) (step (read (file "data/all.ck"))) (pack text (all (choice (let w (choice "2026-12-25 17:48:01.25+08" "2024-02-29 00:00:00+00" "infinity") (choice (lens.dec (first (choice (data.moment-read w) 0))) 10)) (let m (choice 0 1766656081250000 951782399999999) (choice (lens.bytes-of (data.moment-said m)) 10)) (let p (choice "south_%" "%_7" "s%h") (choice (lens.bytes-of (if (first (choice (data.like? "south 7" p) no)) "yes" "no")) 10)) (lens.bytes-of (data.small "GRÜN Éa")) 10))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/values.ck"; ./ck text "$$work/values.ck"; echo lists; echo '2025-12-25 09:48:01+00'; echo refused; echo records; echo followed; cat "$$work/statements"; } > "$$work/csref"; \
     dotnet "$$work/cs-all/net/Packages.dll" > "$$work/csran" 2>&1 || :; cmp -s "$$work/csref" "$$work/csran" || { diff "$$work/csref" "$$work/csran" | head -10; echo "packages: the C# of the packages answers other than run code"; exit 1; }; \
-    echo "packages: the C# of every package ($$(ls "$$cw" | wc -l | tr -d ' ')) and of the classes make types writes compiles on the generated runtime (dotnet $$version). It reads and says values and makes the statements of network/queries.ck as Form does, and its LINQ answers as .NET's own; a text kind for a whole-number column is refused"; \
+    echo "packages: C# agrees with Form on values, reflection reports and nested reports"; echo "packages: the C# of every package ($$(ls "$$cw" | wc -l | tr -d ' ')) and of the classes make types writes compiles on the generated runtime (dotnet $$version). It reads and says values and makes the statements of network/queries.ck as Form does, and its LINQ answers as .NET's own; a text kind for a whole-number column is refused"; \
   else echo "packages: NOT JUDGED: the C# of the packages was not compiled: this host has no dotnet or no python3 with sqlite3"; fi; \
   if python3 -I -c 'import ast' > /dev/null 2>&1; then \
     parses_python() { python3 -I -c 'import ast,sys; ast.parse(open(sys.argv[1]).read())' "$$1" > /dev/null 2>&1; }; \

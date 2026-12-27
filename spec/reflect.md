@@ -229,6 +229,14 @@ registered, the runtime uses those numbers to compute content IDs for
 values and reports. An unknown entry or a cycle faults. The view has no
 access to a source location, writer or purpose unless supplied separately.
 
+The C# writer emits numbered entries for the same purpose. In the
+generated assembly, call `Form.Reflect.Reflection.Inspect(value)`.
+With no host operation bound, `Runtime.Id` walks the local structure
+using an explicit stack. Equal children contribute at each position.
+A cycle, invalid UTF-16 or an unknown entry faults. A supplied node
+operation still handles identity during its binding. A local ID says
+nothing about who wrote the value or why.
+
 To compare a generated view with Form, put `nums-reflect.ts` beside its
 generated imports and `form.ts`. Run `./ck text nums/reflect-reference.ck </dev/null`
 from the repository and save the output beside them as `reflect-reference.ts`.
@@ -237,9 +245,11 @@ there. The package check does this when Deno is available. Form supplies
 the expected IDs of the input, the report and the report's own report.
 For Java, pipe `printf java` into the same reference program and save the
 result as `Reports.java`. Run it with the generated Java packages and
-runtime on the classpath. The package check compiles and runs both views
-when their tools are available. The other views have no such runtime
-comparison here.
+runtime on the classpath. For C#, pipe `printf csharp` into the reference
+program, compile the resulting `Reports.cs` with the generated packages
+and `Form.cs`, and call `Reports.Check()`. The package check compares
+these three views when their tools are available. The other views have
+no such runtime comparison here.
 
 * **What** includes the value, content identifier, blueprint, leaf flag and extent.
   The root has no enclosing blueprint.
