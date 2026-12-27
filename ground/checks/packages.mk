@@ -163,7 +163,7 @@ var seconds = Form.Data.CountedColumns.CountedAs("seconds", Form.Data.Tables.TIM
 foreach (var moment in new[] { "2025-12-25 09:48:01+00", "2025-12-25 09:48:01.5+00" }) Console.WriteLine(seconds.IntoColumn(new Form.Data.Plans.Moment(moment)) is long whole ? ((Form.Data.Plans.Moment)seconds.FromColumn(whole)).Said : "refused");
 Tell("records", Runtime.Same(visit, new Visit("a", 7, null, "gate", null, 4, came, null)) && !Runtime.Same(visit, visit with { Order = 3 }) && visit.Grower == 7 && visit.X == 4);
 var growers = Form.Data.Tables.RowsOf(PlantTable());
-Tell("followed", Runtime.Same(GrowerOfVisit().Followed(visit), growers.Where(Form.Data.Tables.Equals<Plant, Node, long>(Plant.ID, 7L))) && Runtime.Same(GrowerOfVisit().Referring(new Plant(7, "rose", null, null, null, null, null, true, null, null, null)), Form.Data.Tables.RowsOf(VisitsTable()).Where(Form.Data.Tables.Equals<Visit, Node, long>(Visit.GROWER, 7L))));
+Tell("followed", Runtime.Same(GrowerOfVisit().Followed(visit), growers.Where(Form.Data.Tables.Equals<Plant, Node, long>(Plant.ID, 7L))) && Runtime.Same(GrowerOfVisit().Referring(new Plant(7, "rose", null, null, null, null, null, true, null, null, null)), Form.Data.Tables.RowsOf(VisitsTable()).Where(Form.Data.Tables.Equals<Visit, Node, long>(Visit.GROWER, 7L))) && Runtime.Same(GrowerOfVisit().FollowedFrom(Form.Data.Tables.RowsOf(VisitsTable())), growers.Where(Form.Data.Tables.Exists(Form.Data.Tables.RowsOf(VisitsTable()).Where(Form.Data.Tables.Equals<Visit, Node, long>(Visit.GROWER, Form.Data.Tables.Around<Plant, long>(Plant.ID)))))));
 foreach (var made in Form.Network.GraphQueries.StatementsIn(Form.Network.GraphQueries.Views())) Console.WriteLine(made.Name + "\n" + made.Sql);
 
 long[] other = { 2, 9, 11, 2 };
