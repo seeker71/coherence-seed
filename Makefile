@@ -461,6 +461,13 @@ identity-audit: ck
 	  observe installs.csv $(MAKE) -s bench-installations; \
 	  observe reuse awk -F, 'FNR==1 {next} NR==FNR {b[$$1]=$$2; next} {if (!($$1 in b) || b[$$1]!=$$2 || NF!=6 || $$4!=0) exit 1; delete b[$$1]; n++; total+=$$2; made+=$$3} END {print n,total,made; if (!n || length(b)) exit 1}' "$$d/incremental.csv" "$$d/installs.csv"; \
 	  observe runtime.csv $(MAKE) -s bench-revision-runtime; \
+	  revisions() { { printf '?'; cat "$$d/registry"; } | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-package-measure.ck; }; \
+	  observe runtime-reports.ck revisions; \
+	  stages() { printf '"%s" open * at(1) * * {.where .source, .who, .when .ordinal, .how .body-index, .why .agreement}\n' "$$d/runtime-reports.ck" | ./ck text nums/ask.ck; }; \
+	  observe runtime-stages stages; \
+	  observe runtime-coverage awk 'NR==FNR {if (FNR>1) {split($$0,r,","); remaining[r[1]]=3*r[10]} next} \
+	    BEGIN {FS="\t"} {if (NF!=5 || !($$1 in remaining) || --remaining[$$1]<0 || $$3!=(FNR-1)%3 || $$5!="yes") exit 1; n++} \
+	    END {for (p in remaining) if (remaining[p]) exit 1; if (!n) exit 1; print n}' "$$d/runtime.csv" "$$d/runtime-stages"; \
 	  observe fixtures awk -F, 'FNR==1 {next} NR==FNR {b[$$1]=$$2; next} \
 	    {if (!($$1 in b) || b[$$1]!=$$2 || NF!=11 || ($$2>0)!=($$10>0)) exit 1; delete b[$$1]; total+=$$10; n++} \
 	    $$1=="data/json-class.ck" || $$1=="data/json-marks.ck" || $$1=="data/marks.ck" || $$1=="ground/json-package.ck" || $$1=="ground/marked-package.ck" || $$1=="data/table-class.ck" || $$1=="data/columns.ck" || $$1=="ground/formats-package.ck" || $$1=="data/xml-class.ck" {if ($$10!=2) exit 1; annotations++; next} \

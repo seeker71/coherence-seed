@@ -2307,6 +2307,40 @@ preserves the position without evaluating its value. The compiled agreement
 check compares these positions with independently encoded arguments and
 checks the exact fault at the signature boundary in both modes.
 
+### Which declaration ran before and after an edit?
+
+`(nums.body-sites package yes)` lists the owner, optional method, source
+position and original declaration in the same order as
+`nums.package-bodies`. Equal declarations may share a compiled plan.
+The fixture selects the body by name and uses the receiver when method
+names coincide. An ambiguous match faults. Its body index belongs to this
+package edition and can differ from the first slot that compiled the plan.
+
+`make identity-audit` keeps the observations in `runtime-reports.ck`.
+To inspect a single package, run the following on a private path.
+
+```sh
+work=$(mktemp -d)
+printf '?model/rate.ck\n' | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-package-measure.ck > "$work/runs.ck"
+printf '"%s" open * at(1) * * [.who = model.rate-dispatch-cap] {.where .position, .when .ordinal, .how .body-index, .how .compiled, .how .arguments, .what .value at(0), .why .agreement}\n' "$work/runs.ck" | ./ck text nums/ask.ck
+```
+
+Each row in the file pairs a path with its fixture groups. Packages
+without functions have an empty list. Each group covers the original
+plan, an unused local added at the selected slot and rollback. The
+source position and package digest refer to the original file.
+Version digests cover successive prefixes of the body lists in this
+exercise. The report records the declaration at that step, plan digest,
+arguments, compiled slots and elapsed batch time in nanoseconds.
+
+The answers use the benchmark's normalizations, including the value
+inside timed answers. Agreement compares them with the direct plan.
+The fixture's own expectation is separate and can be missing. The
+ground program compares the serialized reports with the source,
+recompiled plans and execution results. A saved report alone cannot
+prove execution or establish a trusted history. Keep the file private
+because it contains arguments and results.
+
 ### Measuring a complete package pass
 
 Run `make -s bench-packages` for a CSV file with times in nanoseconds.
