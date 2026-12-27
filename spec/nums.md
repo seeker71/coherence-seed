@@ -2341,6 +2341,41 @@ recompiled plans and execution results. A saved report alone cannot
 prove execution or establish a trusted history. Keep the file private
 because it contains arguments and results.
 
+### Which invocation delivered each answer?
+
+Each observed stage keeps its invocations in `how.calls`. Call numbers
+start at zero within the stage. Answer numbers start at zero within the
+call. Keep the package, fixture and stage with the pair. Equal returned
+values can have different positions. The batch time applies to the
+whole observation. It does not locate an individual answer in time.
+
+For example, capture the x86 compiler and the channel fixtures. The
+first query selects the first call of each search fixture. The second shows a
+fault and its reason.
+
+```sh
+work=$(mktemp -d)
+printf '?nums/floor-x86.ck\nshare/channel.ck\n' |
+  CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-package-measure.ck > "$work/calls.ck"
+printf '"%s" open * at(1) * at(0) [.who = x64.skip-reload] .how .calls at(0) .answers * {.call-number, .answer-number, .value}\n' "$work/calls.ck" | ./ck text nums/ask.ck
+printf '"%s" open * at(1) * at(0) [.who = share.channel-open] .how .calls at(0) {.status, .reason, .answers}\n' "$work/calls.ck" | ./ck text nums/ask.ck
+```
+
+In Form, `(call (nums.plan-call) number capacity action)` runs a
+zero-argument action in the caller's binding context. A temporary note
+keeps deliveries through backtracking and restores the enclosing call
+on return. The status is `node` for a completed search with answers,
+`empty` for none and `fault` for a fault, including one after earlier
+deliveries. A returned `no` counts as an answer. The first answer past
+capacity stops observation with status `limit` and the capacity in
+`reason`. Reaching the limit can therefore run the action far enough
+to produce one additional value.
+
+The direct comparison path runs without the observer. The ground
+checks the grouped answers against that run, including their order.
+Replay compares the saved calls as well as the flat answers. Earlier
+archives without call boundaries need a new capture for this check.
+
 ### Replaying a saved package run
 
 Capture the node ID at the time you trust the recording. Keep it
