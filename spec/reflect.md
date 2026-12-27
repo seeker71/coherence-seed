@@ -283,11 +283,10 @@ result as `Reports.java`. Run it with the generated Java packages and
 runtime on the classpath. For C#, pipe `printf csharp` into the reference
 program, compile the resulting `Reports.cs` with the generated packages
 and `Form.cs`, and call `Reports.Check()`. The package check compares
-these four views when their tools are available. Each reconstructs
+these views along with Go and Rust when their tools are available. Each reconstructs
 returns from a watched Form call with a failed alternative and repeated
 answers. Each checks that a call cannot be its own parent. The recorded
-step readings belong to the Form run. The other views have no such
-runtime comparison here.
+step readings belong to the Form run.
 
 * **What** includes the value, content identifier, blueprint, leaf flag and extent.
   The root has no enclosing blueprint.
