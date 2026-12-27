@@ -599,6 +599,12 @@ define verify_packages
     echo "packages: C# agrees with Form on values, reflection reports and nested reports"; echo "packages: the C# of every package ($$(ls "$$cw" | wc -l | tr -d ' ')) and of the classes make types writes compiles on the generated runtime (dotnet $$version). It reads and says values and makes the statements of network/queries.ck as Form does, and its LINQ answers as .NET's own; a text kind for a whole-number column is refused"; \
   else echo "packages: NOT JUDGED: the C# of the packages was not compiled: this host has no dotnet or no python3 with sqlite3"; fi; \
   if python3 -I -c 'import ast' > /dev/null 2>&1; then \
+    if [ -n "$$views" ]; then \
+      py="$$work/python"; mkdir "$$py"; cp "$$work/nums-reflect.python" "$$py/reflect.py"; \
+      printf form.py | ./ck text nums/runtime-text.ck > "$$py/form.py"; \
+      printf python | ./ck text nums/reflect-reference.ck > "$$py/reports.py"; python3 -B "$$py/reports.py"; \
+      echo "packages: Python agrees with Form on values, occurrences, reports and nested reports"; \
+    fi; \
     parses_python() { python3 -I -c 'import ast,sys; ast.parse(open(sys.argv[1]).read())' "$$1" > /dev/null 2>&1; }; \
     for f in "$$work"/*.python; do parses_python "$$f" || { echo "the Python of $$(basename "$$f") does not parse"; exit 1; }; done; \
     printf 'if x:\nelse:\n    y\n' > "$$work/planted.py"; \
@@ -1113,7 +1119,7 @@ define verify_packages
     if dotnet build "$$hw/cs/Fixture.csproj" -nodeReuse:false -p:UseSharedCompilation=false -o "$$hw/cs/net2" --nologo --verbosity quiet > /dev/null 2>&1; then echo "holes: a record that does not implement the interface it instances with its own kinds was taken in C#"; exit 1; fi; ran="$$ran C#"; \
   fi; \
   if python3 -I -c 'import sys; assert sys.version_info >= (3, 12)' > /dev/null 2>&1; then \
-    mkdir "$$hw/py"; cp "$$work/holes-package.python" "$$hw/py/holes.py"; printf 'operators.py' | ./ck text nums/runtime-text.ck > "$$hw/py/form.py"; printf 'class Entry:\n    def __init__(self, name): self.name = name\nclass Node: pass\nclass Record:\n    def __init_subclass__(cls, entry=None): super().__init_subclass__()\n' >> "$$hw/py/form.py"; \
+    mkdir "$$hw/py"; cp "$$work/holes-package.python" "$$hw/py/holes.py"; printf 'form.py' | ./ck text nums/runtime-text.ck > "$$hw/py/form.py"; \
     printf 'import holes\nboth = holes.Both(holes.Add(1), holes.Add(2))\nprint(holes.go(both, 10), holes.label(holes.Word("x"), None), holes.go(holes.Add(5), 1))\n' > "$$hw/py/main.py"; \
     test "$$(cd "$$hw/py" && python3 main.py)" = "$$want" || { echo "holes: the Python of an interface with holes answers other than $$want"; exit 1; }; \
     sed 's/return self.second.run(answer)/return self.second.run(answer) + 1/' "$$hw/py/holes.py" > "$$hw/py/planted.py"; ! cmp -s "$$hw/py/holes.py" "$$hw/py/planted.py" || { echo "holes: the Python plant changed nothing"; exit 1; }; mv "$$hw/py/planted.py" "$$hw/py/holes.py"; \
@@ -1183,7 +1189,7 @@ define verify_packages
     if csbuild "$$mw/cs/net2" > /dev/null 2>&1; then echo "marks: a number as a written name was taken in C#"; exit 1; fi; ran="$$ran C#"; \
   fi; \
   if [ -d "$$hw/py" ]; then \
-    mkdir "$$mw/py"; { cat "$$hw/py/form.py"; printf 'def __getattr__(name): return lambda *given: False\n'; } > "$$mw/py/form.py"; cp "$$mw/marked-package.python" "$$mw/py/marked.py"; printf 'import typing, marked, form\nhints = {name: getattr(kind, "__metadata__", ()) for name, kind in typing.get_type_hints(marked.Soil, include_extras=True).items()}\nsoil, whole, least = form.annotations_of(marked.Soil), form.annotations_of(marked.Soil.whole), form.annotations_of(marked.least)\nprint(len(soil) + sum(map(len, hints.values())) + len(whole), soil[0].said, hints["id_"][1].said, hints["label"][0].said, *[a.format_ + "=" + a.said for a in hints["label"][1:]], hints["weight"][0].said, whole[0].said, least[0].few, marked.least(4))\n' > "$$mw/py/main.py"; \
+    mkdir "$$mw/py"; cp "$$hw/py/form.py" "$$mw/py/form.py"; cp "$$mw/marked-package.python" "$$mw/py/marked.py"; printf 'import typing, marked, form\nhints = {name: getattr(kind, "__metadata__", ()) for name, kind in typing.get_type_hints(marked.Soil, include_extras=True).items()}\nsoil, whole, least = form.annotations_of(marked.Soil), form.annotations_of(marked.Soil.whole), form.annotations_of(marked.least)\nprint(len(soil) + sum(map(len, hints.values())) + len(whole), soil[0].said, hints["id_"][1].said, hints["label"][0].said, *[a.format_ + "=" + a.said for a in hints["label"][1:]], hints["weight"][0].said, whole[0].said, least[0].few, marked.least(4))\n' > "$$mw/py/main.py"; \
     test "$$(cd "$$mw/py" && python3 main.py)" = "$$marks" || { echo "marks: the Python keeps other annotations"; exit 1; }; \
     sed 's/Annotated\[int, Key(), Name("nr")\]/int/' "$$mw/py/marked.py" > "$$mw/planted.python"; ! cmp -s "$$mw/py/marked.py" "$$mw/planted.python" || { echo "marks: the python plant changed nothing"; exit 1; }; mv "$$mw/planted.python" "$$mw/py/marked.py"; \
     if test "$$(cd "$$mw/py" && python3 main.py 2> /dev/null)" = "$$marks"; then echo "marks: a member without its annotations was not found in Python"; exit 1; fi; ran="$$ran Python"; \
@@ -1200,7 +1206,7 @@ define verify_packages
   answers() { same="$$1"; want="$$2"; shift 2; "$$@" < "$$want" > "$$same" 2> "$$same.err" && cmp -s "$$want" "$$same"; }; \
   refused() { if answers "$$@"; then echo "operators: a written shift that fills with zeros was not found"; exit 1; fi; test -s "$$1" || { head -5 "$$1.err"; echo "operators: the planted program did not run, so it found nothing"; exit 1; }; }; \
   if python3 -I -c 'import sys; assert sys.version_info >= (3, 12)' > /dev/null 2>&1; then \
-    mkdir "$$op/py"; cp "$$op/w.python" "$$op/py/ops.py"; printf 'operators.py' | ./ck text nums/runtime-text.ck > "$$op/py/form.py"; drive drive.py "$$op/py/drive.py"; \
+    mkdir "$$op/py"; cp "$$op/w.python" "$$op/py/ops.py"; printf 'form.py' | ./ck text nums/runtime-text.ck > "$$op/py/form.py"; drive drive.py "$$op/py/drive.py"; \
     answers "$$op/py.out" "$$op/ref" python3 "$$op/py/drive.py" || { head -5 "$$op/py.out.err"; diff "$$op/ref" "$$op/py.out" | head -10; echo "operators: the Python answers other than run code"; exit 1; }; \
     sed 's/return ashr(left, right)/return shr(left, right)/' "$$op/w.python" > "$$op/py/ops.py"; refused "$$op/py.planted" "$$op/ref" python3 "$$op/py/drive.py"; ran="$$ran Python"; \
   fi; \

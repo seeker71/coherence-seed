@@ -237,6 +237,26 @@ A cycle, invalid UTF-16 or an unknown entry faults. A supplied node
 operation still handles identity during its binding. A local ID says
 nothing about who wrote the value or why.
 
+The Python module exposes `inspect`, `occurrences` and `ancestors`.
+Generate the runtime and the view together. In a new output directory
+pointed to by `out`, run the comparison from the repository.
+
+```sh
+printf form.py | ./ck text nums/runtime-text.ck > "$out/form.py"
+printf 'nums/reflect.ck\nnums/lang-python.ck\n' | ./ck text nums/write-text.ck > "$out/reflect.py"
+printf python | ./ck text nums/reflect-reference.ck > "$out/reports.py"
+python3 -B "$out/reports.py"
+```
+
+The local Python runtime checks numbered entries, reads generated records
+in declaration order and hashes shared structures without traversing a
+shared child twice. Each position still contributes its own child ID.
+A list containing `True` differs from one containing `1`, including inside
+a report used to recover ancestors. For external operations,
+`with form.node_operations(handler)` supplies a callable receiving the
+numbered operation and its arguments. Leaving the context restores the
+previous binding. An unbound external operation raises `Fault`.
+
 To compare a generated view with Form, put `nums-reflect.ts` beside its
 generated imports and `form.ts`. Run `./ck text nums/reflect-reference.ck </dev/null`
 from the repository and save the output beside them as `reflect-reference.ts`.
@@ -248,8 +268,11 @@ result as `Reports.java`. Run it with the generated Java packages and
 runtime on the classpath. For C#, pipe `printf csharp` into the reference
 program, compile the resulting `Reports.cs` with the generated packages
 and `Form.cs`, and call `Reports.Check()`. The package check compares
-these three views when their tools are available. The other views have
-no such runtime comparison here.
+these four views when their tools are available. Each reconstructs
+returns from a watched Form call with a failed alternative and repeated
+answers. Each checks that a call cannot be its own parent. The recorded
+step readings belong to the Form run. The other views have no such
+runtime comparison here.
 
 * **What** includes the value, content identifier, blueprint, leaf flag and extent.
   The root has no enclosing blueprint.
