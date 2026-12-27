@@ -1597,6 +1597,43 @@ make ask Q='"selected.ck" open {.declaration .who, .declaration .where .position
 make ask Q='region("/ck.name") cell("selected") {.refused .refusal .who, .refused .recipe-id, .grant-id}'
 ```
 
+### Which calls returned this value?
+
+Use `(q.reply-returns initial budget expected chain grants grantId)` with
+the private inputs above. A checked chain can have no returns. A failed
+check gives no answer. The query replays on demand. Keep the reports
+private alongside the recordings since they include operands, values
+and source.
+
+Each returned frame links its entry, first body step and delivery.
+Follow each site's location to the recording and source path, and its
+origin to expansion or construction evidence when available. The report
+names the binding selected at entry if verified. A quoted recipe alone
+has no binding. The report gives the delivery transition, step across
+windows (excluding replies), value facts, argument count and argument
+identity. That last link explains the invocation. It says nothing about
+human intent.
+
+A return here means a value passed to a shallower continuation. Tail
+calls share a delivery, innermost first. Later failure or retry can
+discard a delivered value. Check the final machine for committed
+answers. The query walks back through history for each delivery, so
+many deliveries can require repeated scans.
+
+For an installed plan call
+`(q.linked-returns packages headId captureId saved operations grants grantId budget expected chain)`.
+Supply the independently approved head, capture, grant and chain IDs.
+The first window must be the verified capture's window. The result
+pairs the checked run with the returns. Each zero-based root index
+links a return to the installed declaration through a verified
+top-level entry and executable identity. This preserves the distinction
+between the compiler's direct quote and a nested quote of equal content.
+
+```sh
+make ask Q='"history.ck" open .returns * {.report .who, .report .when .step, .report .what .value, .body-site .location .source-path}'
+make ask Q='region("/ck.name") cell("history") {.run .run .declaration .who, .root-returns}'
+```
+
 ### When an installed call needs the clock
 
 The isolated evaluator computes unary `id` on the supplied value. It
