@@ -1486,7 +1486,7 @@ static int vouches(H w, uint32_t env) {   /* a writer's (pack code ..) node, in 
 enum { ASK_ROOM_TRAIL = 246, ASK_MKI = 247, ASK_MARKS = 248, ASK_MADE = 249, ASK_SUSPEND = 250, ASK_RESUME = 251, ASK_GIVE = 252, ASK_PEND = 253, LEAF_ARGS = 31, ASIDE_UP = 8, ASIDE_COMPARE = 7, ASIDE_PASS = 4, ASIDE_DURING = 5, ASIDE_HAND = 6, CHOICE_RESUME = 4, CHOICE_PASS = 5, CHOICE_COUNT = 6 };
 /* Where marks stand: the bindings, those made from outside, the room trail, the cells' trail and the rooms. */
 typedef struct { uint32_t bind, out, rtrail, trail, rooms; } Stood;
-typedef struct { H bp; H by; H impl; H leaf; H v; uint32_t cp, given, argn, b, up, cut, since, own, words, pend, kept; uint64_t sees; H a[LEAF_ARGS]; uint32_t read_cell; int64_t told, pc; Stood began; uint32_t gathered; uint32_t preserve, gap, jcow, jpark_cap; uint32_t *jpark; } Suspended;
+typedef struct { H bp; H by; H impl; H leaf; H v; uint32_t cp, given, argn, b, up, cut, since, own, words, pend, kept; uint64_t sees; H a[LEAF_ARGS]; uint32_t path_cell; int64_t told, pc; Stood began; uint32_t gathered; uint32_t preserve, gap, jcow, jpark_cap; uint32_t *jpark; } Suspended;
 static Suspended *who;   /* Each nested call has its own suspended recipe, values and continuation. */
 static int trying, tried_more; static H tried;   /* a call handed to a recipe: its code is tried first, and what it answered kept as an outcome; */
 static int quiet(void) { return W->hand && nfr > W->hand && fr[W->hand].t == F_ASIDE && (fr[W->hand].aux == ASIDE_HAND || fr[W->hand].aux == ASIDE_COMPARE); }
@@ -1872,7 +1872,7 @@ static int misfit(long long op, uint32_t c) { return (uint64_t)op <= FAST && par
 static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
   if (misfit(op, c)) { fault(S_ARITY); return; }
   Status why; int64_t m, n, r = 0;
-  if (op == HOST_TARGET) { if (c) fault(S_ARITY); else W->v = catalogue(HOST_ABI ? HOST_ABI : NO); return; }
+  if (op == CLOCK || op == HOST_TARGET) { if (c) fault(S_ARITY); else if (op == HOST_TARGET) W->v = catalogue(HOST_ABI ? HOST_ABI : NO); else { fb->me.taken += reading; W->v = mki(host.clock(0)); } return; }
   if (op == HAS_TARGET) {
     if (c != 1) fault(S_ARITY);
     else { long long target = catn(a[0]); W->v = truth(target > 0 && (uint64_t)target == HOST_ABI); }
@@ -2060,7 +2060,7 @@ static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64
   int64_t v[6] = { a0, a1, a2, a3, a4, a5 }, m; H a[8] = {0}, x; uint32_t c = cm & 255, n = 0; int num = op >> 8 & 1; Status why;
   if (op == (NOTHING | 512)) {   /* A yielded nothing keeps the last ask's reason or the arithmetic reason encoded by the caller. */
     why = NOTHING_WHY(a0); if (why == S_DECLINED) { fault(S_KIND); faulted(); } if (why != S_OK) W->reason = notice(why); return (Ret){ 0, 4 }; }
-  if ((op & 255) == ASK_SUSPEND) { if (back && who && who->read_cell && (!W->k || fr[W->k].t != F_ALL)) siglongjmp(*back, 1); if (coding != 1 || (a0 && !known(a0))) { fault(S_KIND); faulted(); } suspend((H)a0, (const uint8_t *)(intptr_t)a1, a2, a3, c >= 6 && journal_keep(a4, a5)); return (Ret){ 1, 4 }; }   /* four values do not keep the journal; a later compiler passes the mark in the fifth and sixth */
+  if ((op & 255) == ASK_SUSPEND) { if (back && who && who->path_cell && (!W->k || fr[W->k].t != F_ALL)) siglongjmp(*back, 1); if (coding != 1 || (a0 && !known(a0))) { fault(S_KIND); faulted(); } suspend((H)a0, (const uint8_t *)(intptr_t)a1, a2, a3, c >= 6 && journal_keep(a4, a5)); return (Ret){ 1, 4 }; }   /* four values do not keep the journal; a later compiler passes the mark in the fifth and sixth */
   if ((op & 255) == ASK_MARKS) {          /* 0: a mark where a path code may leave begins, and its place in the journal is answered, one more than it is. A place: the path left, to that mark */
     if (c != 1) { fault(S_KIND); faulted(); }
     if (!coding) return (Ret){ a0 ? a0 : 1, 0 };          /* a leaf the walker calls for itself marks the walker's own state, which no path of its is to put back */
@@ -2076,7 +2076,7 @@ static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64
   if (op == (BOUND | 512) && who && (c == 1 || c == 2)) {   /* Code guards the body visible at this call, optionally through a callee. */
     uint64_t lim = who->impl ? who->sees : act[W->env].lim, via = c == 2 && known(a1) ? bound((H)a1, 0, lim) : 0, b = known(a0) && (c == 1 || via) ? bound((H)a0, 0, via ? sees_of(via, lim, W->env) : lim) : 0;
     H f = b ? B(b)->impl : 0; return (Ret){ !b ? 0 : is_recipe(f) ? KID(f, 0) : E(NO), 4 }; }
-  int terminal = op & 512; op &= 255; if (op == HELD && who) who->read_cell = 1; if (c > 6) c = 6;   /* base.op sets bit 9 only where a fault can leave the call */
+  int terminal = op & 512; op &= 255; if ((op == HELD || op == HOLD) && who) who->path_cell = 1; if (c > 6) c = 6;   /* base.op sets bit 9 only where a fault can leave the call */
   if (op == GATHERED && c < 2) {
     if (!c) return (Ret){ ntk, num ? 0 : 3 };
     H g = cm >> 8 & 1 ? known(a0) : mki(a0);
@@ -2303,7 +2303,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     default:                              /* call, arithmetic, eq, lt, native, parts: children first, in order */
       if (!c) {
         while (b && !apply(b, lim, hand, 0, W->env, 0)) b = bound(nd[x].bp, 0, lim = under(b, lim));
-        if (!b) { if (op == CLOCK) { fb->me.taken += reading; answer(mki(host.clock(0))); } else if (op == HOST_TARGET) answer(catalogue(HOST_ABI ? HOST_ABI : NO)); else fault(S_ARITY); }
+        if (!b) { if (op == CLOCK || op == HOST_TARGET) { base(op, hand, 0, W->env, x); answer(W->v); } else fault(S_ARITY); }
         break; }
       a = in_hand(c); i = 0;              /* the children that stand are valued here: when all are, the node has its values in this step; */
       while (i < c && valued(KID(x, i), &a[i], 0)) i++;      /* else the first that does not is walked, after links of */

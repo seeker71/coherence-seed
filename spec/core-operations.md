@@ -1439,10 +1439,18 @@ On ARM64, pushed calls and yielding recipes reserve space for the return PC and 
 pointers. The compiler moves locals that overlap those slots above them and allocates temporary
 values after the locals. The frame must fit both. The argument mask still describes arguments.
 
-A generator reading cells can suspend into a direct `all` on both processors. A consumer
-that runs between answers could change a cell before replay. In that case the runtime
-declines the suspension before publishing the answer. The ARM compiler still refuses an
-exposed generator that can write cells or invoke native code.
+A generator can read a cell or temporarily change it with `hold` while yielding into a
+direct `all`. The saved frame carries the journal position. Leaving an alternative puts
+back its holds before the next one runs. A consumer between answers could change the
+cell before replay, so a guarded suspension returns to the walker in that case. A
+generator that can publish permanent notes or native effects still needs the walker.
+
+For automatic discovery, store a `form.roots` record of entry IDs in the cell of the
+same name before loading `form/keep.ck`. The compiler follows the normalized calls once
+per ID, including recursive groups. ARM64 prepares a unit at the calls below raw host
+boundaries. The x86_64 backend tries each reachable recipe its emitter accepts. A plain
+list still requests a specific set of attachments. Both backends can read `clock` through
+the same operation as the walker.
 
 Prepared units can gather the first success of `outcome`. A fault or absent result returns
 to the original operation so it can preserve the reason. A repeated fallback around a
