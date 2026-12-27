@@ -374,7 +374,13 @@ identity-restart: ck
 	  mkdir "$$work/cold"; git ls-files '*.ck' | grep -v -x 'nums/compile.ck' > "$$work/nodes"; \
 	  tar -cf "$$work/tree.tar" -T "$$work/nodes"; tar -xf "$$work/tree.tar" -C "$$work/cold"; \
 	  cold() { cp "$$runner" "$$work/cold/next"; mv "$$work/cold/next" "$$work/cold/ck"; \
-	    (cd "$$work/cold"; test ! -e nums/compile.ck; expect_restart cold 'node (#16 [#4 40] [#4 2a])' ./ck run ground/nums-cold.ck); }; \
+	    (region=/ck.cold.$$$$; trap '$(call fb,drop '$$region') >/dev/null 2>&1 || :' EXIT; \
+	      (cd "$$work/cold"; test ! -e nums/compile.ck; export CK_FB=$$region; expect_restart cold 'node (#16 [#4 40] [#4 2a])' ./ck run ground/nums-cold.ck); \
+	      printf 'region("%s") cell("restart native") {.who, .where .edition, .when .ordinal, .how .selection .head-id, .what .value, .why .agreement}\n' "$$region" | ./ck text nums/ask.ck >"$$work/native"; \
+	      printf 'jit.word-bits\t[bytes %s]\t%s\t[bytes %s]\t64\tyes\n' "$${1##*/}" "$$2" "$${1##*/}" | cmp - "$$work/native"; \
+	      if test "$$1" = "$$current"; then \
+	        printf 'region("%s") cell("restart native") .how .selection .replay inspect-plan {.when .step, .how .begin, .who, .how .operands, .why .basis blueprint, .how .emitted}\n' "$$region" | ./ck text nums/ask.ck | cmp - "$$work/replay"; \
+	      fi); }; \
 	  observed() { expect_restart history "node (#16 $$1 [#4 40])" "$$runner" run ground/nums-restart.ck; }; \
 	  cp -R "$$owner" "$$work/prior"; cp "$$receipt" "$$work/prior-receipt"; \
 	  publish 31 > "$$work/out.31" & one=$$!; publish 32 > "$$work/out.32" & two=$$!; \
@@ -388,7 +394,7 @@ identity-restart: ck
 	    export CK_FB=$$region; observed '#33'; unset CK_FB; \
 	    printf 'region("%s") cell("restart plan") inspect-plan {.when .step, .how .begin, .who, .how .operands, .why .basis blueprint, .how .emitted}\n' "$$region" | ./ck text nums/ask.ck >"$$work/replay"; \
 	    printf '0\t0\t(nums.search-op r.literal)\t(list)\tb.missing\t%s\n1\t1\t(nums.search-op r.plus wadd)\t(list %s %s)\tnums.nat-rule\t64\n2\t0\t(nums.search-op r.plus)\t(list)\tb.missing\t64\n3\t0\tnums.search-plan\t(list)\tb.missing\t{| 64}\n' "$$winner" "$$winner" "$$((64-winner))" | cmp - "$$work/replay"); \
-	  cold; lineage "$$current" | cmp - "$$work/chain"; \
+	  cold "$$current" 1; lineage "$$current" | cmp - "$$work/chain"; \
 	  program '(fault (tuple e.image (quote (nums.search-op r.literal))))' > "$$work/lower"; reject "$$work/lower"; cp "$$work/refusal" "$$work/lowered"; \
 	  reject "$$work/watch" < "$$receipt"; cmp "$$work/refusal" "$$work/lowered"; \
 	  refuse_prior() { reject "$$work/watch" < "$$1"; cmp "$$work/expected" "$$work/refusal"; }; \
@@ -402,11 +408,13 @@ identity-restart: ck
 	  cp "$$checkpoint" "$$work/won"; head -c 48 "$$work/won" > "$$checkpoint"; reject "$$work/read" < "$$receipt"; cp "$$work/won" "$$checkpoint"; \
 	  publish "undo.$$winner" > "$$work/rollback"; stale "$$winner"; restored; \
 	  rolled=$$(./ck text "$$work/path"); test "$$rolled" != "$$original"; test "$$rolled" != "$$current"; \
-	  observed '#32'; cold; lineage "$$rolled" > "$$work/rolled-chain"; \
+	  observed '#32'; cold "$$rolled" 2; lineage "$$rolled" > "$$work/rolled-chain"; \
 	  head -2 "$$work/rolled-chain" | cmp - "$$work/chain"; \
 	  cp -R "$$work/prior" "$$work/branch"; publish "branch.$$loser" > "$$work/second"; \
 	  alternate=$$(./ck text ground/nums-publish.ck < "$$work/slot.$$loser"); alternate="$$work/branch/$${alternate##*/}"; \
 	  compare_history() { printf '"%s" compare-history("%s","%s","%s") %s\n' "$$1" "$${1##*/}" "$$2" "$${2##*/}" "$$3" | ./ck text nums/ask.ck; }; \
+	  (receipt="$$work/branch-receipt"; cold "$$alternate" 1); \
+	  if [ "$$(uname -s)" = Darwin ]; then case "$$(uname -m)" in arm64) cpu=x86_64;; *) cpu=arm64;; esac; $(darwin_test_runner); restored; cold "$$rolled" 2; (receipt="$$work/branch-receipt"; cold "$$alternate" 1); fi; \
 	  compare_history "$$rolled" "$$alternate" '{.relation, .common .depth, .common .revision, .left .next .revision, .right .next .revision}' > "$$work/fork"; \
 	  printf 'diverged\t1\t[bytes %s]\t[bytes %s]\t[bytes %s]\n' "$${original##*/}" "$${current##*/}" "$${alternate##*/}" | cmp - "$$work/fork"; \
 	  for pair in "$$original $$rolled" "$$rolled $$current" "$$rolled $$rolled"; do \
@@ -419,7 +427,6 @@ identity-restart: ck
 	    BEGIN {want[1]=start; want[2]=edit; want[3]=undo} \
 	    NF!=4 || $$1!=NR-1 || $$3!="[bytes " want[NR] "]" || (NR>1 && $$2!=last) {exit 1} \
 	    {last=$$3; content[NR]=$$4} END {if (NR!=3 || content[1]==content[2] || content[1]!=content[3]) exit 1}' "$$work/rolled-chain"; \
-	  if [ "$$(uname -s)" = Darwin ]; then case "$$(uname -m)" in arm64) cpu=x86_64;; *) cpu=arm64;; esac; $(darwin_test_runner); restored; cold; fi; \
 	  echo "checkpoint: interrupted initialization retried, a restored older directory failed before lowering, interrupted publication kept the old compiler, one competing edit won, stale and damaged histories refused, rollback skipped the superseded body and native addition returned 42 without nums/compile.ck"
 
 # Record independent checks for a single revision. A failed command keeps its log.
