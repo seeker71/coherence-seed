@@ -457,13 +457,13 @@ define verify_packages
     printf window | ./ck text nums/reflect-reference.ck > "$$work/native.ck"; \
     ./ck run nums/check-returns.ck < "$$work/native.ck" > "$$work/native.out"; \
   fi; \
-  { for p in nums/write.ck nums/compile.ck $$views $$packages; do for l in java python csharp typescript bml rust; do echo "$$p $$l"; done; done; for p in $$views $$gopackages; do echo "$$p go"; done; if [ -n "$$views" ]; then for l in java python csharp typescript bml; do echo "data/linq.ck $$l"; done; fi; } | awk '!seen[$$0]++' > "$$work/renders"; \
-  export work; xargs -P $(RENDERS) -L 1 sh -c 'name="$$work/$$(printf %s "$${0%.ck}" | tr / -).$$1"; if printf "%s\nnums/lang-%s.ck\n" "$$0" "$$1" | ./ck text nums/write-text.ck > "$$name" 2> "$$name.err"; then echo 0 > "$$name.rc"; else echo 1 > "$$name.rc"; fi' < "$$work/renders"; \
+  { if [ -n "$$views" ]; then for l in java csharp go typescript rust; do echo "nums/reflect.ck watch-$$l"; if [ "$$l" != rust ]; then echo "nums/antt.ck watch-$$l"; fi; done; fi; for p in nums/write.ck nums/compile.ck $$views $$packages; do for l in java python csharp typescript bml rust; do echo "$$p $$l"; done; done; for p in $$views $$gopackages; do echo "$$p go"; done; if [ -n "$$views" ]; then for l in java python csharp typescript bml; do echo "data/linq.ck $$l"; done; fi; } | awk '!seen[$$0]++' > "$$work/renders"; \
+  export work; xargs -P $(RENDERS) -L 1 sh -c 'name="$$work/$$(printf %s "$${0%.ck}" | tr / -).$$1"; case "$$1" in watch-*) unit=$${0#nums/}; lens="ground/$${unit%.ck}-$${1#watch-}.ck";; *) lens="nums/lang-$$1.ck";; esac; if printf "%s\n%s\n" "$$0" "$$lens" | ./ck text nums/write-text.ck > "$$name" 2> "$$name.err"; then echo 0 > "$$name.rc"; else echo 1 > "$$name.rc"; fi' < "$$work/renders"; \
   rendered=$$(ls "$$work"/*.rc | wc -l | tr -d ' '); asked=$$(wc -l < "$$work/renders" | tr -d ' '); \
   test "$$rendered" = "$$asked" || { echo "a render did not run, or two wrote one file: $$rendered results of $$asked renders"; exit 1; }; \
   answered() { for f in "$$@"; do case "$$f" in *.rc) continue;; esac; test "$$(cat "$$f.rc")" = 0 && test -s "$$f" && ! grep -q '^fault ' "$$f" || { echo "  $$f did not answer text"; head -c 500 "$$f"; cat "$$f.err" 2>/dev/null | head -c 500; echo; return 1; }; done; }; \
   answered "$$work"/*.python "$$work"/*.csharp "$$work"/*.typescript "$$work"/*.java "$$work"/*.bml "$$work"/*.rust "$$work"/*.go; \
-  if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then \
+  if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then for rc in "$$work"/*.watch-*.rc; do answered "$${rc%.rc}"; done; \
     reason_holds() { tr '\n' ' ' < "$$1" | sed 's/  *\*  */ /g; s/  */ /g' | grep -Fq "open bmf.each $$why"; }; \
     why=$$(./ck text lens/to-words.ck lens/all.ck < nums/reasons.ck | awk -F'"' '/write.row bmf.each/{seen=1} seen && /"open"/{print $$4;exit}'); test -n "$$why"; \
     for lang in java typescript rust go; do \
@@ -597,7 +597,7 @@ define verify_packages
       echo "packages: Java agrees with Form on values, reflection reports and nested reports"; \
       watched="$$work/java-observed"; mkdir "$$watched"; \
       for pair in reflect:Reflection antt:WordArithmetic; do \
-        unit=$${pair%:*}; printf 'nums/%s.ck\nground/%s-java.ck\n' "$$unit" "$$unit" | ./ck text nums/write-text.ck > "$$watched/$${pair#*:}.java" || exit 1; \
+        unit=$${pair%:*}; cp "$$work/nums-$$unit.watch-java" "$$watched/$${pair#*:}.java" || exit 1; \
       done; \
       ./ck text nums/observe-java.ck > "$$watched/CallWindow.java" || exit 1; \
       printf java-observed | ./ck text nums/reflect-reference.ck > "$$watched/Observed.java" || exit 1; \
@@ -627,7 +627,7 @@ define verify_packages
     watched="$$work/cs-observed"; mkdir "$$watched"; \
     cp "$$work/Form.cs" "$$cw/bmf-items.cs" "$$cw/nums-part.cs" "$$cw/nums-classes.cs" "$$cw/nums-substitution.cs" "$$watched/"; \
     for unit in reflect antt; do \
-      printf 'nums/%s.ck\nground/%s-csharp.ck\n' "$$unit" "$$unit" | ./ck text nums/write-text.ck > "$$watched/$$unit.cs" || exit 1; \
+      cp "$$work/nums-$$unit.watch-csharp" "$$watched/$$unit.cs" || exit 1; \
     done; \
     ./ck text nums/observe-csharp.ck > "$$watched/Observe.cs" || exit 1; \
     printf cs-observed | ./ck text nums/reflect-reference.ck > "$$watched/Test.cs" || exit 1; \
@@ -689,7 +689,7 @@ define verify_packages
     watched="$$gd/watched"; mkdir "$$watched" "$$watched/reflect" "$$watched/antt" "$$watched/check"; \
     cp "$$gd/form.go" "$$gd/go.mod" "$$watched/"; \
     for unit in reflect antt; do \
-      printf 'nums/%s.ck\nground/%s-go.ck\n' "$$unit" "$$unit" | ./ck text nums/write-text.ck > "$$watched/$$unit/body.go" || exit 1; \
+      cp "$$work/nums-$$unit.watch-go" "$$watched/$$unit/body.go" || exit 1; \
       printf 'nums/%s.ck' "$$unit" | ./ck text nums/observe-go.ck > "$$watched/$$unit/observe.go" || exit 1; \
     done; \
     printf go-observed | ./ck text nums/reflect-reference.ck > "$$watched/check/main.go" || exit 1; \
@@ -848,7 +848,7 @@ define verify_packages
         grep -q '^fault ' "$$watched/refusal" || exit 1; \
       done; \
       printf '%s/aliases.ck\n%s/both.ck\n' "$$watched" "$$watched" | ./ck text nums/write-text.ck > "$$watched/twins.rs"; \
-      printf 'nums/reflect.ck\nground/reflect-rust.ck\n' | ./ck text nums/write-text.ck > "$$watched/reflect.rs"; \
+      cp "$$work/nums-reflect.watch-rust" "$$watched/reflect.rs"; \
       ./ck text nums/observe-rust.ck > "$$watched/observe.rs"; \
       printf rust-observed | ./ck text nums/reflect-reference.ck > "$$watched/main.rs"; \
       (cd "$$watched" && rustc --edition 2021 -o reports main.rs && ./reports) || { echo "Rust return capture failed"; exit 1; }; \
@@ -995,8 +995,8 @@ define verify_packages
     wait $$deep_good || { echo "the Rust run of a recursion a million deep, a tail recursion a million turns and a runaway up does not answer as decided"; exit 1; }; \
     wait $$deep_planted || { echo "a planted wrong answer of a recursion a million deep was not found by the Rust run"; exit 1; }; \
     echo "packages: wrong Rust programs (a cut whose part has answered that leaves the choices of its scope open, a recover that does not close the choices its body opened, a cut that does not close its choice, a lazy bound in flight that takes the node, a held that reads the cell of another key, a held that takes the older of a hold and a note, an unbound word that faults with another reason, a kind taken for a word with no binding, an entry that does not keep its number, a range, a division, an iterator, an equal, a count, a holds, a join, a text length, a pack, a part of another shape, a shift, a field's edge, a template slot, an offer that answers nothing as an answer, a first without its fallback, a need that always answers, an unsigned compare read as signed, an unsigned division read as signed, a charAt that answers 0 for an absent place, an escape that is another letter, a radix of sixteen that is eight, the end of a string one place late, a bound that answers the first binding, a bind that binds the implementation to the entry, a runtime that forgets the state a bind made, a closing that puts the call's arguments before its values, a closing that forgets its values, a close that takes what is no recipe, a room that leaves out its head, a room taken for a negative size, a room past the end of the area, a step that answers its first answer only, a step that runs nothing, a step that answers otherwise than the evaluator gives its answers, a choice that does not start each of its parts from its own state, an all that does not put back what it did, an attempt that does not put back what a fault found, a hold that does not copy a map a mark shares, a note that a fail takes back, a read that takes the older of a hold and a note, a mark that forgets the rooms, a mark that forgets the bindings, a loop over answers that does not put back the state each answer left, a first, a first with a fallback and a take-one that go on in another answer's state, a first with a lazy fallback that asks it when it has answered, a some that does not go on in the state of the answer it asked or does not put back what it asked, a map, a flat map or a gathered list that forgets the state each answer left, a function that answers nothing and keeps what it did, a step that is run without the bindings of the state it is asked in, a layer that does not seal what its answers bound, a surface form (tuple, if, first, when, not) that takes a node of any number of places, a surface form that reads a hole from the wrong place or a rest from the wrong place, a row taken for a surface row that is not, an unsigned compare done signed, an unsigned division done signed) and thirteen wrong references (the four and an evaluation, the reason of a fault, an offer, a first, the equal of two instances, a charAt, a digitValue, an unquote, an integer) were each found by the Rust run"; \
-  else echo "packages: the Rust was not built and not run: no rustc found"; fi; ) > "$$work/rust.out" 2>&1 & rust=$$!; \
-  if command -v deno > /dev/null 2>&1; then \
+  else echo "packages: the Rust was not built and not run: no rustc found"; fi; ) > "$$work/rust.out" 2>&1 & rust_job=$$!; \
+  ( if command -v deno > /dev/null 2>&1; then \
     ts="$$work/ts"; mkdir "$$ts"; \
     modules=; for p in $$packages; do m=$$(named "$$p"); cp "$$work/$$(named "$$p").typescript" "$$ts/$$m.ts"; modules="$$modules ./$$m.ts"; done; \
     for p in part bml-link bml-methods; do grep -q '^import {[^}]*} from "\./bmf-items\.ts";$$' "$$ts/nums-$$p.ts" && ! grep -q '^export function at(' "$$ts/nums-$$p.ts" || { echo "the TypeScript of $$p does not import Items, or copies it"; exit 1; }; done; \
@@ -1023,7 +1023,7 @@ define verify_packages
     cp "$$ts/form.ts" "$$ts/bmf-items.ts" "$$ts/nums-part.ts" "$$ts/nums-classes.ts" "$$ts/nums-substitution.ts" "$$watched/"; \
     ./ck text nums/observe-typescript.ck </dev/null > "$$watched/observe.ts" || exit 1; \
     for unit in reflect antt; do \
-      printf 'nums/%s.ck\nground/%s-typescript.ck\n' "$$unit" "$$unit" | ./ck text nums/write-text.ck > "$$watched/nums-$$unit.ts" || exit 1; \
+      cp "$$work/nums-$$unit.watch-typescript" "$$watched/nums-$$unit.ts" || exit 1; \
       printf 'nums/%s.ck' "$$unit" | ./ck text nums/observe-typescript.ck >> "$$watched/nums-$$unit.ts" || exit 1; \
     done; \
     printf ts-observed | ./ck text nums/reflect-reference.ck > "$$watched/test.ts" || exit 1; \
@@ -1147,20 +1147,7 @@ define verify_packages
     drained mutate; \
     echo "packages: wrong TypeScript programs (a held whose loop does not turn again after a cell of another key, a cut whose part has answered that leaves the choices of its scope open, a recover that does not close the choices its body opened, a run that faults full activations before a million frames, a cut that does not close its choice, a lazy bound in flight that takes the node, a held that reads the cell of another key, a held that takes the older of a hold and a note, an unbound word that faults with another reason, a kind taken for a word with no binding, an entry that does not keep its number, a range, a division, an iterator, an equal, a count, a holds, a text length, a pack, a part of another shape, a limit, a template slot, a join, an offer, a first, a lazy fallback asked at once, a need, the equal of two instances, a wrapping sum, an unsigned compare, an unsigned division, a byte past the end that answers, an escape, a radix, an end of the string, a bound that answers the first binding, a bind that drops an older one, a runtime that forgets the state a bind made, a closing that puts the call's arguments before its values, a closing that forgets its values, a close that takes what is no recipe, a room that leaves out its head, a room taken for a negative size, a room past the end of the area, a step that answers its first answer only, a step that runs nothing, a step that answers otherwise than the evaluator gives its answers, a choice that does not start each of its parts from its own state, an all that does not put back what it did, an attempt that does not put back what a fault found, a hold that does not copy a map a mark shares, a note that a fail takes back, a read that takes the older of a hold and a note, a mark that forgets the rooms, a mark that forgets the bindings, a loop over answers that does not put back the state each answer left, a first, a first with a fallback and a take-one that go on in another answer's state, a first with a lazy fallback that asks it when it has answered, a some that does not go on in the state of the answer it asked or does not put back what it asked, a map, a flat map or a gathered list that forgets the state each answer left, a function that answers nothing and keeps what it did, a step that is run without the bindings of the state it is asked in, a layer that does not seal what its answers bound, a surface form (tuple, if, first, when, not) that takes a node of any number of places, a surface form that reads a hole from the wrong place or a rest from the wrong place, a row taken for a surface row that is not, an unsigned compare done signed, an unsigned division done signed) and fourteen wrong references, an evaluation and the reason of a fault among them, were each found by the independent run"; \
     fi; \
-  else echo "packages: the TypeScript was not type-checked and not run: no deno found"; fi; \
-  wait $$go || { cat "$$work/go.out"; echo "packages: the Go did not hold"; exit 1; }; cat "$$work/go.out"; \
-  match_returns() { ( \
-    if [ -f "$$1/addition.ck" ] && [ -f "$$2/addition.ck" ]; then \
-      for d in "$$1" "$$2"; do \
-        printf '"%s/addition.ck" open .reports * {.where .content,.why .arguments-id,.what .content,.how .call-number,.when .ordinal}\n' "$$d" | ./ck text nums/ask.ck > "$$d/matched" || exit 1; \
-        test -s "$$d/matched" || exit 1; \
-      done; \
-      cmp "$$1/matched" "$$2/matched" || { echo "$$3 disagree on AnTT return evidence"; exit 1; }; \
-    fi; \
-  ); }; \
-  match_returns "$$work/go/watched" "$$work/ts-observed" "Go and TypeScript" || exit 1; \
-  match_returns "$$work/java-observed" "$$work/cs-observed" "Java and C#" || exit 1; \
-  wait $$rust || { cat "$$work/rust.out"; echo "packages: the Rust did not hold"; exit 1; }; cat "$$work/rust.out"; \
+  else echo "packages: the TypeScript was not type-checked and not run: no deno found"; fi; ) > "$$work/typescript.out" 2>&1 & typescript_job=$$!; \
   if [ -z "$${PACKAGES_COUNTS_TO:-}" ] && [ -f ground/holes-package.ck ]; then \
   hw="$$work/holes"; mkdir "$$hw"; want='13 x 6'; ran=; \
   for l in typescript go rust java csharp python; do printf 'ground/holes-package.ck\nnums/lang-%s.ck\n' "$$l" | ./ck text nums/write-text.ck > "$$work/holes-package.$$l" 2> "$$work/holes-package.$$l.err" || { head -c 300 "$$work/holes-package.$$l" "$$work/holes-package.$$l.err"; echo "holes: the $$l of an interface with holes was not written"; exit 1; }; done; \
@@ -1332,6 +1319,20 @@ define verify_packages
   fi; \
   echo "packages: every operator a package can load (ground/package-operations.ck) is written, run and compared with run code over the edges of an int in $$ran, and a shift written as one that fills with zeros is found in each"; \
   fi; \
+  wait $$typescript_job || { cat "$$work/typescript.out"; echo "packages: the TypeScript did not hold"; exit 1; }; cat "$$work/typescript.out"; \
+  wait $$go || { cat "$$work/go.out"; echo "packages: the Go did not hold"; exit 1; }; cat "$$work/go.out"; \
+  match_returns() { ( \
+    if [ -f "$$1/addition.ck" ] && [ -f "$$2/addition.ck" ]; then \
+      for d in "$$1" "$$2"; do \
+        printf '"%s/addition.ck" open .reports * {.where .content,.why .arguments-id,.what .content,.how .call-number,.when .ordinal}\n' "$$d" | ./ck text nums/ask.ck > "$$d/matched" || exit 1; \
+        test -s "$$d/matched" || exit 1; \
+      done; \
+      cmp "$$1/matched" "$$2/matched" || { echo "$$3 disagree on AnTT return evidence"; exit 1; }; \
+    fi; \
+  ); }; \
+  match_returns "$$work/go/watched" "$$work/ts-observed" "Go and TypeScript" || exit 1; \
+  match_returns "$$work/java-observed" "$$work/cs-observed" "Java and C#" || exit 1; \
+  wait $$rust_job || { cat "$$work/rust.out"; echo "packages: the Rust did not hold"; exit 1; }; cat "$$work/rust.out"; \
   touch "$$work/counts"; if [ -n "$${PACKAGES_COUNTS_TO:-}" ]; then cp "$$work/counts" "$$PACKAGES_COUNTS_TO"; wait; exit 0; fi; \
   if [ -n "$$base" ] && [ -n "$$based" ]; then wait $$based 2> /dev/null || :; status=$$(cat "$$work/base.status" 2> /dev/null || echo unsaid); [ "$$status" = 0 ] || { tail -20 "$$work/base.out"; echo "packages: the run that counts $(BASE) ended with status $$status, and the lines above are all it said"; echo "packages: the counts of $(BASE) ($$short) were not asked: its packages did not hold under this check"; exit 1; }; \
     grep '^packages: .* counted under their own$$' "$$work/base.out" || :; \
