@@ -2144,6 +2144,39 @@ the proof from a different implementation into the decision leaves the raw
 node inspectable without presenting it as a publication. Reflection grants
 no authority to install code.
 
+### Which installed declaration ran as native code?
+
+For a live NUMS integer function, call
+`(run.observe-installed packages head owner args expected)`.
+This runs the selected declaration once. The observation includes the
+installed plan and its source position, the build artifact, target, image,
+arguments, result and expected integer. Frame fallback cannot supply the
+answer. Reference mode, an obsolete head or an unsupported signature gives
+no observation. The expectation compares the result after execution.
+Installation checks and any required proof still precede execution.
+
+Keep the observation private. Save its digest independently. In a process
+with the same installation and backend, ask
+`(q.check-native packages source head owner pin observation)`.
+The checker resolves the current declaration and its lowering again,
+compares the native build and checks the supplied pin. It does not invoke
+the saved image. The source label comes from the caller. A trusted pin
+identifies the recorded result. Recomputing a pin from untrusted input
+cannot establish that a call happened.
+
+`make identity-restart` reads the report from a private cold process.
+While the region is available, ask the report for the observation, then
+follow its selection into the steps that constructed the plan.
+
+```sh
+make ask Q='region("/ck.name") cell("restart native") {.who, .where .position, .when .ordinal, .what .value, .how .target, .why .expected, .why .agreement}'
+make ask Q='region("/ck.name") cell("restart native") .how .selection .replay inspect-plan {.who, .how .operands, .how .emitted}'
+```
+
+The same result can come from competing revisions. Compare
+`.when .revision` and `.when .parent` to the journals. The artifact under
+`.how` identifies content, meaning and target-specific execution separately.
+
 ### Which publication matches a native call
 
 For a tagged comparison in a private window, the fence looks up the
