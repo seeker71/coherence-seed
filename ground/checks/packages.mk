@@ -105,6 +105,7 @@ KINDS_KEPT_BYTES := 33554432
 KINDS_KEY = { shasum -a 256 ck; $(FIND_NODES) ! -path './nums/kinds.ck' ! -path './ice/seed.ck' -print | LC_ALL=C sort | tr '\n' '\0' | xargs -0 shasum -a 256; } | shasum -a 256 | cut -c1-64
 BASE_COUNTS = $(if $(TURN),$(TURN_DIR)/base-counts,$(CURDIR)/.ck-base-counts)
 BASE_COUNTS_BYTES := 1048576
+PACKAGE_COMPARISON_INPUTS := nums/queries.ck nums/compilers-apart.ck nums/libraries.ck nums/runtime-text.ck nums/runtime-entries.ck
 GO_CACHE = $(if $(TURN),$(TURN_DIR)/go-build,$(CURDIR)/.ck-go-build)
 GO_CACHE_BYTES := 536870912
 GO = $(if $(TURN),$(TURN) "$(GO_CACHE).lock" )env GOCACHE="$(GO_CACHE)" GOFLAGS=-mod=mod GOPROXY=off go
@@ -321,12 +322,12 @@ define verify_packages
     if [ -z "$$base" ]; then held="git names no $(BASE) here, so it is held against nothing"; \
     elif git diff --quiet "$$base" -- . && [ -z "$$(git ls-files -o --exclude-standard)" ]; then held="this tree is $(BASE)'s own, so the count is its"; base=; \
     else short=$$(printf %s "$$base" | cut -c1-7); \
-      counted=$$({ echo "$$base"; echo "$(CC) $(CFLAGS)"; $(CC) --version; shasum -a 256 ground/checks/packages.mk nums/queries.ck nums/compilers-apart.ck nums/libraries.ck nums/runtime-text.ck | cut -c1-64; echo "$${JAVA_HOME:-}"; \
+      counted=$$({ echo "$$base"; echo "$(CC) $(CFLAGS)"; $(CC) --version; shasum -a 256 ground/checks/packages.mk $(PACKAGE_COMPARISON_INPUTS) | cut -c1-64; echo "$${JAVA_HOME:-}"; \
         for tool in "javac -version" "deno --version" "go version" "rustc --version" "dotnet --version"; do $$tool 2>&1 || echo "no $$tool"; done; uname -sm; } | shasum -a 256 | cut -c1-64); \
       if [ -s "$(BASE_COUNTS)/$$counted" ]; then touch "$(BASE_COUNTS)/$$counted"; cp "$(BASE_COUNTS)/$$counted" "$$work/base.counts"; based=; \
         echo "packages: the counts of $(BASE) ($$short) were asked by an earlier run at the same content, kept in $(BASE_COUNTS)"; \
       else ( trap 'echo $$? > "$$work/base.status"' EXIT; bt="$$work/base"; mkdir "$$bt"; git archive "$$base" | tar -x -C "$$bt"; \
-        cp ground/checks/packages.mk "$$bt/ground/checks/"; cp nums/queries.ck nums/compilers-apart.ck nums/libraries.ck nums/runtime-text.ck "$$bt/nums/"; \
+        cp ground/checks/packages.mk "$$bt/ground/checks/"; cp $(PACKAGE_COMPARISON_INPUTS) "$$bt/nums/"; \
         cd "$$bt" || exit 1; \
         $(MAKE) --no-print-directory ck; \
         counts() { PACKAGES_COUNTS_TO="$$work/base.counts" $(MAKE) --no-print-directory TURN="$(TURN)" TURN_DIR="$(TURN_DIR)" held-back-packages; }; \
@@ -647,6 +648,7 @@ define verify_packages
     mkdir "$$gd/reflect" "$$gd/reports"; cp "$$work/nums-reflect.go" "$$gd/reflect/body.go"; \
     printf go | ./ck text nums/reflect-reference.ck > "$$gd/reports/main.go"; \
     (cd "$$gd" && $(GO) run ./reports) || { echo "Go reflection differs from Form"; exit 1; }; \
+    echo "packages: Go agrees with Form on values, reflection reports and nested reports"; \
     ! grep -q '{ return nil }' "$$gd/form.go" || { echo "the Go runtime has a function that answers nothing"; exit 1; }; \
     grep -q '^func Count(' "$$gd/form.go" && grep -q '^func Shr(' "$$gd/form.go" && grep -q '^func Load(' "$$gd/form.go" && grep -q 'return ported("load", ' "$$gd/form.go" && grep -q 'panic(Fault{"cas"})' "$$gd/form.go" || { echo "the Go runtime writer did not write the operations, or an operation it does not run does not fault with its name"; exit 1; }; \
     for pair in $$(modules go); do p=$${pair%%:*}; d=$${pair##*:}; mkdir "$$gd/$$d"; \
@@ -792,6 +794,7 @@ define verify_packages
     if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then \
       cp "$$work/nums-reflect.rust" "$$rd/reflect.rs"; printf rust | ./ck text nums/reflect-reference.ck > "$$rd/reports.rs"; \
       (cd "$$rd" && rustc --edition 2021 -o reports reports.rs && ./reports) || { echo "Rust reflection differs from Form"; exit 1; }; \
+      echo "packages: Rust agrees with Form on values, reflection reports and nested reports"; \
     fi; \
     test -z "$$(tr '\n' ' ' < "$$rd/form.rs" | grep -Eo 'fn [a-z_0-9]+\([^)]*\) -> [A-Za-z<>]+ \{ *Val::Nothing *\}' | grep -v '^fn default(' || true)" || { echo "the Rust runtime has a function that answers nothing"; exit 1; }; \
     grep -q '^pub fn count(' "$$rd/form.rs" && grep -q '^pub fn shr(' "$$rd/form.rs" && grep -q '^pub fn load(' "$$rd/form.rs" && grep -q 'fault(entry("load"))' "$$rd/form.rs" || { echo "the Rust runtime writer did not write the operations, or an operation it does not run does not fault with its name"; exit 1; }; \
