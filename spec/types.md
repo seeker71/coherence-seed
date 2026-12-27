@@ -171,9 +171,10 @@ its key. A made-up bank has two keys into one table, two of two columns, one int
 check follows a key in C# from a row of a made class.
 
 By hand, in a session on macOS with PostgreSQL 14: the two targets on servers with the locales `en_US` and `C`, which gave the same
-octets; the two queries on the server, with the same rows but for the digits of an amount, `12.50` beside `12.5`; a schema of 83 tables; and nine foreign keys of a small shop, two
-keys into one table, one of two columns and one into its own table among them, each followed from every row and from a query on PostgreSQL and on a SQLite file,
-with the same rows but for the digits of an amount.
+octets; the two queries on the server, with the same rows but for the digits of an amount, `12.50` beside `12.5`; a schema of 83
+tables; and nine foreign keys of a small shop, two keys into one table, one of two columns and one into its own table among them,
+each followed from every row and from a query on PostgreSQL and on a SQLite file, with the same rows but for the digits of an
+amount.
 
 ## What is not covered
 
