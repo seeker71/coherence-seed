@@ -2177,6 +2177,16 @@ The same result can come from competing revisions. Compare
 `.when .revision` and `.when .parent` to the journals. The artifact under
 `.how` identifies content, meaning and target-specific execution separately.
 
+The cold process also compares native alignment with the Form reference.
+Rounding 33 up to a multiple of 8 gives 40. An already aligned 40 gives
+the same result. Each observation binds its arguments and expectation,
+so their pins differ. The framebuffer keeps the case with a deliberately
+wrong expectation of 41.
+
+```sh
+make ask Q='region("/ck.name") cell("restart alignment") {.who, .how .arguments, .what .value, .why .expected, .why .agreement}'
+```
+
 ### Which publication matches a native call
 
 For a tagged comparison in a private window, the fence looks up the
