@@ -395,7 +395,9 @@ holds the operation's number.
   the holds as the walker would have, a hold on the cells' trail where a choice is open or the
   function is suspended. A host call, a `file` that sends or writes, and an area written by `store`
   or `cas` cannot be put back: code with a recipe to fall back on declines before the host call and
-  the file, and the walker does them.
+  the file, and the walker does them. A recipe that reaches such a store and can decline behind it gets
+  no code (`store-made-twice`, `emit.twice`), and those it is compiled beside keep theirs. A writer of code
+  that no walker runs again, a leaf C or `native` calls by itself, notes the empty list for `emit.walker-behind`.
 - 248 is a mark where a path code may leave begins (0: the answer is a number to give back), and
   the path left (that number): the cells, the bindings and the rooms made since are put back as a fail
   to the walker's choice point puts them back, and the notes stand. Code asks it at the next
