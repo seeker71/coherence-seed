@@ -2239,11 +2239,20 @@ No saved call or candidate code runs.
 
 The verdict says nothing about who wrote the record, whether the
 reported call actually happened, or whether its saved result is true.
-`nums.watch-segment` checks every retained attributed comparison before
-running a continuation. A verdict other than `proved` refuses the
-restart. Ordinary dispatch rows carry no such proof claim. They keep
-their original structural checks. Earlier segments and omitted records
-remain outside this check.
+Both `nums.watch-segment` and `nums.watch-chain` check retained
+attributed calls against the installation journal for the entry.
+Restore the journal and install the verified image before resuming.
+Each call needs a proved comparison and a review tip at which its
+publication was current. Positions may repeat or advance across the
+supplied windows. A missing tip, a sibling branch or a move backwards
+refuses the action. A single segment cannot establish the order of
+earlier windows. Ordinary dispatch rows still get structural checks.
+Omitted calls remain unknown.
+
+A successful native installation survives a failed Form choice.
+The publication record and the verified addition evidence survive
+with it. A rejected replacement advances the review history while
+the prior publication stays selected.
 
 ### Which installation history fits a watched call?
 
@@ -2283,11 +2292,10 @@ For a restart tied to a specific installation, use
 `(nums.watch-journal stream pin raw expected entry runKey capacity limit action)`.
 The first two arguments identify the live attempts stream and its
 approved digest. The rest match `nums.watch-chain`. Before invoking
-the action, this path checks the existing chain and proofs, requires
-each retained comparison to match the journal, and checks that review
-positions never go backwards. Repeated positions are valid. Omitted
-calls remain unknown. The ordinary watch reader can still inspect
-earlier recordings without a journal tip.
+the action, this path also requires the pinned journal to agree with
+the installed entry's history for retained calls. Every retained row
+needs attribution. Use `audit-chain` to inspect earlier recordings
+without a review tip.
 
 ### Comparing two installation journals
 
