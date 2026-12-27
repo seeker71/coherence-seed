@@ -224,7 +224,8 @@ compares resume, cut, hold, note, take, bind and host calls with the walker.
 The fence (`form/fence.ck`) holds every answer of a fenced call to the code's answer in the same
 place, and the walk's end to the code's, and names the place that differs; a call whose code kept
 a choice is handed to it with the code, which it runs again as it enters, in the state the call met,
-for up to 256 answers or until the code declines.
+for up to 256 answers or until the code declines. The walk's later answers have nothing to be held to and pass on
+as they come.
 A run that notes `"fence heals"` yes heals there instead of faulting: the fence takes the binding's faster form
 away (`(fast e no)`), so the binding's own recipe answers this call and every later one, and with it the faster
 form of every binding whose code holds that code: when the compiler gathers a family it notes each callee's
