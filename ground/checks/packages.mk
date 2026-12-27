@@ -999,6 +999,16 @@ define verify_packages
     if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then \
     cp "$$work/nums-antt.typescript" "$$ts/nums-antt.ts"; cp "$$work/nums-reflect.typescript" "$$ts/nums-reflect.ts"; ./ck text nums/reflect-reference.ck </dev/null > "$$ts/reflect-reference.ts"; \
     (cd "$$ts" && deno check reflect-reference.ts && deno run reflect-reference.ts); \
+    watched="$$work/ts-observed"; mkdir "$$watched"; \
+    cp "$$ts/form.ts" "$$ts/bmf-items.ts" "$$ts/nums-part.ts" "$$ts/nums-classes.ts" "$$ts/nums-substitution.ts" "$$watched/"; \
+    ./ck text nums/observe-typescript.ck </dev/null > "$$watched/observe.ts" || exit 1; \
+    for unit in reflect antt; do \
+      printf 'nums/%s.ck\nground/%s-typescript.ck\n' "$$unit" "$$unit" | ./ck text nums/write-text.ck > "$$watched/nums-$$unit.ts" || exit 1; \
+      printf 'nums/%s.ck' "$$unit" | ./ck text nums/observe-typescript.ck >> "$$watched/nums-$$unit.ts" || exit 1; \
+    done; \
+    printf ts-observed | ./ck text nums/reflect-reference.ck > "$$watched/test.ts" || exit 1; \
+    (cd "$$watched" && deno check test.ts && deno run --allow-write=. test.ts) || exit 1; \
+    replay_returns "$$watched" TypeScript "parallel closed interrupted addition" stale || exit 1; \
     mkdir "$$work/ts-probe"; cp "$$ts/form.ts" "$$work/ts-probe/"; \
     printf 'import { count } from "./form.ts";\nexport const n: number = count([1]);\n' > "$$work/ts-probe/clean.ts"; \
     printf 'export const n: number = "text";\n' > "$$work/ts-probe/broken.ts"; \
@@ -1119,6 +1129,13 @@ define verify_packages
     fi; \
   else echo "packages: the TypeScript was not type-checked and not run: no deno found"; fi; \
   wait $$go || { cat "$$work/go.out"; echo "packages: the Go did not hold"; exit 1; }; cat "$$work/go.out"; \
+  if [ -f "$$work/go/watched/addition.ck" ] && [ -f "$$work/ts-observed/addition.ck" ]; then \
+    for d in "$$work/go/watched" "$$work/ts-observed"; do \
+      printf '"%s/addition.ck" open .reports * {.where .content,.why .arguments-id,.what .content,.how .call-number,.when .ordinal}\n' "$$d" | ./ck text nums/ask.ck > "$$d/matched" || exit 1; \
+      test -s "$$d/matched" || exit 1; \
+    done; \
+    cmp "$$work/go/watched/matched" "$$work/ts-observed/matched" || { echo "Go and TypeScript disagree on AnTT return evidence"; exit 1; }; \
+  fi; \
   wait $$rust || { cat "$$work/rust.out"; echo "packages: the Rust did not hold"; exit 1; }; cat "$$work/rust.out"; \
   if [ -z "$${PACKAGES_COUNTS_TO:-}" ] && [ -f ground/holes-package.ck ]; then \
   hw="$$work/holes"; mkdir "$$hw"; want='13 x 6'; ran=; \

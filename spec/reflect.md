@@ -309,6 +309,28 @@ source labels. It also follows the carry calculation and audits two AArch64
 images as data. Changing the first operand of the sum from register one
 to register zero conflicts with the supplied goal. Neither image runs.
 
+### Recording TypeScript generators
+
+The [TypeScript lens](../ground/reflect-typescript.ck) uses the same
+openings. Run `./ck text nums/observe-typescript.ck </dev/null > observe.ts`
+beside the generated modules. Append the output of
+`printf nums/reflect.ck | ./ck text nums/observe-typescript.ck` to the
+selected reflection module, giving its registered path. Do the same for
+each selected package with its own path.
+
+Import `CallWindow` from `./observe.ts`. Use `w.run(() => walk.next())`
+for each synchronous step of a generator. The first step assigns its
+window. Each yield restores the caller until the generator resumes.
+Resuming in another window faults and closes the walk. Exhaust it or
+call `w.run(() => walk.return(undefined))` before `w.finish()`.
+The scope ends when the callback returns, including a callback that
+returns a promise. Save the answer with `nodeRecords` from `./form.ts`.
+
+The package check alternates two walks and makes unrelated calls between
+yields. When both tools are present, it also compares the ordered recipe,
+argument and result identities, call numbers and return ordinals from
+the Go and TypeScript carry and image audits.
+
 ## A value and its occurrences
 
 `reflect.inspect` returns a `reflect.report` in NUMS. The fields are nodes, so a second
