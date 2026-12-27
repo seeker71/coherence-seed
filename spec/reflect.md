@@ -173,11 +173,26 @@ Call numbers are local to a watched key in one run. Compare links only
 within the same recorded window. Nesting alone cannot establish which
 returned value a caller used.
 
-The limit bounds retained answers. Later answers still run and count
-toward `omitted`. A call with no answer has no return report. A saved
-window includes the values, which may themselves contain private data.
-Keep it within the original access boundary. To share a subset, project
-only the fields the reader may see.
+Read `activations` in entry order and `reports` in return order. Each
+entry pairs `started` with the nearest watched `caller` or `b.missing`.
+The observer keeps entries even when an alternative backtracks. At
+close it checks each retained caller against earlier entries and
+matches returns to their recorded calls wherever both are retained.
+
+```sh
+make ask Q='"returns.ck" open .activations * {.started .watched, .started .call-number, .caller blueprint}'
+make ask Q='"returns.ck" open {.omitted-calls, .omitted}'
+```
+
+The limit applies separately to each list. `omitted-calls` counts later
+entries and `omitted` counts later answers. A nested call can return
+within the answer limit after the entry list fills. A call without a
+retained return has no recorded outcome here. Its absence alone cannot
+distinguish failure, a fault or a return beyond the limit.
+
+A saved window includes the values, which may themselves contain private
+data. Keep it within the original access boundary. To share a subset,
+project only the fields the reader may see.
 
 In Form, load `nums/kind-observe.ck` before the packages being observed.
 Use `kinds.begin-answers` with the limit before installing wrappers.
