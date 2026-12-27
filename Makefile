@@ -2440,6 +2440,8 @@ ice-image: ck
 	  halves() { ls "$$d/held/d-code" | sed -n "s/$$1\$$//p"; }; is "$$(halves -code)" "$$(halves -lens)" 'kept code over its cap: every entry left has both its halves'; [ -n "$$(halves -code)" ] && [ ! -e "$$d/held/d-code/e00-lens" ] || { echo "  kept code over its cap: the entry written first was not taken away, or all were"; fail=1; }; \
 	  words '(seq (step (read (file "region/places.ck"))) (let p (fb.area-at) c (p + ((fb.children-area) * (fb.area-record))) k {a | (load (fb.head-area) ((p + (a * (fb.area-record))) + (fb.area-peak)) 8)} (tuple (load (fb.head-area) (p + (fb.area-peak)) 8) (load (fb.head-area) (c + (fb.area-peak)) 8) (call k (fb.by-content-area)) (call k (fb.trail-area)))))' > "$$d/peaks.ck"; \
 	  for k in run entered; do is "$$(./ck run "$$d/peaks.ck" "$$d/give.ck")" "$$(./ck run "$$d/peaks.ck" "$$d/none.ck")" "the pages a start's nodes, children, working index and trail are charged for, $$k, after it gave back what it made"; done; \
+	  packs=/ck.packs.$$$$; env -u CK_NO_BOOT CK_IMAGES= CK_FB=$$packs ./ck run "$$d/none.ck" data/all.ck sqlite/all.ck network/server.ck network/port.ck > /dev/null; \
+	  is "$$(printf 'region("%s") saved("start-counts")\n' $$packs | ./ck text nums/ask.ck | cut -f2)" 0 'what loading the packages for typed queries, SQLite and the network takes from the host, where a start that takes anything is not kept'; $(call fb,drop $$packs) > /dev/null; \
 	  rm -f "$$I"/*.image; for c in one two; do mkdir -p "$$d/$$c/region" "$$d/$$c/form" "$$d/$$c/ice"; cp ck "$$d/$$c/"; cp region/rest.ck region/save.ck region/index.ck region/places.ck "$$d/$$c/region/"; cp form/nodes.ck form/print.ck "$$d/$$c/form/"; cp ice/seed.ck "$$d/$$c/ice/"; \
 	    cp "$$d/program.ck" "$$d/$$c/"; cat "$$d/bind.1" > "$$d/$$c/start.ck"; done; \
 	  inside() { (cd "$$d/$$1" && ./ck run program.ck start.ck 2>&1); }; inodes() { ls -i "$$I" | awk '/\.image$$/ {print $$1, $$2}'; }; witnesses() { ls -i "$$I" | awk '/\.seen$$/ {print $$1, $$2}'; }; \
@@ -3913,6 +3915,7 @@ recheck: ck
 	  a=h; folder h; healed=$$(at h ./ck run "$$d/healed.ck"); \
 	  alone "$$healed" - "$$d/compiles.ck" > "$$d/healed.out"; \
 	  grep -q '^held ' "$$d/healed.out" || { cat "$$d/healed.out"; exit 1; }; \
+	  [ "$$fast" = "$$healed" ] || { echo "recheck: over the planted compiler in both places that keep one, a start answered $$fast and not $$healed"; exit 1; }; \
 	  printf '(1 + 1)' | words > "$$d/verdict.ck"; printf '(note "run" (tuple (tuple "%s" "kept" 0 0 "planted")))' "$$d/verdict.ck" | words > "$$d/kept-run.ck"; \
 	  a=b; folder b; at b ./ck run "$$d/kept-run.ck" > /dev/null; rb=/ck.rk.b.$$$$; \
 	  printf '(note "recheck.v" 1)' | words > "$$d/pre.ck"; printf '(note "recheck.v" 2)' | words > "$$d/pre2.ck"; printf '(held "recheck.v")' | words > "$$d/main.ck"; \

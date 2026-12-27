@@ -244,8 +244,8 @@ refusal in one function is read with care (a later refusal can be its consequenc
 A region is asked (`region/ask.ck`) only while its process runs, so after a run the cells are read by the run's own
 last step.
 
-Every such parameter is tested, also the 1,090 that every caller in the closed world already pays
-(`printf 'paid\n' | ./ck text nums/kind-check.ck` lists them). Entering those without their test was built and taken
+Every such parameter is tested, also those that every caller in the closed world already pays
+(`nums/kind-check.ck` lists them when its input is a line `paid` and a line that names a stored list of the node files). Entering those without their test was built and taken
 out again: the table of them, read by `nums/search.ck` at its start, made the start depend on the directory it runs
 in and on a file `make kinds` writes with that same start, and a cold start of the image no longer replied as one
 entered from it.
