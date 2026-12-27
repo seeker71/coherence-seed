@@ -289,6 +289,11 @@ On closing after an answer, the worker shuts down its sending side and drains la
 | `network/queries.ck` | describes the graph's tables, asks them, and says what each route answers |
 | `network/workers.ck` | starts the workers and answers requests in each |
 
+A data worker supplies the known TLS suites to the compiler as method rows. The compiler
+reads the method ID from the selected record once and branches to a prepared recipe on
+a match. An unfamiliar ID resumes normal lookup. An empty table for handshake turns
+keeps that dispatch in the walker. Socket reads and writes still cross the walker.
+
 `network/server.ck` loads what a data worker needs and `network/port.ck` what the playground needs. A
 package sees the bindings made before it, so routing, which calls the handlers, is loaded last.
 `network/seed.ck` holds the cells and recipes the lattice begins with, and `network/atlas.ck` the examples.

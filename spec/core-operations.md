@@ -1432,6 +1432,21 @@ to the original recipe, so initialization still runs under its normal bindings a
 next call tests the current value again. The optimization applies to prepared units on
 both processors.
 
+On ARM64, pushed calls and yielding recipes reserve space for the return PC and continuation
+pointers. The compiler moves locals that overlap those slots above them and allocates temporary
+values after the locals. The frame must fit both. The argument mask still describes arguments.
+
+A generator reading cells can suspend into a direct `all` on both processors. A consumer
+that runs between answers could change a cell before replay. In that case the runtime
+declines the suspension before publishing the answer. The ARM compiler still refuses an
+exposed generator that can write cells or invoke native code.
+
+Prepared units can gather the first success of `outcome`. A fault or absent result returns
+to the original operation so it can preserve the reason. A repeated fallback around a
+native call stays outside the compiled path. The existing effects journal records the
+native result for replay. The x86_64 emitter uses the same runtime service for `native`
+and `peek` as ARM64 when the arguments fit its calling convention.
+
 ### Checking a wrapping addition before installation
 
 `form/verified-wadd.ck` offers a two-argument binding with an optional AArch64
