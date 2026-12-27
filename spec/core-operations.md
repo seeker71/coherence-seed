@@ -349,6 +349,13 @@ This holds for a `need` around a whole `if`, `let`, `seq` or `first` as for one 
 read. A comparison comes to nothing only because a part did, so its reason is `nothing-in`; where
 compiled code cannot tell which reason came last, it leaves the failing to the walker. A number
 compared with a node that is none gives the call back too, and the walker faults with `kind`.
+Where nothing needs the value, x86-64 code passes over one that came to nothing, as the walker
+does: a step of a `seq` goes on, a condition takes the other side, a `tuple` and an `all` leave the
+part out, a `need` around a `choice` asks for the next answer, and a `let` goes on when its name
+holds a node or is not read again. What fails after it names its reason. A whole number that came
+to nothing and is read again gives the call back. The path that passes over stands behind the
+routine, so code that meets no such value runs as it did. Code that runs with no walker beside it
+(`x64.alone?`) gives the call back in all of these.
 
 An integer of up to eight bytes travels as its value. Every other argument travels as a
 node handle. The low byte of the argument-count word gives the count, and the following bits
