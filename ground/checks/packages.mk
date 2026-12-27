@@ -644,6 +644,9 @@ define verify_packages
   ( if [ -z "$${PACKAGES_COUNTS_TO:-}" ] && command -v go > /dev/null 2>&1; then \
     gd="$$work/go"; mkdir "$$gd" "$$gd/drive" "$$gd/broken"; \
     ./ck text nums/runtime-go.ck > "$$gd/form.go"; printf 'module form\n\ngo 1.23\n' > "$$gd/go.mod"; \
+    mkdir "$$gd/reflect" "$$gd/reports"; cp "$$work/nums-reflect.go" "$$gd/reflect/body.go"; \
+    printf go | ./ck text nums/reflect-reference.ck > "$$gd/reports/main.go"; \
+    (cd "$$gd" && $(GO) run ./reports) || { echo "Go reflection differs from Form"; exit 1; }; \
     ! grep -q '{ return nil }' "$$gd/form.go" || { echo "the Go runtime has a function that answers nothing"; exit 1; }; \
     grep -q '^func Count(' "$$gd/form.go" && grep -q '^func Shr(' "$$gd/form.go" && grep -q '^func Load(' "$$gd/form.go" && grep -q 'return ported("load", ' "$$gd/form.go" && grep -q 'panic(Fault{"cas"})' "$$gd/form.go" || { echo "the Go runtime writer did not write the operations, or an operation it does not run does not fault with its name"; exit 1; }; \
     for pair in $$(modules go); do p=$${pair%%:*}; d=$${pair##*:}; mkdir "$$gd/$$d"; \
@@ -786,6 +789,10 @@ define verify_packages
   ( if command -v rustc > /dev/null 2>&1; then \
     rd="$$work/rust"; mkdir "$$rd" "$$rd/all" "$$rd/five" "$$rd/drive" "$$rd/broken"; \
     ./ck text nums/runtime-rust.ck > "$$rd/form.rs"; \
+    if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then \
+      cp "$$work/nums-reflect.rust" "$$rd/reflect.rs"; printf rust | ./ck text nums/reflect-reference.ck > "$$rd/reports.rs"; \
+      (cd "$$rd" && rustc --edition 2021 -o reports reports.rs && ./reports) || { echo "Rust reflection differs from Form"; exit 1; }; \
+    fi; \
     test -z "$$(tr '\n' ' ' < "$$rd/form.rs" | grep -Eo 'fn [a-z_0-9]+\([^)]*\) -> [A-Za-z<>]+ \{ *Val::Nothing *\}' | grep -v '^fn default(' || true)" || { echo "the Rust runtime has a function that answers nothing"; exit 1; }; \
     grep -q '^pub fn count(' "$$rd/form.rs" && grep -q '^pub fn shr(' "$$rd/form.rs" && grep -q '^pub fn load(' "$$rd/form.rs" && grep -q 'fault(entry("load"))' "$$rd/form.rs" || { echo "the Rust runtime writer did not write the operations, or an operation it does not run does not fault with its name"; exit 1; }; \
     for pair in $$(modules rust); do p=$${pair%%:*}; m=$${pair##*:}; \

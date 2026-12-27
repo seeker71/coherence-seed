@@ -257,6 +257,21 @@ a report used to recover ancestors. For external operations,
 numbered operation and its arguments. Leaving the context restores the
 previous binding. An unbound external operation raises `Fault`.
 
+Go and Rust can read a generated record locally, including a report
+returned by the same package. Go exposes `Reflection.Inspect(value)`.
+Rust exposes `reflect::inspect(value.into())` and projects fields in
+declaration order when read. Both use the entry numbers emitted by the
+writer and reuse the identity of a shared child at each occurrence.
+A bound evaluator handles single-argument identity while installed.
+
+The package check builds standalone programs with `go` and `rust` as
+inputs to `nums/reflect-reference.ck`. They compare the IDs of each
+value, its report and the report about that report against Form.
+The programs include a merge with distinct author and commit times,
+repeated returns from a nested call and a rejected self-parent.
+They replay evidence collected in Form. They do not establish that
+a host observed the original execution.
+
 To compare a generated view with Form, put `nums-reflect.ts` beside its
 generated imports and `form.ts`. Run `./ck text nums/reflect-reference.ck </dev/null`
 from the repository and save the output beside them as `reflect-reference.ts`.
