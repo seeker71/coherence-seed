@@ -451,6 +451,12 @@ identity-audit: ck
 	  packages() { { printf '%s\n' 'lines {., open ^}'; git ls-files '*.ck'; } | ./ck text nums/ask.ck > "$$d/roots" && \
 	    awk -F'\t' '$$2=="(b.instance b.package r.search)" {print $$1}' "$$d/roots"; }; \
 	  observe registry packages; \
+	  occurrences() { test -s "$$d/registry" && while IFS= read -r unit; do \
+	    printf '%s\n' "$$unit" | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/inspect-occurrences.ck > "$$d/result" || \
+	      { echo "$$unit"; cat "$$d/result"; return 1; }; \
+	    ./ck text lens/to-words.ck lens/all.ck < "$$d/result" || return 1; \
+	  done < "$$d/registry"; }; \
+	  observe occurrences occurrences; \
 	  observe incremental.csv $(MAKE) -s bench-incremental; \
 	  observe installs.csv $(MAKE) -s bench-installations; \
 	  observe reuse awk -F, 'FNR==1 {next} NR==FNR {b[$$1]=$$2; next} {if (!($$1 in b) || b[$$1]!=$$2 || NF!=6 || $$4!=0) exit 1; delete b[$$1]; n++; total+=$$2; made+=$$3} END {print n,total,made; if (!n || length(b)) exit 1}' "$$d/incremental.csv" "$$d/installs.csv"; \
@@ -801,14 +807,17 @@ test-inventory: ck gap-balance
 	  printf '%s' '(list (eval.trace-edge 2 3 eval.return-link) (eval.trace-edge 1 3 eval.read-link))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/edges"; \
 	  printf '"%s" open * [.link-kind = eval.read-link] {.from-step, .to-step}\n' "$$work/edges" | ./ck text nums/ask.ck > "$$work/suppliers"; \
 	  printf '1\t3\n' | cmp - "$$work/suppliers"; \
-	  printf '%s' '(list (r.type arm.field (b.object (b.method arm.fits? (b.function int)))) (r.type math.add-bits (r.call math.add-bits 42)) (quote 42))' | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/documented"; \
+	  printf '%s' '(list (r.type arm.field (b.object (b.method arm.fits? (b.function int)) (r.literal (b.method arm.fits? (b.function int))))) (r.type math.add-bits (r.literal (r.type json.peek (r.call json.peek 43)))) (r.type math.add-bits (r.call math.add-bits 42)) (quote 42) (bind json.digit? (quote (bind json.peek (r.make list 42)))))' | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/documented"; \
+	  printf '%s\n' "$$work/documented" | ./ck text ground/inspect-occurrences.ck >"$$work/occurrences"; \
 	  printf '"%s" inspect-tree intent .why .statements * [.target at(1) = arm.fits?] .message\n' "$$work/documented" | ./ck text nums/ask.ck >"$$work/read-docs"; \
 	  printf '"%s" inspect-tree [.what .value = 42] intent [.why .basis .child-index = 1] .why .statements * .message\n' "$$work/documented" | ./ck text nums/ask.ck >>"$$work/read-docs"; \
+	  printf '"%s" inspect-tree [.what .value = 43] intent [.why .basis .child-index = 1] [.why .basis .enclosing .quoted = yes] .why .statements * .message\n' "$$work/documented" | ./ck text nums/ask.ck >>"$$work/read-docs"; \
 	  printf '%s\n' '"nums/antt.ck" inspect-file intent .why .statements * .message' | ./ck text nums/ask.ck >>"$$work/read-docs"; \
 	  printf '%s\n' '"nums/names.ck" open * :write.row [at(0) at(0) = arm.field] [at(0) at(1) = arm.fits?] at(1)' | ./ck text nums/ask.ck >"$$work/docs"; \
-	  printf '%s\n' '"nums/names.ck" open * :write.row [at(0) at(0) = math.add-bits] at(1)' | ./ck text nums/ask.ck >>"$$work/docs"; \
+	  printf '%s\n' '"nums/names.ck" open * :write.row [at(0) at(0) = math.add-bits] at(1)' | ./ck text nums/ask.ck >"$$work/owner-message"; \
+	  cat "$$work/owner-message" "$$work/owner-message" >>"$$work/docs"; \
 	  printf '%s\n' '"nums/packages.ck" open * [at(0) = "nums/antt.ck"] at(3)' | ./ck text nums/ask.ck >>"$$work/docs"; \
-	  test "$$(wc -l <"$$work/docs")" -eq 3 && cmp "$$work/docs" "$$work/read-docs" || { echo "intent: declared statements differ from writer inputs"; exit 1; }; \
+	  test "$$(wc -l <"$$work/docs")" -eq 4 && cmp "$$work/docs" "$$work/read-docs" || { echo "intent: declared statements differ from writer inputs"; exit 1; }; \
 	  printf '%s' 'malformed' > "$$work/broken"; \
 	  edition=$$(printf '"%s" open id\n' "$$work/origins" | ./ck text nums/ask.ck); \
 	  other=$$(printf '"ground/recursion.ck" open id\n' | ./ck text nums/ask.ck); \
