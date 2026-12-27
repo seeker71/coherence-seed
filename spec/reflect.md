@@ -1746,6 +1746,33 @@ make ask Q='"flow.ck" open * :q.parameter-link .frame-read .reader {.to-step, .p
 make ask Q='region("/ck.name") cell("flow") * :q.parameter-link {.frame-read .supplier, .frame-read .source-step, .read-site .location .source-path}'
 ```
 
+### Where was a captured value supplied across replies?
+
+Use `(q.reply-captures initial budget expected chain)` on the same
+fresh machine and independently pinned private chain as `q.reply-flow`.
+A failed replay gives no answer. An empty list means no captured
+parameter read was observed. A closure can be constructed without any
+of its captured slots being read.
+
+Each link pairs the reader and its frame entry (`source-step`) with
+the verified input to the particular `close` that supplied that slot.
+The capture edge's application step identifies the construction, its
+argument index identifies the input, and its delivery step locates the
+receiver in the flow. The sender is a source derivation or the index of
+a recorded host reply in the alternating chain. A reply has no local
+producer. A quoted closure may have a known entry and no observed
+construction. In that case the capture edge and sender stay missing.
+
+For nested closures, an outer `close` preserves the slots already held
+by the inner one. Replay follows those slots through actual applications,
+frame reads and transparent continuations. Matching values alone cannot
+establish their origin. Keep the links private with their recordings.
+
+```sh
+make ask Q='"captures.ck" open * {.reader .parameter-index, .source-step, .capture-edge .application-step, .capture-edge .delivery-step}'
+make ask Q='region("/ck.name") cell("captures") * {.reader .to-step, .capture-edge .argument-index, .sender}'
+```
+
 ### When an installed call needs the clock
 
 The isolated evaluator computes unary `id` on the supplied value. It
