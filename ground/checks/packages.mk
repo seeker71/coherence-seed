@@ -595,6 +595,16 @@ define verify_packages
       "$$javac" -proc:none -cp "$$work/built" -d "$$work/built" "$$work/WordArithmetic.java" "$$work/Reflection.java" "$$work/Reports.java"; \
       "$$java" -cp "$$work/built" Reports; \
       echo "packages: Java agrees with Form on values, reflection reports and nested reports"; \
+      watched="$$work/java-observed"; mkdir "$$watched"; \
+      for pair in reflect:Reflection antt:WordArithmetic; do \
+        unit=$${pair%:*}; printf 'nums/%s.ck\nground/%s-java.ck\n' "$$unit" "$$unit" | ./ck text nums/write-text.ck > "$$watched/$${pair#*:}.java" || exit 1; \
+      done; \
+      ./ck text nums/observe-java.ck > "$$watched/CallWindow.java" || exit 1; \
+      printf java-observed | ./ck text nums/reflect-reference.ck > "$$watched/Observed.java" || exit 1; \
+      "$$javac" -proc:none -sourcepath "" -cp "$$work/built" -d "$$watched" "$$watched"/*.java || exit 1; \
+      (cd "$$watched" && "$$java" -cp ".:../built" Observed) || exit 1; \
+      replay_returns "$$watched" Java "parallel closed addition substituted" stale || exit 1; \
+      ! cmp -s "$$watched/faulted.id" "$$watched/substituted.out" || { echo "replacement history matched original receipt"; exit 1; }; \
     fi; \
       else echo "packages: NOT JUDGED: the Java of the packages was neither parsed nor compiled, nor its errors counted: this host has no JDK (JAVA_HOME, /usr/libexec/java_home, Homebrew's openjdk)"; fi; \
   if [ -n "$${PACKAGES_COUNTS_TO:-}" ]; then :; elif command -v dotnet > /dev/null 2>&1 && version=$$(dotnet --version 2> /dev/null) && [ -n "$$typed" ]; then \
@@ -1139,13 +1149,17 @@ define verify_packages
     fi; \
   else echo "packages: the TypeScript was not type-checked and not run: no deno found"; fi; \
   wait $$go || { cat "$$work/go.out"; echo "packages: the Go did not hold"; exit 1; }; cat "$$work/go.out"; \
-  if [ -f "$$work/go/watched/addition.ck" ] && [ -f "$$work/ts-observed/addition.ck" ]; then \
-    for d in "$$work/go/watched" "$$work/ts-observed"; do \
-      printf '"%s/addition.ck" open .reports * {.where .content,.why .arguments-id,.what .content,.how .call-number,.when .ordinal}\n' "$$d" | ./ck text nums/ask.ck > "$$d/matched" || exit 1; \
-      test -s "$$d/matched" || exit 1; \
-    done; \
-    cmp "$$work/go/watched/matched" "$$work/ts-observed/matched" || { echo "Go and TypeScript disagree on AnTT return evidence"; exit 1; }; \
-  fi; \
+  match_returns() { ( \
+    if [ -f "$$1/addition.ck" ] && [ -f "$$2/addition.ck" ]; then \
+      for d in "$$1" "$$2"; do \
+        printf '"%s/addition.ck" open .reports * {.where .content,.why .arguments-id,.what .content,.how .call-number,.when .ordinal}\n' "$$d" | ./ck text nums/ask.ck > "$$d/matched" || exit 1; \
+        test -s "$$d/matched" || exit 1; \
+      done; \
+      cmp "$$1/matched" "$$2/matched" || { echo "$$3 disagree on AnTT return evidence"; exit 1; }; \
+    fi; \
+  ); }; \
+  match_returns "$$work/go/watched" "$$work/ts-observed" "Go and TypeScript" || exit 1; \
+  match_returns "$$work/java-observed" "$$work/cs-observed" "Java and C#" || exit 1; \
   wait $$rust || { cat "$$work/rust.out"; echo "packages: the Rust did not hold"; exit 1; }; cat "$$work/rust.out"; \
   if [ -z "$${PACKAGES_COUNTS_TO:-}" ] && [ -f ground/holes-package.ck ]; then \
   hw="$$work/holes"; mkdir "$$hw"; want='13 x 6'; ran=; \

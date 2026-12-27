@@ -346,6 +346,24 @@ the iterator before calling `w.Finish()`. Save the result with
 `Runtime.NodeRecords`. The AnTT example calls AddBits recursively, so
 the C# history retains the recursive entries and their individual returns.
 
+### Recording Java streams
+
+Generate `form/CallWindow.java` with `./ck text nums/observe-java.ck`.
+Use the [selected Java lens](../ground/reflect-java.ck) and call
+`w.run(() -> Reflection.occurrences(subject, tree, source))`. Run each
+pull under the same window on its creating thread. Exhaust the stream
+or use try-with-resources to close it. Save `Runtime.nodeRecords(w.finish())`.
+A stream records its opening when constructed. Delivery counts values
+actually pulled through each observed boundary. An inner stream can
+supply several values before the outer stream delivers its first one.
+
+The package check compares Java and C# on the recursive arithmetic path.
+It also tests two forms of changed evidence. Form rejects a report with
+an old content ID beside a new value. A replacement consistent within
+itself passes structural replay. Comparing the reconstructed window ID
+with the separately retained original detects that substitution. Anyone
+able to replace both the window and its receipt can change this evidence.
+
 ## A value and its occurrences
 
 `reflect.inspect` returns a `reflect.report` in NUMS. The fields are nodes, so a second
