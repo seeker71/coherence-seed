@@ -256,6 +256,23 @@ This describes syntax. Even an unquoted site can be in an untaken branch.
 The walk follows stored children only, so a recursive call contributes a
 site without causing another visit to the callee's definition.
 
+A declaration inside a quote belongs to the enclosing definition. It
+cannot change the owner of its descendants or supply a method statement.
+An unquoted method keeps the class as owner and reports its body in
+`how.recipe-body`. Quoted calls still show their target and arguments.
+
+To check one component, run the following command. The Form ground
+program reads the source and constructs the expected reports directly
+from its children. It compares all six fields in occurrence order with
+`inspect-tree`. Missing times and reasons are part of the comparison.
+
+```sh
+printf '%s\n' nums/reflect.ck | ./ck text ground/inspect-occurrences.ck | ./ck text lens/to-words.ck lens/all.ck
+```
+
+`make identity-audit` applies the comparison to every discovered search
+package. Its `occurrences` file pairs each path with the number compared.
+
 Use `ancestors` on an unmodified `inspect-tree` report to see the surrounding
 expressions, nearest parent first. Select the source explicitly. The reader
 reconstructs the occurrence from that tree and checks the entire report before
