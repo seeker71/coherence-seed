@@ -1696,6 +1696,27 @@ make ask Q='"flow.ck" open * :q.value-delivery {.delivery-step, .control, .what 
 make ask Q='region("/ck.name") cell("flow") * :q.buffer-state {.window-index, .mode, .next-step, .pending #}'
 ```
 
+### Which deliveries supplied a strict application?
+
+In `q.reply-flow`, each `q.argument-link` names the application step,
+zero-based argument index and delivery step within the pinned chain.
+Look up that delivery in the same flow to see its sender. The delivery
+is the transition that received the operand. In a single recording the
+ordinary producer is one step earlier. At a host boundary the sender
+can instead be a recorded reply.
+
+The query follows argument slots across windows and restores their
+writers on retry. An earlier operand can supply several attempts.
+The links appear when the last slot is received, including an attempt
+that later fails or parks. A partially filled call has no links yet.
+A delivery step can receive a control marker with no value report.
+These links describe what the application received. Parameter reads
+and dependence on a result require separate evidence.
+
+```sh
+make ask Q='"flow.ck" open * :q.argument-link {.application-step, .argument-index, .delivery-step}'
+```
+
 ### When an installed call needs the clock
 
 The isolated evaluator computes unary `id` on the supplied value. It
