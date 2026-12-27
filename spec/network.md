@@ -242,6 +242,10 @@ guard, so TLS startup reuses the loaded bindings.
 One more worker holds the playground, since a method held in one request is there for the next. The
 others hand it the playground's requests over a port only this machine reaches.
 
+The data workers run `network/worker.ck` and the playground runs `network/playground.ck`. Each loads its packages at the
+top level of its program, so they are part of its start and are saved with it, and `network/worker-code.ck` has the code
+prepared for TLS saved the same way. The door to the host opens after the start, once in each process.
+
 Each worker shares 64 slots among idle clients, closing sockets and requests handed on.
 It serves one request per ready client on each pass and carries the resulting worker state to the next client.
 A local HTTP/1.1 reply can keep its connection after a successful write. The request must end exactly at its

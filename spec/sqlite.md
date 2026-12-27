@@ -6,7 +6,8 @@ This is the layer below queries: tables, rows and indexes. `sqlite/questions.ck`
 [`queries.md`](queries.md) tells how; `data/all.ck` loads it.
 
 `sqlite/all.ck` loads the packages. `sqlite/quick.ck` loads them too and, on AArch64, compiles the four steps that a scan,
-a seek and a split of a page spend their time in; the answers are the same.
+a seek and a split of a page spend their time in; the answers are the same. Load either at the top level of a program, so
+that it is saved with the program's start and the host's door is opened after it ([`queries.md`](queries.md)).
 
 | Package | Holds |
 | --- | --- |
