@@ -2239,11 +2239,63 @@ No saved call or candidate code runs.
 
 The verdict says nothing about who wrote the record, whether the
 reported call actually happened, or whether its saved result is true.
-`nums.watch-segment` checks every retained attributed comparison before
-running a continuation. A verdict other than `proved` refuses the
-restart. Ordinary dispatch rows carry no such proof claim. They keep
-their original structural checks. Earlier segments and omitted records
-remain outside this check.
+Both `nums.watch-segment` and `nums.watch-chain` check retained
+attributed calls against the installation journal for the entry.
+Restore the journal and install the verified image before resuming.
+Each call needs a proved comparison and a review tip at which its
+publication was current. Positions may repeat or advance across the
+supplied windows. A missing tip, a sibling branch or a move backwards
+refuses the action. A single segment cannot establish the order of
+earlier windows. Ordinary dispatch rows still get structural checks.
+Omitted calls remain unknown.
+
+A successful native installation survives a failed Form choice.
+The publication record and the verified addition evidence survive
+with it. A rejected replacement advances the review history while
+the prior publication stays selected.
+
+### Which installation history fits a watched call?
+
+A watched native comparison can identify two different decisions. The
+publication supplied the selected image. The journal tip is the digest
+of the latest review visible when the call began. A refused replacement
+advances the tip while the old publication continues to supply calls.
+A rollback can publish identical bytes under a new decision.
+
+Use a trusted digest for each private journal. Check the watch recording
+against its own trusted digest before drawing conclusions about a call.
+The query below checks each retained comparison in a saved watch chain.
+The same step works on a live window.
+
+```sh
+make ask Q='"watch.ck" open audit-chain .how .reports * .how .reports * .what .value audit-journal("attempts.ck","digest") {.when .call-number, .why .publication-index, .why .tip-index, .why .verdict}'
+make ask Q='region("/ck.name") cell(fence.window) .dispatches * audit-journal("attempts.ck","digest") {.where .decision-id, .what .value .journal-tip, .why .verdict}'
+```
+
+In memory, `(reflect.check-journal history pin record)` returns the
+comparison report with the journal digest, zero-based positions and
+verdict under `.why`. The original comparison is under `.why .comparison`.
+A bad pin, broken history or invalid attribution gives no report.
+
+| Verdict | What the journal establishes |
+| --- | --- |
+| `current-at-call` | The publication was still current at the recorded tip. Later reviews are outside this comparison. |
+| `publication-absent` or `tip-absent` | The corresponding decision is missing from this history. |
+| `tip-unobserved` | A legacy recording identifies the publication alone. |
+| `out-of-order` or `superseded` | The review preceded publication, or another image was published before or at the tip. |
+
+A call in a shared prefix can match both branches. The journal alone
+cannot identify which process ran it. The recorded ordering carries no
+wall time or authorship claim. Use `audit-wadd` for the arithmetic proof.
+
+For a restart tied to a specific installation, use
+`(nums.watch-journal stream pin raw expected entry runKey capacity limit action)`.
+The first two arguments identify the live attempts stream and its
+approved digest. The rest match `nums.watch-chain`. Before invoking
+the action, this path also requires the pinned journal to agree with
+the installed entry's history for retained calls. Every retained row
+needs attribution. Use `audit-chain` to inspect earlier recordings
+without a review tip.
 
 ### Comparing two installation journals
 
