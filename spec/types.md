@@ -168,7 +168,8 @@ made classes, one a join, of the file and of lists. Each of the seven tables its
 written out column by column. Rows go to JSON and back, a whole number is kept as a time, and three ways that do not fit are
 refused together. Foreign keys are followed both ways, from a row and from a query, over the file and over lists, and one join goes by
 its key. A made-up bank has two keys into one table, two of two columns, one into its own table and one that is not compared. The package
-check follows a key in C# from a row of a made class.
+check follows a key from a row of a made class in C# and in Java, and compares the statements Java makes of two queries over the classes
+with Form's.
 
 By hand, in a session on macOS with PostgreSQL 14: the two targets on servers with the locales `en_US` and `C`, which gave the same
 octets; the two queries on the server, with the same rows but for the digits of an amount, `12.50` beside `12.5`; a schema of 83
@@ -184,6 +185,7 @@ amount.
   every row; one over an expression or over some rows does not.
 - A text column that holds JSON for a class stays a text, since the class is not known.
 - A list, a range and an enumeration of PostgreSQL are carried as written, and so is a time without a zone.
-- The classes and tables are written in every language and compile in Java and C#. A query over them runs in Form and in C#; the Java runtime
-  does not hold the typed nodes a query is made of.
+- The classes and tables are written in every language and compile in Java and C#. A query over them is made in Form, C# and Java, with the
+  same statements. The Java compiler does not check the kind of a member: a text compared with a number is refused when the query is made,
+  and a member of another class when it is made ready.
 - When a database is not reached, a line says why, in words of its own: what PostgreSQL writes can name a user or a database.
