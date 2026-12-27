@@ -78,8 +78,9 @@ what it holds there, `Field<Plant, long>`, and a list of members of any kind is 
 
 `paired` puts the rows of two queries beside each other where a condition holds. `left-paired` does the same and keeps every row of the
 first query: one that has no partner stands alone, and what is read from the second side is missing there, a column with a fixed value
-too. To keep the rows of the other side, name it first. A plain column of the second side goes into a member that can be missing, and
-is refused as the query is made where it cannot.
+too. To keep the rows of the other side, name it first. `full-paired` keeps every row of both. A plain column of a side that can be
+missing goes into a member that can be missing, and is refused as the query is made where it cannot; `otherwise` gives such a column a
+value.
 
 ```
 left-paired(
@@ -93,6 +94,10 @@ left-paired(
     ]
 )
 ```
+
+PostgreSQL refuses a `FULL JOIN` whose condition it can neither sort nor hash by, such as `Picking.weight > Plant.height`. The statement
+written for it holds one more comparison, which is always true and can be sorted, so any condition is taken. Where nothing better is
+there, PostgreSQL then compares each row of one side with each of the other.
 
 ## How a query is walked
 
@@ -168,8 +173,8 @@ PostgreSQL is not asked by any target. By hand, in a session on macOS, these wer
   that once met a refusal late in a run, and two new ones, were asked again on the same day the guard of the host was marked as
   observing: 240 queries, all answered alike;
 - 400 fractions written by the short way and by the long one;
-- the queries of the package and nine more that keep every left row, on PostgreSQL 14, a SQLite file and lists: 72 queries, all
-  answered alike.
+- the queries of the package, nine more that keep every left row and the same nine keeping the rows of both sides, on PostgreSQL 14, a
+  SQLite file and lists: 83 queries, all answered alike.
 
 The 17 statements of Coherence Network's routes were prepared on PostgreSQL 14 over empty tables of the same shape: 15 were taken, and the
 two that ask whether a text is sound JSON need PostgreSQL 16.
@@ -181,7 +186,7 @@ gave rows that fit the made classes or a refusal.
 ## What is not covered
 
 - `as-json` needs PostgreSQL 16 and was not compared.
-- Nothing writes rows yet. No join keeps the lone rows of both sides at once.
+- Nothing writes rows yet.
 - Whole rows are kept in memory for an order, a group or a limit.
 - A sum of fractions, and any mean, follows the order the rows are read in, so its last digit can differ between databases.
 - The letters of `contains` follow Unicode here and server's locale in PostgreSQL. They were compared for Latin letters.
