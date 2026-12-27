@@ -378,6 +378,8 @@ identity-restart: ck
 	      (cd "$$work/cold"; test ! -e nums/compile.ck; export CK_FB=$$region; expect_restart cold 'node (#16 [#4 40] [#4 2a])' ./ck run ground/nums-cold.ck); \
 	      printf 'region("%s") cell("restart native") {.who, .where .edition, .when .ordinal, .how .selection .head-id, .what .value, .why .agreement}\n' "$$region" | ./ck text nums/ask.ck >"$$work/native"; \
 	      printf 'jit.word-bits\t[bytes %s]\t%s\t[bytes %s]\t64\tyes\n' "$${1##*/}" "$$2" "$${1##*/}" | cmp - "$$work/native"; \
+	      printf 'region("%s") cell("restart alignment") {.who, .how .arguments, .what .value, .why .expected, .why .agreement}\n' "$$region" | ./ck text nums/ask.ck >"$$work/alignment"; \
+	      printf 'jit.align\t(list 33 8)\t40\t41\tno\n' | cmp - "$$work/alignment"; \
 	      if test "$$1" = "$$current"; then \
 	        printf 'region("%s") cell("restart native") .how .selection .replay inspect-plan {.when .step, .how .begin, .who, .how .operands, .why .basis blueprint, .how .emitted}\n' "$$region" | ./ck text nums/ask.ck | cmp - "$$work/replay"; \
 	      fi); }; \
