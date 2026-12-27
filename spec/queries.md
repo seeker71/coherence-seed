@@ -36,7 +36,7 @@ package loaded in a later layer than its caller does not find its own functions.
 
 Load it at the top level of the program, as above. The packages are then part of the program's start: they are saved
 once, later runs go on from there, and what those runs walk most is compiled. The host's door opens after the start. A
-program that loads the packages later opens the door itself with `(step (held after))`, and loads them on every run.
+program that loads the packages later has the door opened as they load, and loads them on every run.
 
 The classes and tables of a query need not be written by hand: `make types` makes them from a database
 ([`types.md`](types.md)), and the table of a class with annotations follows from them ([`annotations.md`](annotations.md), "Tables").
