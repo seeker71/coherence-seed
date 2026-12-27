@@ -895,7 +895,10 @@ when the requested node can still move. A node below the floor or at or below a 
 out can be numbered immediately. Ordinary collection still runs as the working store grows. A handle asked under a choice lifts the floor past
 what was made before the choice opened, which only a giving back made before then reaches, so from
 the first such handle on, a step with no choice open gives back each 4096 nodes made, and past an
-eighth of the allowance each 256. A run that keeps a handle of each node it makes gives nothing
+eighth of the allowance each 256. An early collection without memory pressure can start at the
+end of the last collection. Older nodes keep their places and their cells still supply roots.
+The ordinary collection deadline stays in force, and pressure brings the full working set back
+into scope. A run that keeps a handle of each node it makes gives nothing
 back. A member
 of a named substrate gives back what it has not settled: what a walked step of its program makes is
 working, its own, until it is collected like this and what stands is settled, or until a number or a
