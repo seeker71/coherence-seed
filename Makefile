@@ -956,7 +956,9 @@ bench-plan-replay: ck
 .PHONY: bench-installations
 bench-installations: ck
 	@{ printf '+'; git ls-files '*.ck'; } | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-incremental-measure.ck
-.PHONY: bench-revision-runtime
+.PHONY: bench-revision-runtime bench-revision-control
+bench-revision-control: ck
+	@{ printf '%s' '$(if $(RECORDED_FIRST),=,-)'; git ls-files '*.ck'; } | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-package-measure.ck
 bench-revision-runtime: ck
 	@{ printf '+'; git ls-files '*.ck'; } | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-package-measure.ck
 bench-incremental: ck

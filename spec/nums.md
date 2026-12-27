@@ -2297,6 +2297,15 @@ fresh compilation and runs each against the ordinary eager answers. The
 revision column times execution of the edited plan. Direct execution and
 clean package compilation retain their usual columns.
 
+The normal package and revision runs collect each eager invocation.
+`make bench-revision-control` runs each edited plan twice and checks the
+answers for agreement. It times the unrecorded control first (a leading
+`-`). Set `RECORDED_FIRST=1` to reverse the order (`=`). Compare
+`control_ns` and `recorded_ns` over alternating runs. The timer covers
+execution and capture. It excludes
+flattening, projecting reports and writing the archive. Time the whole
+`?` command separately to include those costs.
+
 Startup builds common argument positions once, reads the blueprints once
 and specializes conditionals before lowering the class library. Argument
 and result guards are assembled directly. The compiler still checks caller
@@ -2362,9 +2371,15 @@ printf '"%s" open * at(1) * at(0) [.who = share.channel-open] .how .calls at(0) 
 ```
 
 In Form, `(call (nums.plan-call) number capacity action)` runs a
-zero-argument action in the caller's binding context. A temporary note
-keeps deliveries through backtracking and restores the enclosing call
-on return. The status is `node` for a completed search with answers,
+zero-argument action in the caller's binding context. For a compiled plan
+use `(nums.plan-invocation plan args)` to quote the plan and arguments,
+then `(call (nums.plan-batch) invocation repeats capacity)`. Keep the
+returned node to retain the invocation, capacity, ordered results and
+repeat count. Each result uses the bounded `outcome` representation.
+`(all (nums.plan-deliveries batch))` constructs numbered receipts from
+those nodes without executing the plan again. The CSV runs release the
+batches after comparison. Use the archive mode above for durable reports
+including the package and revision context. The status is `node` for a completed search with answers,
 `empty` for none and `fault` for a fault, including one after earlier
 deliveries. A returned `no` counts as an answer. The first answer past
 capacity stops observation with status `limit` and the capacity in

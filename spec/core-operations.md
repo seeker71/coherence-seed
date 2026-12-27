@@ -712,6 +712,19 @@ so the generator's own binding ends before the test begins.
 | N | name | children | what it does |
 | --- | --- | --- | --- |
 | 82 | outcome | x | evaluates x to its first outcome and answers it as a list of a word and a node |
+| 82 | outcome | x, capacity | gathers deliveries up to a literal nonnegative integer capacity |
+| 82 | outcome | x, capacity, repeats | returns one bounded result per invocation in order |
+
+The bounded forms keep a completed search as the list of its answers. An
+empty list means no deliveries. A fault or the first excess answer closes
+the invocation with `(outcome tag reason prefix)` as data. The tag is
+`fault` with the original reason or `full` with the capacity. The prefix
+contains only accepted answers. A handler inside the search can resume it
+without losing deliveries already seen. Unfinished inner collections stay
+private. Each invocation rolls back like a separate outcome. The literal
+repeat count fits an unsigned 32-bit word. Zero runs nothing.
+
+The following describes the single-argument form.
 
 The answer is `node` and x's answer, `nothing` and the reason, or `fault` and the reason: what
 `ck run` prints, as a node a program can hold and compare. Everything x did is undone as by a

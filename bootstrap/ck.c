@@ -1866,7 +1866,7 @@ static uint64_t word_cas(uint8_t *p, int64_t w, uint64_t old, uint64_t v) {   /*
 #define SWAPPED(T) { T e = (T)old; CAS(*(T *)p, &e, (T)v); return e; }
   if (w == 1) SWAPPED(uint8_t) else if (w == 2) SWAPPED(uint16_t) else if (w == 4) SWAPPED(uint32_t) else SWAPPED(uint64_t)
 }
-static const uint8_t parts_of[FAST + 1][2] = { [QUOTE] = {1, 1}, [ALL] = {1, 1}, [NEED] = {1, 1}, [LAYER] = {1, 1}, [OUTSIDE] = {1, 1}, [OUTCOME] = {0, 1}, [FAULT] = {1, 1}, [ENCODE] = {1, 1}, [DECODE] = {1, 1},
+static const uint8_t parts_of[FAST + 1][2] = { [QUOTE] = {1, 1}, [ALL] = {1, 1}, [NEED] = {1, 1}, [LAYER] = {1, 1}, [OUTSIDE] = {1, 1}, [FAIL] = {0, 1}, [CUT] = {0, 1}, [OUTCOME] = {0, 3}, [FAULT] = {1, 1}, [ENCODE] = {1, 1}, [DECODE] = {1, 1},
   [NOTHING] = {1, 1}, [UNBIND] = {1, 1}, [AT] = {1, 1}, [PEEK] = {2, 2}, [HELD] = {1, 1}, [NOTE] = {2, 2}, [HOLD] = {2, 2}, [HANDLE] = {1, 1}, [FAST] = {1, 2}, [BOUND] = {1, 2} };   /* the fewest and most parts an operation takes, where they are a row */
 static int misfit(long long op, uint32_t c) { return (uint64_t)op <= FAST && parts_of[op][1] && (c < parts_of[op][0] || c > parts_of[op][1]); }
 static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
@@ -2175,17 +2175,21 @@ static int compound_value(H y, H *v, int checked, long long op) {
   W->at = at; *v = W->v; return 1; }
 /* A part of a seq done where it stands: a value (0), the need of one (1), the cut of such a need (2); t is the node valued. -1: it is walked. */
 static int part(H s, H *t) {
-  int k = 0; uint64_t lim = act[W->env].lim;
-  if (nd[s].comp && nd[s].bp == E(CUT) && nd[s].n == 1 && nd[KID(s, 0)].comp && nd[KID(s, 0)].bp == E(NEED)) {
-    if ((nbind || nout) && bound(E(CUT), E(STEP), lim)) return -1;
-    s = KID(s, 0); k = 1; }
-  if (nd[s].comp && nd[s].bp == E(NEED) && nd[s].n == 1) {
-    if ((nbind || nout) && bound(E(NEED), E(STEP), lim)) return -1;
-    s = KID(s, 0); k++; }
-  *t = s; return k;
-}
+  uint64_t lim = act[W->env].lim; *t = s;
+  if (!nd[s].comp || nd[s].n != 1) return 0;
+  int cut = nd[s].bp == E(CUT); H need = cut ? KID(s, 0) : s;
+  if (!nd[need].comp || nd[need].bp != E(NEED) || nd[need].n != 1) return 0;
+  if ((nbind || nout) && ((cut && bound(E(CUT), E(STEP), lim)) || bound(E(NEED), E(STEP), lim))) return -1;
+  *t = KID(need, 0); return 1 + cut; }
 static void *ret_fn;   /* the leaf of the cell of frame, born; seed_frame_door is what ice planted */
 static uint64_t top = OWN * 2 - 1 - COOL;            /* what the top of a run sees: every binding, or with 0 the bootstrap's code alone */
+static void let_value(uint32_t env, uint32_t i, H v) { W->env = again(env, i + 1); ARGS(act[W->env].off)[i] = (Argument){ v, v ? 0 : W->reason }; }
+/* Ordinary alls have positive ids. Bounded outcomes own deliveries at id zero above their restore mark. */
+static void gather(uint32_t id) { room(A_GATHERED, (uint64_t)ncoll + 1); coll[ncoll] = (Gathered){ E(GATHERED), W->at, id, W->v }; ncoll++; }
+static H gathered(uint32_t start, uint32_t id) { Status why; uint32_t base = ntk, w = start;
+  for (uint32_t i = start; i < ncoll; i++) {
+    if (coll[i].id == id) { room(A_GATHERING_CHILDREN, (uint64_t)ntk + 1); tk[ntk++] = coll[i].v; } else if (id) coll[w++] = coll[i]; }
+  ncoll = w; H list = mk(1, E(LIST), tk + base, ntk - base, &why); ntk = base; return list; }
 static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n' node, '0' nothing, 'f' fault */
   Status why; H *a = hand; Frame f; uint32_t i;
   const uint64_t text_base = ntext;
@@ -2240,15 +2244,13 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     if (!b && misfit(op, c)) { fault(S_ARITY); break; }
     switch (b ? -1 : op) {
     case QUOTE: answer(KID(x, 0)); break;
-    case ARG: {
-      long long j = argn(x);
-      if (j < 0) fault(S_ARITY); else if (j >= act[W->env].n) fault(S_ARG); else { const Argument *g = &ARGS(act[W->env].off)[j]; if (!g->v && g->why) W->reason = g->why; answer(g->v); }   /* a nothing a let bound, with its reason */
-      break; }
+    case ARG: { long long j = argn(x);
+      if (j < 0) fault(S_ARITY); else if (j >= act[W->env].n) fault(S_ARG);
+      else { const Argument *g = &ARGS(act[W->env].off)[j]; if (!g->v && g->why) W->reason = g->why; answer(g->v); } break; }
     case SELF: if (!act[W->env].recipe) fault(S_NO_RECIPE); else answer(act[W->env].recipe); break;
     case LET:                             /* (let $k v body): body runs on the same arguments, with argument k being v */
       if (c != 3 || (i = (uint32_t)argn(KID(x, 0))) == UINT32_MAX) { fault(S_ARITY); break; }
-      if (valued(KID(x, 1), &v, 0)) {      /* a value that stands: the let's activation is made now, as its return makes it */
-        W->env = again(W->env, i + 1); ARGS(act[W->env].off)[i] = (Argument){ v, 0 }; W->x = KID(x, 2); break; }
+      if (valued(KID(x, 1), &v, 0)) { let_value(W->env, i, v); W->x = KID(x, 2); break; }
       if (W->mode == M_FAULT) break;
       W->k = push(F_LET, x, 0, W->env, W->cut, 0, W->k, 0); W->x = KID(x, 1); break;
     case SEQ:                             /* none: yes, as the parts below answer when there are none */
@@ -2273,14 +2275,9 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
         if (W->mode == M_FAULT) break; }
       if (c > 1) choice(x, 0, 1, 0, W->env);
       W->x = KID(x, 0); break;
-    case FAIL:
-      if (c > 1) { fault(S_ARITY); break; }
-      if (!c) { W->mode = M_FAILED; break; }
-      W->k = push(F_FAIL, x, 0, W->env, W->cut, 0, W->k, 0); W->x = KID(x, 0); break;
-    case CUT:
-      if (c > 1) { fault(S_ARITY); break; }
-      if (!c) { cutto(W->cut); answer(E(YES)); break; }
-      W->k = push(F_CUT, x, 0, W->env, W->cut, 0, W->k, 0); W->x = KID(x, 0); break;
+    case CUT: case FAIL:
+      if (!c) { if (op == FAIL) W->mode = M_FAILED; else { cutto(W->cut); answer(E(YES)); } break; }
+      W->k = push(op == CUT ? F_CUT : F_FAIL, x, 0, W->env, W->cut, 0, W->k, 0); W->x = KID(x, 0); break;
     case ALL: {
       Frame *p = &fr[W->k];   /* count of this search consumes each answer once. A rebound count still receives the list. */
       int tally = W->k && p->t == F_ARGS && p->i == 1 && nd[p->node].n == 1 && KID(p->node, 0) == x
@@ -2298,6 +2295,9 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     case LAYER: W->k = push(F_LAYER, x, 0, W->env, W->cut, nout, W->k, nbind); W->x = KID(x, 0); break;
     case OUTCOME:                         /* x's first outcome is seen from behind a choice point, then failed into: nothing x did stays, and the outcome is the answer */
       if (!c) { H tags[sizeof status_words / sizeof *status_words]; Status why; uint32_t n = sizeof tags / sizeof *tags; for (uint32_t i = 0; i < n; i++) tags[i] = notice(i); answer(mk(1, E(LIST), tags, n, &why)); break; }
+      if (c >= 2) { int64_t cap, runs = 1;
+        if (!geti(KID(x, 1), &cap) || cap < 0 || (c == 3 && (!geti(KID(x, 2), &runs) || (uint64_t)runs > UINT32_MAX))) { fault(S_KIND); break; }
+        if (!runs) { answer(gathered(ncoll, 0)); break; } }
       W->reason = 0; choice(x, 2, 0, 0, W->env);
       W->k = push(F_OUTCOME, x, ncoll, W->env, W->cut, W->k, 0, ncp - 1); W->cut = ncp; W->x = KID(x, 0); break;
     default:                              /* call, arithmetic, eq, lt, native, parts: children first, in order */
@@ -2345,7 +2345,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     case F_CUT: cutto(f.cut); break;
     case F_ALL:
       if (W->v && f.i) { ChoicePoint *sum = &cp[f.i-1]; if (!++sum->i) sum->coll++; }
-      else if (W->v) { room(A_GATHERED, (uint64_t)ncoll + 1); coll[ncoll] = (Gathered){ E(GATHERED), W->at, f.aux, W->v }; ncoll++; }
+      else if (W->v) gather(f.aux);
       W->mode = M_FAILED; break;
     case F_ASIDE: { if (f.aux == ASIDE_UP && foreign_node(f.node)) stray(f.env);  /* resume the expression in the caller's scope */
       if (f.aux == ASIDE_DURING) { during = 0; } else if (f.aux == ASIDE_HAND || f.aux == ASIDE_COMPARE) { if (f.aux == ASIDE_COMPARE && W->v) W->reason = f.vals; W->hand = 0; W->env = f.env; break; }   /* A successful comparison preserves the caller's pending reason. */
@@ -2360,14 +2360,13 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
         N(A_ANSWERED) = n; ST(N(A_ASKED), 0); if (answering == 2) answering = 0;
       }
       W->env = f.env; W->cut = f.cut; W->x = f.node; W->reason = f.vals; W->mode = M_EVAL; break; }
-    case F_LET: {                         /* a new activation: the one the let stands in, with one argument set */
-      uint32_t j = (uint32_t)argn(KID(f.node, 0));
-      W->env = again(f.env, j + 1); ARGS(act[W->env].off)[j] = (Argument){ W->v, W->v ? 0 : W->reason };   /* a nothing keeps its reason */
-      W->cut = f.cut; W->x = KID(f.node, 2); W->mode = M_EVAL; break; }
-    case F_OUTCOME:
+    case F_LET: let_value(f.env, (uint32_t)argn(KID(f.node, 0)), W->v); W->cut = f.cut; W->x = KID(f.node, 2); W->mode = M_EVAL; break;
+    case F_OUTCOME: { ChoicePoint *q = &cp[f.aux];
       if (ncp <= f.aux) die("an outcome's choice was closed under it");
-      cp[f.aux].coll = W->v ? seen_as(S_NODE, W->v) : seen_as(S_NOTHING, W->reason ? W->reason : notice(S_NO_ANSWER));
-      ncoll = f.i; ncp = f.aux + 1; W->mode = M_FAILED; break;
+      if (nd[f.node].n == 1) { ncoll = f.i; q->coll = W->v ? seen_as(S_NODE, W->v) : seen_as(S_NOTHING, W->reason ? W->reason : notice(S_NO_ANSWER)); }
+      else if (W->v) { int64_t limit = 0; H cap = KID(f.node, 1); geti(cap, &limit);
+        if (ncoll - q->mcoll >= (uint64_t)limit) q->coll = seen_as(S_FULL, cap); else gather(0); }
+      if (q->coll) ncp = f.aux + 1; W->mode = M_FAILED; break; }
     case F_HANDLER: {
       const H *full; H node = f.node; uint32_t n; H to = callee(W->v, &node, 1, &full, &n);
       if (!to) { fault(S_NOT_A_RECIPE); break; }
@@ -2462,17 +2461,16 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
           look += FB_PAGE / sizeof(Node) / 2; else if (fb->me.top) rise(q); } else ncp--;   /* counted inputs go back by the page */
       W->mode = M_RET; break;
     }
-    if (q->all == 2) {                    /* an outcome: what was seen, or that no path was left */
-      ncp--; W->v = q->coll ? q->coll : seen_as(S_NOTHING, W->reason ? W->reason : notice(S_NO_PATH));
-      W->reason = 0; W->mode = M_RET; break;
-    }
-    if (q->all) {                         /* every answer has been gathered */
-      uint32_t base = ntk, w = q->i, id = q->coll;       /* its answers lie above where it began: q->i */
-      for (uint32_t i = q->i; i < ncoll; i++) {
-        if (coll[i].id == id) { room(A_GATHERING_CHILDREN, (uint64_t)ntk + 1); tk[ntk++] = coll[i].v; } else coll[w++] = coll[i]; }
-      ncoll = w; ncp--;
-      W->v = mk(1, E(LIST), tk + base, ntk - base, &why); ntk = base; W->mode = M_RET; break;
-    }
+    if (q->all == 2) { H x = q->node;    /* the first answer, or every delivery through the terminal event */
+      if (nd[x].n == 1) W->v = q->coll ? q->coll : seen_as(S_NOTHING, W->reason ? W->reason : notice(S_NO_PATH));
+      else { W->reason = 0; W->v = gathered(q->mcoll, 0);
+        if (q->coll) { H row[] = { KID(q->coll, 0), KID(q->coll, 1), W->v }; W->v = mk(1, E(OUTCOME), row, 3, &why); }
+        if (nd[x].n == 3) { int64_t runs = 0; geti(KID(x, 2), &runs); gather(0);
+          if (++q->i < runs) { q->coll = 0; rise(q);   /* the next restore cannot revoke a completed invocation */
+            W->k = push(F_OUTCOME, x, ncoll, W->env, W->cut, W->k, 0, ncp - 1); W->cut = ncp; W->x = KID(x, 0); W->mode = M_EVAL; break; }
+          W->v = gathered(ncoll - q->i, 0); } }
+      ncp--; W->reason = 0; W->mode = M_RET; break; }
+    if (q->all) { W->v = gathered(q->i, q->coll); ncp--; W->mode = M_RET; break; }
     W->x = KID(q->node, q->i); W->cut = ncp - 1; W->mode = M_EVAL;
     if (q->i + 1 >= nd[q->node].n) ncp--; else { q->i++; q->by = W->at; if (fb->me.top) rise(q); }
     break; }
@@ -2486,12 +2484,14 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     if (!j) { W->v = 0; W->outcome = 'f'; W->mode = M_DONE; return; }
     Frame f = fr[j];
     if (f.t == F_OUTCOME) { if (ncp <= f.aux) die("an outcome's choice was closed under it");
-      cp[f.aux].coll = seen_as(S_FAULT, W->reason); ncoll = f.i; ncp = f.aux + 1; W->mode = M_FAILED; break; }
+      cp[f.aux].coll = seen_as(S_FAULT, W->reason); if (nd[f.node].n == 1) ncoll = f.i; ncp = f.aux + 1; W->mode = M_FAILED; break; }
     while (ncp && cp[ncp-1].mfr > j) ncp--;   /* the choices the body opened close, though a cut in it closed older ones */
     nfr = j; if (f.mlink < nlink) nlink = f.mlink;     /* the faulted body's frames, values and calls are given back, */
     if (f.mact < nact) { nargp = act[f.mact].off; nact = f.mact; }
     nafter = f.i;                         /* what the faulted body held back is dropped with it */
-    ncoll = f.vals;                       /* what the alls inside it had gathered goes with them */
+    uint32_t kept = f.vals;   /* a handler can revoke an unfinished all, but cannot recall a delivery */
+    for (uint32_t i = kept; i < ncoll; i++) if (!coll[i].id) coll[kept++] = coll[i];
+    ncoll = kept;
     W->k = push(F_HANDLER, W->reason, 0, f.env, f.cut, 0, f.k, 0);      /* and the handler takes the recover's frame */
     W->env = f.env; W->cut = f.cut; W->x = KID(f.node, 1); W->mode = M_EVAL; break; }
   default: return;
