@@ -64,7 +64,7 @@ A reference is followed from a row, from a query, or in a join, and what comes b
 | `customer-of-order().referring(customer)` | `Select<Order>`: the orders of a customer |
 | `customer-of-order().followed-from(orders)` | `Select<Customer>`: the customers of all orders of a query, each once, in one question |
 | `customer-of-order().referring-to(customers)` | `Select<Order>`: the orders whose customer is in a query |
-| `customer-of-order().matched()` | the condition of a join, for `paired` |
+| `customer-of-order().matched()` | the condition of a join, for `paired` and `left-paired` |
 
 A key into its own table is followed from a row. From a query, or in a join, it is refused, since a query does not hold one class twice.
 

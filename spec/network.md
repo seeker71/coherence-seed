@@ -126,7 +126,7 @@ RowsOf(GraphNodes()).Where(Equals<GraphNode, GraphNode, string>(GraphNode.TYPE, 
 - **Kinds**: text, whole number of 64 bits, fraction, truth, time, date, time without a zone, uuid and JSON. A fraction, a
   time and a JSON value keep the text the database wrote, so no digit is lost.
 - **Queries**: `where`, `order-by`, `limit` and `offset` on a select; `extended` adds columns worked out from a
-  query's rows, `gathered` groups or counts them, `drawn` makes rows of another class, `paired` joins two queries and
+  query's rows, `gathered` groups or counts them, `drawn` makes rows of another class, `paired` and `left-paired` join two queries and
   `unfolded` makes rows of a JSON object. The operators are the rows of `table.operators`: a new one is a row, a
   function of one line and a row for each database that has it.
 - **Values**: every value given travels beside the SQL as a parameter, a plain value in a query as well as one that
