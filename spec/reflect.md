@@ -1663,6 +1663,39 @@ make ask Q='"changes.ck" open * {.change-step, .closed, .finished, .deliveries}'
 make ask Q='region("/ck.name") cell("changes") * .deliveries * {.first-step, .delivery-step, .delivery-site .location .source-path}'
 ```
 
+### What was still in flight?
+
+Use `(q.reply-flow initial budget expected chain)` with the same
+independently pinned private chain as `q.reply-collections`. The result
+interleaves those collection changes with value deliveries and one
+buffer snapshot per verified window. A failed check gives no answer.
+The query includes intermediate values and source. Keep it private.
+
+A value delivery describes the return register before a transition.
+Its sender is the producing derivation, or the zero-based index of the
+reply **in the alternating chain** when the window opens with a host
+value. The pending control identifies the intended receiver. The
+receiver site shows what ran. Forwarded means a transparent continuation
+passed the register through. Appended means the answer buffer grew.
+Both can be false, for instance when an argument is consumed. These
+observations alone cannot prove that the final answer depended on it.
+
+A prefix can stop before that transition. Then receiver, forwarded and
+appended are missing. Within a verified continuation of the same run,
+match the delivery step and before-state ID to follow the occurrence.
+A longer recording has its own chain ID. Equal machine states alone
+cannot distinguish separate executions.
+
+Each buffer snapshot gives the machine ID, mode and next global step.
+Its pending deliveries are in buffer order, including outer collections.
+They may later be withdrawn. A pause with a value waiting for a receiver
+does not put that value in the buffer.
+
+```sh
+make ask Q='"flow.ck" open * :q.value-delivery {.delivery-step, .control, .what .value, .forwarded, .appended}'
+make ask Q='region("/ck.name") cell("flow") * :q.buffer-state {.window-index, .mode, .next-step, .pending #}'
+```
+
 ### When an installed call needs the clock
 
 The isolated evaluator computes unary `id` on the supplied value. It
