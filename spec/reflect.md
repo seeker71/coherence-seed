@@ -310,12 +310,21 @@ Call `w := WordArithmetic.NewCallWindow(512)`, then
 `w.WrappingAdd(1, 2)`. Save `form.NodeRecords(w.Finish())` for replay with
 `./ck run nums/check-returns.ck`. The window belongs to one caller. Parallel
 readers use separate receivers. The runtime assigns serials across packages
-within one process. Each ordinary observed Go call owns a fresh receiver. At return it
-publishes the last completed window for its package. `TakeLastCall()`
-consumes this slot once and returns nil when empty. Concurrent completions
-can replace it. The implicit window copies Form values at entry and return,
-then computes identifiers and reports on `Finish()`. Explicit receivers
-check retained results for mutation when closed.
+within one process. Each ordinary observed Go call owns its receiver
+until it publishes the completed window for its package. `TakeLastCall()`
+claims this slot once and returns nil when empty. Concurrent completions
+can replace it. Only a displaced, unclaimed window can supply storage
+for another call. The runtime clears its private values before reuse.
+
+The Go lens uses `(write.binders "form.Detached(" write.name ")")` to
+copy each input at the public boundary. Nested calls share private Form
+values. Each delivery keeps its value and the immediate call edge.
+The public result is a separate copy, so changing a returned slice
+cannot change the recorded result or the input. This relies on immutable
+Form values inside the observed call. Shared slices within a copied
+value remain shared, and cycles fault. `Finish()` constructs identifiers
+and reports. Explicit receivers still check retained results for
+mutation when closed.
 A selected body calls other selected functions through its receiver.
 An unselected helper ends that chain. A compiled loop records one entry,
 even when the source uses tail recursion. For a function returning several
