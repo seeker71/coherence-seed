@@ -331,6 +331,21 @@ yields. When both tools are present, it also compares the ordered recipe,
 argument and result identities, call numbers and return ordinals from
 the Go and TypeScript carry and image audits.
 
+### Recording C# iterators
+
+Generate `Observe.cs` with `./ck text nums/observe-csharp.ck` alongside the
+[observed reflection package](../ground/reflect-csharp.ck). Generated
+classes register their entries before their first method runs, so the
+first watched call can identify a quoted argument. A key combines the
+emitted name and the recipe digest. Identical names with identical bodies
+share that key. It carries no claim about which file called the method.
+
+Use `w.Run(iterator.MoveNext)` for each step on the same thread. Between
+steps another window can advance a different iterator. Exhaust or dispose
+the iterator before calling `w.Finish()`. Save the result with
+`Runtime.NodeRecords`. The AnTT example calls AddBits recursively, so
+the C# history retains the recursive entries and their individual returns.
+
 ## A value and its occurrences
 
 `reflect.inspect` returns a `reflect.report` in NUMS. The fields are nodes, so a second

@@ -614,6 +614,16 @@ define verify_packages
     { printf '%s' '(seq (step (read (file "lens/all.ck"))) (lens.ready) (step (read (file "data/all.ck"))) (pack text (all (choice (let w (choice "2026-12-25 17:48:01.25+08" "2024-02-29 00:00:00+00" "infinity") (choice (lens.dec (first (choice (data.moment-read w) 0))) 10)) (let m (choice 0 1766656081250000 951782399999999) (choice (lens.bytes-of (data.moment-said m)) 10)) (let p (choice "south_%" "%_7" "s%h") (choice (lens.bytes-of (if (first (choice (data.like? "south 7" p) no)) "yes" "no")) 10)) (lens.bytes-of (data.small "GRÜN Éa")) 10))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/values.ck"; ./ck text "$$work/values.ck"; echo lists; echo '2025-12-25 09:48:01+00'; echo refused; echo records; echo followed; cat "$$work/statements"; } > "$$work/csref"; \
     dotnet "$$work/cs-all/net/Packages.dll" > "$$work/csran" 2>&1 || :; cmp -s "$$work/csref" "$$work/csran" || { diff "$$work/csref" "$$work/csran" | head -10; echo "packages: the C# of the packages answers other than run code"; exit 1; }; \
     echo "packages: C# agrees with Form on values, reflection reports and nested reports"; echo "packages: the C# of every package ($$(ls "$$cw" | wc -l | tr -d ' ')) and of the classes make types writes compiles on the generated runtime (dotnet $$version). It reads and says values and makes the statements of network/queries.ck as Form does, and its LINQ answers as .NET's own; a text kind for a whole-number column is refused"; \
+    watched="$$work/cs-observed"; mkdir "$$watched"; \
+    cp "$$work/Form.cs" "$$cw/bmf-items.cs" "$$cw/nums-part.cs" "$$cw/nums-classes.cs" "$$cw/nums-substitution.cs" "$$watched/"; \
+    for unit in reflect antt; do \
+      printf 'nums/%s.ck\nground/%s-csharp.ck\n' "$$unit" "$$unit" | ./ck text nums/write-text.ck > "$$watched/$$unit.cs" || exit 1; \
+    done; \
+    ./ck text nums/observe-csharp.ck > "$$watched/Observe.cs" || exit 1; \
+    printf cs-observed | ./ck text nums/reflect-reference.ck > "$$watched/Test.cs" || exit 1; \
+    printf '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net%s.0</TargetFramework><WarningLevel>0</WarningLevel></PropertyGroup></Project>\n' "$${version%%.*}" > "$$watched/Observed.csproj"; \
+    (cd "$$watched" && dotnet run --project Observed.csproj -p:UseSharedCompilation=false) || exit 1; \
+    replay_returns "$$watched" 'C#' "parallel closed addition" stale || exit 1; \
   else echo "packages: NOT JUDGED: the C# of the packages was not compiled: this host has no dotnet or no python3 with sqlite3"; fi; \
   if python3 -I -c 'import ast' > /dev/null 2>&1; then \
     if [ -n "$$views" ]; then \
