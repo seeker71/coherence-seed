@@ -2139,40 +2139,40 @@ COLD void under_all(void) {
   for (gap = 4096; gap < 4 * depth; gap *= 2) {}   if (!parting && getppid() != parent) ended = SIGHUP;   /* a walker whose parent is gone ends as one hung up on */
 }
 HOT void tick(void) { W->step++; if (!(W->step & (gap - 1))) under_all(); }   /* Count the run here. Charge the binding once we know which expression runs. */
-/* Only compound operations need a preflight. Check all children before the first can fault. */
+/* A quick operation takes its own operands, or the arms of (all (choice ...)). Plain
+ * operands cannot act or fault. Before any nested operation runs, check the rest. */
 #define DEEP 4
-/* Where the parts of y are that can be had in one step: its own, or those of the choice an all gathers, (all (choice a b ..)):
- * parts that stand neither fail nor act, so no choice is opened for them. 0: y has none. */
 static H quick(H y, long long op) { H x = op == ALL ? (nd[y].n == 1 ? KID(y, 0) : 0) : is(op, K_QUICK) ? y : 0; return x == y || (nd[x].comp && nd[x].bp == E(CHOICE)) ? x : 0; }
+HOT long long operation(H y) { return nd[y].comp ? catn(nd[y].bp) : -1; }
+HOT int plain(H y, long long op) { return op < 0 ? !nd[y].comp : is(op, K_STANDS); }
 static int stands(H y, int deep) {
-  long long op = nd[y].comp ? catn(nd[y].bp) : -1; uint32_t c;
-  if (op < 0 ? !nd[y].comp : is(op, K_STANDS)) return 1;
-  if (!deep || !(y = quick(y, op)) || !(c = nd[y].n) || c > 6) return 0;
-  for (uint32_t j = 0; j < c; j++) if (!stands(KID(y, j), deep - 1)) return 0;
-  return 1;
-}
-/* Stop at trusted nodes and standing arguments. A call is judged by its recipe and the parts the walker steps through. */
-static int foreign_node(H x) {
+  long long op = operation(y); if (plain(y, op)) return 1;
+  if (!deep || !(y = quick(y, op)) || !nd[y].n || nd[y].n > 6) return 0;
+  for (uint32_t j = 0; j < nd[y].n; j++) if (!stands(KID(y, j), deep - 1)) return 0;
+  return 1; }
+static int foreign_node(H x) { /* Stop at trusted nodes and standing arguments. */
   if (!nd[x].comp || nd[x].trusted) return 0;
   if (nd[x].bp != E(CALL)) return 1;
   for (uint64_t i = 0; i < nd[x].n; i++) if (!stands(KID(x, i), DEEP) && foreign_node(KID(x, i))) return 1;
-  return 0;
-}
-static int compound_value(H y, H *v, int checked, long long op);
-HOT int valued(H y, H *v, int checked) {
-  long long op = nd[y].comp ? catn(nd[y].bp) : -1; if (is(op, K_QUICK) || op == ALL) return compound_value(y, v, checked, op);
-  const Activation *e = &act[W->env];
-  if (!checked && (op < 0 ? nd[y].comp : !is(op, K_STANDS))) return 0;
+  return 0; }
+HOT int plain_value(H y, H *v, long long op) { const Activation *e = &act[W->env];
   if ((nbind || nout) && bound(nd[y].comp && (op >= QUOTE || op < 0) ? nd[y].bp : 0, E(STEP), e->lim)) return 0;
   if (op == ARG) { long long j = argn(y); return j >= 0 && j < e->n && (*v = ARGS(e->off)[j].v) != 0; }
   return (*v = op == SELF ? e->recipe : op != QUOTE ? y : nd[y].n == 1 ? KID(y, 0) : 0) != 0; }
 static int compound_value(H y, H *v, int checked, long long op) {
   H b[6], at = W->at, x = quick(y, op); uint32_t c = nd[x].n; Status why;
-  if ((!checked && !stands(y, DEEP)) || ((nbind || nout) && (bound(nd[y].bp, E(STEP), act[W->env].lim) || (x != y && bound(E(CHOICE), E(STEP), act[W->env].lim))))) return 0;
-  for (uint32_t j = 0; j < c; j++) if (!valued(KID(x, j), &b[j], 1) || (x != y && !b[j])) return 0;
+  if (!x || !c || c > 6 || ((nbind || nout) && (bound(nd[y].bp, E(STEP), act[W->env].lim) || (x != y && bound(E(CHOICE), E(STEP), act[W->env].lim))))) return 0;
+  for (uint32_t j = 0; j < c; j++) {
+    H child = KID(x, j); long long kind = operation(child);
+    if (plain(child, kind)) { if (!plain_value(child, &b[j], kind)) return 0; continue; }
+    if (!checked) for (uint32_t i = j; i < c; i++) if (!stands(KID(x, i), DEEP - 1)) return 0;
+    checked = 1;
+    if (!compound_value(child, &b[j], 1, kind) || (x != y && !b[j])) return 0; }
   W->at = y; if (x != y) W->v = mk(1, E(LIST), b, c, &why); else base(op, b, c, W->env, y);
   if (W->mode == M_FAULT) return 0;
   W->at = at; *v = W->v; return 1; }
+HOT int valued(H y, H *v, int checked) { long long op = operation(y); if (is(op, K_QUICK) || op == ALL) return compound_value(y, v, checked, op);
+  return (checked || plain(y, op)) && plain_value(y, v, op); }
 /* A part of a seq done where it stands: a value (0), the need of one (1), the cut of such a need (2); t is the node valued. -1: it is walked. */
 static int part(H s, H *t) {
   uint64_t lim = act[W->env].lim; *t = s;
