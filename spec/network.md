@@ -134,7 +134,7 @@ They are read from the environment. A wrong one ends the start with its name, an
 
 | Setting | What it is | Without it |
 | --- | --- | --- |
-| `DATABASE_URL` | `postgresql://user:password@host:port/database`, with `?sslmode=` and `&sslrootcert=` for TLS | only the playground is served |
+| `DATABASE_URL` | `postgresql://user:password@host:port/database`, an address of version 6 in brackets, with `?sslmode=` and `&sslrootcert=` for TLS | only the playground is served |
 | `NETWORK_ADDRESS` | the IPv4 address to listen on; `0.0.0.0` is every one | `127.0.0.1` |
 | `NETWORK_PORT` | the port, 1 to 65535 | `8010` |
 | `NETWORK_WORKERS` | how many processes answer from the database, 1 to 64 | `4` |
@@ -378,7 +378,8 @@ which recipes gave back and why.
 
 Each worker holds up to 256 clients: those that greet, send a request, take a reply, stay idle or close, and those whose
 request was handed on. When every place is held, a new client takes the place of the one with the least time left, and
-one that waits for another service keeps its place. A request has ten seconds from its first octets, however slowly the
+one that waits for another service keeps its place. A wait takes no more places than the process may hold files, so a worker
+raises that number at its start, and holds fewer clients where the system does not let it. A request has ten seconds from its first octets, however slowly the
 rest comes. What a client does not take of a reply at once is kept for it and sent when it has room. It has ten seconds
 from each time it took something, and another service is not read further until it has taken all.
 It serves one request per ready client on each pass and carries the resulting worker state to the next client.
@@ -397,12 +398,18 @@ resulting TLS session directly.
 A question to the database does not hold its worker. The client steps aside, the worker goes on with the others, and
 whichever answer is whole first goes out first. Each worker has `NETWORK_LINKS` links for reading and opens one when a
 question finds none free, with a 16 MiB room of its own. Where all are busy, up to 128 questions wait, and the oldest
-takes the next free link; past that a question gets 503. A question waits 20 seconds for a link and 20 for its answer.
+takes the next free link; past that a question gets 503. A question waits 20 seconds for a link and 20 for each next part of its answer. A client that
+leaves while its question waits in line gives its place back; a question that has gone out is answered to nobody.
+The system asks after a link that is silent for a minute, so an idle one is not dropped on its way and one that is gone is
+noticed. Where a question hears nothing in its whole time, the idle links are closed with its own.
 A link that is lost under a question is opened once more and the question is asked again.
 The first link prepares every statement before the worker serves, so a statement the database refuses is named at
 the start. Later links prepare a view's statements in the round trip of the first question that needs them.
 Locks are the database's: a reader has one snapshot
 for all statements of its question and stops no writer, and writers of one row wait for each other there.
+
+A fault costs one client, not the worker. Where an answer cannot be made, its client gets 500 and the link goes on; where the
+turn of a question ends with a fault, its client gets 500 and its link is closed. Both are said on the error stream.
 
 Opening a link does not hold the worker either. The question it is opened for goes through it step by step: the connection,
 the TLS greeting where `sslmode` asks for it, the sign-in, and for a link that writes how the database folds letters. Each
@@ -410,8 +417,9 @@ address of the host has three seconds to connect, the sign-in with its TLS greet
 worker in is asked again after 50 ms, then after as long as it has been away, and once a second at most. One question at a
 time tries. In the first second the others wait, so a restart of the database is mostly not noticed; after that they get 503
 at once, unless another link of the worker is at work, whose turn they wait for. A question keeps its place and its 20
-seconds through all of it. What still holds a worker is looking up the name of the host, which the system does in its own
-time, for the first such link and after a connection has failed. The link opened at the start comes before the worker serves.
+seconds through all of it. A link for changes goes past a server that only reads (PostgreSQL 14 and later say so
+in the sign-in) to the next address. What still holds a worker is looking up the name of the host, which the system does in its
+own time. The addresses are kept for half a minute, and five seconds more after a failed opening. The link opened at the start comes before the worker serves.
 
 A route that writes waits the same way, over as many links of its own, so writers never take a link from readers. It goes
 from step to step, and between two steps the worker serves the others. `network.deed-stages` has a row for each: what goes on
@@ -425,6 +433,8 @@ from its answer, and what is so when no answer comes.
 | commits | COMMIT, once each change met the rows it was worked out from | as for keeps |
 | undoes | ROLLBACK, when a row was gone or changed; the route reads again | nothing was kept |
 | rereads | the question again, for a route that tells what it left | the change stands, and the client is told it is not known |
+
+Where somebody else took the row away before it was read again, the client gets 500 and reads that its change was kept.
 
 A worker passes each part of a forwarded answer on as it comes. Where the head of that answer comes whole and says its length once,
 the client keeps its connection, and no octet past that length reaches it. An answer that ends early ends the connection too,
