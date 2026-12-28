@@ -54,6 +54,10 @@ contributions has 100 rows without a `limit` and 1000 at most. The members of an
 For local routes, `OPTIONS` returns 204 with the allowed methods and no body. Browser preflights
 allow any origin and the headers these routes read, such as `X-Contributor-Id`. They require no query or evaluation.
 
+A moment is written the way each route has always written it. The routes Coherence Network answers natively, such as `/api/ideas` and
+`/api/graph/nodes`, leave out the zeros behind a second. The others write six digits or none, some with `Z` for the zone and some
+with `+00:00`; `network.form-of` has the lists.
+
 A path is unescaped before it is parted, so `%2F` parts it as `/` does, as in the Python service.
 
 The routes ask what Coherence Network's own native routes ask. The paths under `/api/ideas/` that another
@@ -96,8 +100,12 @@ What is still to come is in `make ask Q='saved("open-gaps")'`.
 - The log of a task comes from its row. Python looks first for a file on its own disk.
 - `/api/agent/tasks/active`, `/activity`, `/attention` and `/count`, and an idea through a lens this service does not know, go to
   `NETWORK_UPSTREAM`: what they tell is held in the memory of the Python process.
-- Who is present is held by one process here, for at most 10,000 people and pages at once; past that a new one is answered 503.
-  Those the other service was told of are not known here.
+- Who is present is held by one process here, for at most 10,000 heartbeats in all; past that a new one is answered 503 until older
+  ones are over, while those already counted go on. So one client that makes up visitors can fill it for a while. The name of what is
+  met has 512 octets at most. Those the other service was told of are not known here.
+- An idea through a lens always says `cached: false` with the moment of the question, since each is worked out anew. Python says
+  `true`, with the moment it was first told, for one it has kept.
+- `/api/runtime/events` reads the newest 5000 events as Python does, which keeps what it read for 45 seconds; here each request asks.
 
 ### Routes that write
 
@@ -154,8 +162,13 @@ Two answers are costly to work out and are asked for all the time. Each worker k
 | the concepts an idea is compared with for a lens, with their words made ready | 60 seconds | each request would read and part the words of all of them |
 
 So a concept that was just changed can be told in its old words for a minute. When the time is over the first request to come
-asks anew, and the others are told the old answer for up to two seconds more, so one asks and not all at once. The concepts are
-asked for in the round trip of the idea that needs them.
+asks anew, and the others are told the old answer for up to two seconds more, so one asks and not all at once. After those two
+seconds nobody is told it. Where nothing is held, as many ask as the worker has links; those waiting in line behind them are told
+what the first one learned. The concepts are asked for in the round trip of the idea that needs them.
+
+The traces of a story stay in their files, and a worker keeps where each one stands. At most once a second, when a trace is asked
+for, it looks whether a file was changed and reads it anew, which takes it about half a second for 30 MB. A file that cannot be read as
+traces, or is gone, leaves what was known. A trace that is no longer where it stood is answered 503.
 
 ## The database
 

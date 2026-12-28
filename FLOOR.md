@@ -238,7 +238,8 @@ callee's wrong code. The first answer can take 4096 steps plus the smaller of
 would act on the host inside the fence's choice, or one the lens refuses to show (`unshown`), is stopped,
 answers by the code and leaves a row (`fence.skipped`: entry, call, why, the answer's place) in the cell
 named `fence.skipped`. A call is stopped for its length only where neither the code nor the walk
-wrote a cell or a room or took one, and, where the code kept a choice, no operation of the recipe can: otherwise the walk goes on to its end and is the call's one run. A call whose code was refused for acting on the host is walked outside that choice, and a
+wrote a cell or a room or took one, and, where the code kept a choice, no operation of the recipe can: otherwise the walk goes on to its end and is the call's one run. Nor is a walk stopped while it stands in an `outcome` or `recover` of its own,
+which would take the stop for a fault of its own work: the next look, 4096 steps later, asks again. A call whose code was refused for acting on the host is walked outside that choice, and a
 call whose code kept no choice leaves none open. The seed's start (`form/walk.ck`) holds the fence over
 the first call through each binding's code and notes `"fence heals"`, so every run heals; a program holds `hands` to fence more. `hands` holds the comparison as a binding, `(bound fence.compare)`,
 so it sees what its file bound: a program that names something `eq` or `lt` shapes no comparison. The walk it asks for sees what the
