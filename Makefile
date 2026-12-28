@@ -3618,7 +3618,7 @@ flow-walker: ck seed-run $(KINDS)
 	      test "$$before" != "$$after" || { echo "the compiler key missed $$unit"; exit 1; }; done; test "$$before" = "$$(./ck run key.ck)"); \
 	  if [ "$$cpu" = arm64 ]; then writer=form/base.aarch64.ck; else writer=form/walk-eval.ck; fi; \
 	  ./ck text lens/to-words.ck lens/all.ck <"$$writer" >"$$ref/base.txt"; \
-	  if [ "$$cpu" = arm64 ]; then sed 's/(a64.cbz r ((count arm-then) + 2))/(a64.cbz r ((count arm-then) + 3))/' "$$ref/base.txt" >"$$ref/planted.txt"; \
+	  if [ "$$cpu" = arm64 ]; then sed 's/(base.unless x r u me env ((count arm-then) + 2))/(base.unless x r u me env ((count arm-then) + 3))/' "$$ref/base.txt" >"$$ref/planted.txt"; \
 	  else sed 's/(mode = (fb.mode-ret))/(mode = -2)/' "$$ref/base.txt" > "$$ref/planted.txt"; fi; \
 	  if cmp -s "$$ref/base.txt" "$$ref/planted.txt"; then echo "held back: the planted writer is not a change"; exit 1; fi; \
 	  (cd "$$ref" && ./ck text lens/to-nodes.ck lens/all.ck <planted.txt >planted.ck && mv planted.ck "$$writer" && CK_NO_BOOT=1 ./ck text form/seed.ck >seed.planted); \
