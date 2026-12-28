@@ -825,13 +825,15 @@ with its old pin.
 ### Recording Form evaluation
 
 Load `nums/reflect.ck`, `nums/evaluate.ck` and `nums/evaluation-trace.ck`
-through `part.load`. Ordinary `eval.run` retains the immutable machine
-states of its latest completed walk in the current binding context.
-Use `(eval.recorded-run (need (held eval.last-run)))` to project the
-events without stepping again. Keep the chain before another run replaces
-it. Storage grows with the walk. This records the independent NUMS
-interpreter, outside the bootstrap's own evaluation. Validate a saved
-history with `eval.matches?` before relying on it.
+through `part.load`. Ordinary `eval.run` returns the stopped machine
+without keeping a transition history. To record one walk, use
+`(eval.drive machine (list))` in its place. Keep the returned chain or
+serialize it with `bin.write`. Use `(eval.recorded-run chain)` to project
+the events and terminal machine without stepping again. The chain belongs
+to the caller and survives other evaluations. Storage grows with the
+walk. This records the independent NUMS interpreter. Validate a saved
+history with `eval.matches?` before relying on it. The
+[package selector](nums.md) can request this walk at a compiled call site.
 
 For bounded execution, given an evaluator machine from `eval.start`, call
 `(eval.capture machine limit)` to execute up to that many transitions.

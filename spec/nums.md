@@ -2297,7 +2297,19 @@ fresh compilation and runs each against the ordinary eager answers. The
 revision column times execution of the edited plan. Direct execution and
 clean package compilation retain their usual columns.
 
-The normal package and revision runs collect each eager invocation.
+Ordinary package and revision runs use unwrapped plans. Request a
+recording by setting `NUMS_ARCHIVE` to a fresh file path. Both targets
+then verify and save the baseline, edit and rollback in that file.
+
+`make -s bench-provenance` compares each raw compiled invocation with
+the unselected invocation prepared by NUMS. Each side runs 128 times
+per fixture. The comparison requires equal invocation nodes and equal
+answers. Set `NORMAL_FIRST=1` to reverse the order. Across alternating
+runs, compare the sum of `normal_ns` and `selection_delta_ns` with
+`raw_ns`. The delta charges selection once per fixture. The comparison
+excludes compilation, package discovery and the shared input setup.
+A negative delta is possible at clock resolution.
+
 `make bench-revision-control` runs each edited plan twice and checks the
 answers for agreement. It times the unrecorded control first (a leading
 `-`). Set `RECORDED_FIRST=1` to reverse the order (`=`). Compare
@@ -2370,6 +2382,32 @@ printf '"%s" open * at(1) * at(0) [.who = x64.skip-reload] .how .calls at(0) .an
 printf '"%s" open * at(1) * at(0) [.who = share.channel-open] .how .calls at(0) {.status, .reason, .answers}\n' "$work/calls.ck" | ./ck text nums/ask.ck
 ```
 
+For a package loaded with `nums/revisions.ck`, choose a body from
+`(nums.body-sites pkg yes)`. A site includes its owner, optional method,
+position and function. Use the same package edition for both arguments.
+
+```
+(let
+  prepared (nums.prepare-site pkg site args selected repeats capacity)
+  (step prepared))
+```
+
+With `no` or a different site from this package as `selected`, stepping
+the result makes the ordinary call once, preserving search and fault
+behavior. With the same site, it runs a bounded observation and returns
+a batch. A stale or foreign site absent from the package faults before
+execution. Prepare again when the package changes. Retain the prepared
+node to reuse the selection without another lookup. This API compiles a
+body in the current binding context. For guarded installed code use
+`q.capture-installed` and the installation head described in
+[reflection](reflect.md).
+
+When the compiler already knows the site and has constructed the
+invocation, `(nums.plan-on-demand invocation site selected repeats capacity)`
+performs just the selection. Its caller supplies the site associated with
+the invocation. No selection installs a global watch. An earlier ordinary
+call has no saved delivery history to read.
+
 In Form, `(call (nums.plan-call) number capacity action)` runs a
 zero-argument action in the caller's binding context. For a compiled plan
 use `(nums.plan-invocation plan args)` to quote the plan and arguments,
@@ -2377,12 +2415,9 @@ then `(call (nums.plan-batch) invocation repeats capacity)`. Keep the
 returned node to retain the invocation, capacity, ordered results and
 repeat count. Each result uses the bounded `outcome` representation.
 `(all (nums.plan-deliveries batch))` constructs numbered receipts from
-those nodes without executing the plan again. Both `make bench-packages` and
-`make bench-revision-runtime` save verified baseline, edit and rollback
-records from the measured run. The default archive lives in a private
-temporary directory printed on standard error. Set `NUMS_ARCHIVE` to a
-fresh path for longer retention. The reported execution times exclude
-archive projection and writing. The paired control releases its batches. The status is `node` for a completed search with answers,
+those nodes without executing the plan again. The reported execution
+times exclude archive projection and writing. The paired control releases
+its batches. The status is `node` for a completed search with answers,
 `empty` for none and `fault` for a fault, including one after earlier
 deliveries. A returned `no` counts as an answer. The first answer past
 capacity stops observation with status `limit` and the capacity in

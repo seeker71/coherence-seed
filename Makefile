@@ -946,7 +946,10 @@ bench-nums: ck
 .PHONY: bench-packages bench-revision-runtime
 bench-packages bench-revision-runtime: ck
 	@set -eu; umask 077; target="$${NUMS_ARCHIVE:-}"; \
-	  if [ -z "$$target" ]; then target=$$(mktemp -d "$${TMPDIR:-/tmp}/nums-run.XXXXXX")/plans.ck; echo "NUMS archive $$target" >&2; fi; \
+	  if [ -z "$$target" ]; then \
+	    { printf '%s' '$(if $(filter bench-revision-runtime,$@),+)'; git ls-files '*.ck'; } | \
+	      CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-package-measure.ck; exit $$?; \
+	  fi; \
 	  if [ -e "$$target" ] || [ -L "$$target" ]; then echo "archive already exists: $$target" >&2; exit 1; fi; \
 	  stage=$$(mktemp -d "$$(dirname "$$target")/.nums.XXXXXX"); \
 	  trap 'rm -f "$$stage/plans.ck"; rmdir "$$stage"' EXIT; \
@@ -962,7 +965,9 @@ bench-plan-replay: ck
 .PHONY: bench-installations
 bench-installations: ck
 	@{ printf '+'; git ls-files '*.ck'; } | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-incremental-measure.ck
-.PHONY: bench-revision-control
+.PHONY: bench-provenance bench-revision-control
+bench-provenance: ck
+	@{ printf '%s' '$(if $(NORMAL_FIRST),<,>)'; git ls-files '*.ck'; } | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-package-measure.ck
 bench-revision-control: ck
 	@{ printf '%s' '$(if $(RECORDED_FIRST),=,-)'; git ls-files '*.ck'; } | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-package-measure.ck
 bench-incremental: ck
