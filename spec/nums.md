@@ -2367,22 +2367,55 @@ and methods from the packages under test. It runs compiled dependencies
 and chooses methods by the receiver's blueprint. Explicit type arguments
 on a call and its receiver pass through `nums.applied` in separate steps.
 The method retains its own template while the receiver binds its parameters.
-An explicit set of Form library bindings supplies the JSON and compiler
-operations the packages call. Each invocation gets
-private writes with Form's hold and note behavior. Reads also see the
-source declarations and existing cells. The probe can allocate up to 64 KiB of rooms per attempt. Loads and
-stores require a room allocated in that attempt. The comparison uses
-allocation order for room identities. An unavailable operation such
-as host I/O blocks that attempt. A call limit bounds recursive work.
-Run this target in a separate process on trusted repository packages.
-It cannot isolate untrusted code.
+The probe uses Form library bindings for the JSON reader, lens, compiler
+and region layout. It indexes constructor declarations alongside the
+methods. Each invocation gets private writes with Form's hold and note
+behavior. Reads also see the source declarations and existing cells.
+The probe can allocate up to 64 KiB of rooms per attempt. The three
+executions of one input share allocation identities by ordinal, kind
+and size. Each execution must acquire its own access to each room. A fixture
+can lend a buffer for its exact argument tuple. The probe charges
+its size, checks the bytes after the last store and verifies that
+rollback clears them.
+Controls check rollback, fresh reads, foreign tokens and the size limit.
+
+The x86 emitter and rendering helpers come from the named recipe
+bindings in the stored Form libraries. The editor can read the complete
+Python language table. The probe checks the path and content identity
+and accepts only the corresponding stored nodes for decoding. Range
+requests, peer requests and file writes remain blocked.
+
+The probe checks the native region lookup against the address in the
+region header. Only that exact leaf with zero arguments can run inside
+the probe. The effect comparison identifies the region by role.
+An unavailable operation such as host I/O blocks that attempt. Calls
+have a higher limit for explicit inputs and a smaller increase for
+zero-argument bodies. Plain calls to template functions and methods
+use `nums.applied` to supply omitted type arguments before lowering.
+Only a retry with a concrete specialization gets the larger budget
+of 2,600 calls and 196,608 steps. Other attempts stop at 65,536 steps.
+
+After the search, the driver runs the repository's `network.here` plan
+on fresh buffers through ordinary, delayed and recorded execution.
+It compares each write with a direct `uname` call and the complete
+result with the unique matching platform record. The `live_host`
+column carries this separate result digest. The original search keeps
+its own status. Run this target in a separate process on a supported
+host with trusted repository packages. It cannot isolate untrusted code.
 
 In NUMS core, `nums.value-fits` checks typed lists element by element,
 including nested lists. A `b.leaf` accepts any leaf. A `node` accepts a
 composite other than a list.
 
 The probe builds arguments from signatures, substitutes generic fields
-and uses examples from fixtures. A first fault or blocked call adds
+and uses examples from fixtures. A receiver and method can select a
+specific input together. An input row can also carry an expected answer.
+Every supplied input must run on the selected route, fit its signature
+and complete. The driver checks any supplied answer and rejects
+duplicate input keys. Compare `offered_input` with
+`input` to see whether the selected call used the supplied arguments.
+An empty `offered_input` means the driver supplied no explicit input.
+A first fault or blocked call adds
 profiles with a record or list example, populated collections, positive
 scalars and a second width. The selected profile prefers an answer,
 then an empty search. `arguments` reports whether NUMS accepted the
