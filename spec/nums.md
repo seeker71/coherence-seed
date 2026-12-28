@@ -2362,35 +2362,47 @@ site index. Compare the site and plan digests before comparing rows
 across changes. The site digest includes the position in this edition.
 Packages without bodies appear in `bench-route-coverage` only.
 
-The Form recipe in `nums/plan-probe.ck` builds arguments from declarations.
-For each probe it checks the invocation operands and entry into the
-recipe body, then compares the compiled plan, delayed lowering and a
-recorded route. It checks equality of the bounded outcome and the ordered
-calls to modeled dependencies, including evaluated arguments. It also
-checks that the recording retains the original invocation and capacity.
-The two lowerings share compiler code. Agreement alone cannot establish
-that the source program meets its specification.
+The Form probe in `nums/plan-probe.ck` indexes declarations, functions
+and methods from the packages under test. It runs compiled dependencies
+and chooses methods by the receiver's blueprint. Each invocation gets
+private writes with Form's hold and note behavior. Reads also see the
+source declarations and existing cells. The probe can allocate up to 64 KiB of rooms per attempt. Loads and
+stores require a room allocated in that attempt. The comparison uses
+allocation order for room identities. An unavailable operation such
+as host I/O blocks that attempt. A call limit bounds recursive work.
+Run this target in a separate process on trusted repository packages.
+It cannot isolate untrusted code.
 
-Run this target on trusted repository packages in its own process.
-The step binding delegates known operations, supplies deterministic
-values at dependency boundaries and keeps probe state in process-local
-cells. It provides test instrumentation. It cannot isolate
-untrusted code. A modeled result says nothing about the actual service.
-The target checks interception and rollback and rejects planted changes
-to a call, argument, missing effect and result. Probe exhaustion, missing
-entry and disagreement fault the run.
+In NUMS core, `nums.value-fits` checks typed lists element by element,
+including nested lists. A `b.leaf` accepts any leaf. A `node` accepts a
+composite other than a list.
 
-`fixture` and `generated` select the earlier checks. For the remaining
-sites, `first` reports the initial outcome. A fault also runs a second
-input with a record or list example and a third with populated collections,
-bytes and text. The report retains both retry statuses and a digest of
-the complete comparisons. The selected columns prefer an answer and then
-an empty search. An unresolved fault retains the first observation.
-`steps` counts instrumented steps in that compiled call. `isolated`
-means the selected call completed without a modeled callback. `model`
-means it used one. `full` checks only a bounded prefix. Keep faults, empty
-searches, bounded prefixes and answers separate when reporting coverage.
-Use `bench-shared` and `bench-invocations` for ordinary execution timings.
+The probe builds arguments from signatures, substitutes generic fields
+and uses examples from fixtures. A first fault or blocked call adds
+profiles with a record or list example, populated collections, positive
+scalars and a second width. The selected profile prefers an answer,
+then an empty search. `arguments` reports whether NUMS accepted the
+selected arguments against the signature. That check cannot establish
+application invariants. An unchecked result needs further inspection.
+
+Adjacent profiles with identical arguments reuse the comparison within
+that body. Each distinct attempt checks the invocation, operands and body entry.
+The probe compares the compiled plan, delayed lowering and a recorded
+route, including the bounded result, dependency calls and cell effects.
+The recording retains the original invocation and capacity. Both
+lowerings share compiler code. Agreement alone cannot establish that
+the program meets its specification. Missing entry, step exhaustion,
+disagreement or a failed negative control faults the run.
+
+`fixture` and `generated` identify the earlier checks. For other sites,
+`real` indicates dependency execution and `isolated` indicates no
+observed external call. `first_issue` and `blocked_op` describe the
+initial attempt. A `refusal` requires a matching reason from the ground
+expectations. Report these separately from answers, empty searches,
+faults, blocked attempts and bounded prefixes (`full`). `steps` counts
+instrumented steps in the selected compiled call. The evidence digest
+covers all input profiles. Use `bench-shared` and `bench-invocations`
+for ordinary execution timings.
 
 `make bench-revision-control` runs each edited plan twice and checks the
 answers for agreement. It times the unrecorded control first (a leading
