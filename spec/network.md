@@ -33,6 +33,14 @@ Then open `http://127.0.0.1:8010/substrate/form`.
 | `POST /api/views/ping` | keeps one view of a page, counts it for the day, and credits the latest work of someone else that it shows |
 | `GET /api/views/stats/{asset_id}?days=30` | the views of one page over 1 to 365 days, by day and by who sent people there |
 | `POST /api/meetings/anonymous-traces` | keeps a visit without a name, and answers what is known of that visitor |
+| `GET /api/views/discovery/{asset_id}`, `/api/views/contributor/{contributor_id}` | who found a page through whom; what a contributor looked at |
+| `GET /api/contributors`, `/api/assets`, `/api/assets/{asset_id}`, `/api/assets/{asset_id}/contributions` | contributors, the things that were made, and what was given to one |
+| `GET /api/feed/personal` | what happened around one contributor |
+| `GET /api/ideas/{idea_id}/translations/{lens_id}` | an idea seen through a lens, with the concepts nearest to both |
+| `GET /api/field-stories/{slug}/trace/{selector}/{value}` | one line of the traces kept beside a story, found by month, language, source and the like |
+| `GET /api/runtime/change-token`, `/api/runtime/events` | a word that changes when the rows do; the requests measured lately |
+| `GET /api/agent/tasks`, `/api/agent/tasks/{task_id}`, `/api/agent/tasks/{task_id}/log` | the tasks of the agents, one of them, and what it said |
+| `POST` and `GET /api/presence/{entity_type}/{entity_id}`, `GET /api/presence/summary` | that someone is here, and how many are, over the last 90 seconds |
 | `GET /substrate/form?expression=..&mode=..` | the page, with the answer and the examples |
 | `POST /api/substrate/form` | the answer as JSON, for `{"expression": "..", "mode": ".."}` |
 | `GET /api/substrate/form?expression=..&mode=..` | the same answer |
@@ -46,6 +54,8 @@ contributions has 100 rows without a `limit` and 1000 at most. The members of an
 For local routes, `OPTIONS` returns 204 with the allowed methods and no body. Browser preflights
 allow any origin and the headers these routes read, such as `X-Contributor-Id`. They require no query or evaluation.
 
+A path is unescaped before it is parted, so `%2F` parts it as `/` does, as in the Python service.
+
 The routes ask what Coherence Network's own native routes ask. The paths under `/api/ideas/` that another
 service answers, such as `/api/ideas/progress`, are rows of `network.elsewhere`, looked at before `{idea_id}`. Every other request, of any method, is handed to
 the service `NETWORK_UPSTREAM` names, so one address answers for both. Without that setting it is answered 404.
@@ -56,7 +66,7 @@ the service `NETWORK_UPSTREAM` names, so one address answers for both. Without t
 | 404 | no route, or no such value in the graph |
 | 413, 414, 431 | a body past 65,536 octets with its head; a first line, or headers, past their limit |
 | 422 | a value the route cannot read, such as a `limit` out of bounds; an expression or a mode the playground cannot take; a body a route that writes cannot take, with the place in it and the reason, a body that is not UTF-8, or a text with the character U+0000, which no text column holds |
-| 500 | the database refused a stored value; its code is written to standard error |
+| 500 | the database refused a stored value, and its code is written to standard error; or an answer could not be written from what was found. That request alone is lost, and its route is named there |
 | 501 | a body sent in chunks |
 | 503 | the database or the other service did not answer, or the answer is larger than a worker holds, or as many requests are handed on as a worker watches, or a change could not be kept. When the database is lost while it keeps one, the answer says it is not known whether it was kept |
 
@@ -81,6 +91,13 @@ What is still to come is in `make ask Q='saved("open-gaps")'`.
 - The name of a domain comes back with its ASCII letters small; Python makes all letters small. Both find the same concepts.
 - A time stored without a zone is told in UTC, and a contribution without an id has null for it, where Python makes one up.
 - A refused value is answered 422 with one sentence, where Python tells it as a list of errors.
+- A contributor without a stored id has one worked out from the name, the same each time. Python makes up another for each answer.
+  Contributors, assets and contributions tell when they were stored, where Python tells the moment of the question.
+- The log of a task comes from its row. Python looks first for a file on its own disk.
+- `/api/agent/tasks/active`, `/activity`, `/attention` and `/count`, and an idea through a lens this service does not know, go to
+  `NETWORK_UPSTREAM`: what they tell is held in the memory of the Python process.
+- Who is present is held by one process here, for at most 10,000 people and pages at once; past that a new one is answered 503.
+  Those the other service was told of are not known here.
 
 ### Routes that write
 
@@ -119,11 +136,23 @@ They are read from the environment. A wrong one ends the start with its name, an
 | `NETWORK_UPSTREAM_ROOTS` | a PEM file with the roots that service is trusted by | the machine's own: `/etc/ssl/cert.pem`, on Linux `/etc/ssl/certs/ca-certificates.crt` |
 | `NETWORK_FRONTS` | the proxies in front whose `X-Forwarded-` headers are believed, as a JSON list of IPv4 addresses or ranges like `10.0.0.0/8` | `[]`: what a client says of itself there is left out |
 | `NETWORK_WRITES` | `yes` answers the routes that write, and opens a second connection for them in each worker when the first one comes | `no` |
+| `NETWORK_FIELD_STORIES` | the folders with the traces of the stories, as a JSON list | the traces go to `NETWORK_UPSTREAM`, or are answered 404 |
 | `NETWORK_INSTANCE` | the name this instance gives in its pulse | `local` |
 | `NETWORK_PRIVATE_TYPES` | the node types no route shows, as a JSON list | `["grocery_spend"]` |
 
 `NETWORK_PRIVATE_TYPES` is `private_graph_types` of Coherence Network's `native_api.json`: a type added there is
 added here too.
+
+### What a worker remembers
+
+Two answers are costly to work out and are asked for all the time. Each worker keeps them for itself:
+
+| What | How long | Without it |
+| --- | --- | --- |
+| the change token, unless a request says `force_refresh` | 5 seconds, as the Python service keeps it | it counts every measured request in the table |
+| the concepts an idea is compared with for a lens, with their words made ready | 60 seconds | each request would read and part the words of all of them |
+
+So a concept that was just changed can be told in its old words for a minute.
 
 ## The database
 
@@ -285,7 +314,8 @@ rest are fragments, padding, an empty list of protocols, limits, wrong hosts, ro
 `ground/queries.ck` asks the routes above for a small invented garden, `ground/network-garden.ck`, through the same path,
 query, class and JSON as a request. The queries run there over lists in memory. An answer is kept there only once the Python
 routers of Coherence Network, asked over the same rows in PostgreSQL, had answered with the same values; the differences
-named above are left out. The garden has the rows that are easy to get wrong: a wording that was replaced later than the one
+named above are left out. A view that waits for a part of a file gets it with no choice open, so the same view runs in a request and in
+the comparison. The garden has the rows that are easy to get wrong: a wording that was replaced later than the one
 that stands, tags in a table of their own, scores that tie or are null, words outside their list.
 
 ## The workers
@@ -309,8 +339,8 @@ unit returns to the walker with its completed effects.
 Loading a second copy of the compiler as outside bindings would trigger the observation
 guard, so TLS startup reuses the loaded bindings.
 
-One more worker holds the playground, since a method held in one request is there for the next. The
-others hand it the playground's requests over a port only this machine reaches.
+One more worker holds the playground and who is present, since what one request leaves there is wanted by the next. The
+others hand it those requests over a port only this machine reaches.
 Each data worker builds the same playground route table without the atlas payload. When no
 upstream is configured and neither table matches, the worker can answer 404 locally and
 reuse a persistent connection. HEAD and OPTIONS still go through the playground on a data
@@ -349,7 +379,9 @@ resulting TLS session directly.
 A question to the database holds its worker until the answer is there, up to the time limits the link sets, and the
 other clients of that worker wait meanwhile. `NETWORK_WORKERS` is chosen with that in mind.
 
-A worker passes each part of a forwarded answer on as it comes. If a service sends nothing for a minute
+A worker passes each part of a forwarded answer on as it comes. Where the head of that answer comes whole and says its length once,
+the client keeps its connection, and no octet past that length reaches it. An answer that ends early ends the connection too,
+so nobody takes a part for the whole. Any other answer, such as one sent in chunks, ends the connection as it did. If a service sends nothing for a minute
 or closes without an answer, the client receives a 503. A client closing its side leaves five
 seconds for the service to finish. While 64 or more requests
 wait for other services, local routes still answer and new handoffs get 503.
