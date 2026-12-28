@@ -76,7 +76,7 @@ a server that skips the proof while the URL holds a password is refused, and so 
 million rounds of PBKDF2, which would hold a worker too long. A sign-in that asks for an extension by `m=` is
 refused, as RFC 5802 says, and so is a salt that is not written exactly as base64 writes it. The statements are prepared
 together when a connection opens; one whose table was missing then is prepared again when it is asked for. The values of a request travel apart from the SQL. The connection is read-only, so a statement that writes is
-refused by the database. A lost connection is opened once more within the same request; when that does not
+refused by the database; a program that writes rows opens its own with `network.linked-for-changes`. A lost connection is opened once more within the same request; when that does not
 help, the answer is 503, and the worker asks the database again after a second. Opening a connection takes three
 seconds at most once the host's name is looked up. A code the database refuses with is written to standard error
 beside the statement's name.
@@ -151,7 +151,7 @@ sound, so only its two ends are looked at here. A time in the usual spelling is 
 other by the strict reader, and a run of values with nothing to quote is written at once. Both answer what the strict
 way does, which `ground/network-form.ck` compares.
 
-There is no insert, update or delete, and no other way to join than the inner one. Whether what an expression works
+No route writes rows ([`queries.md`](queries.md) says how a program does), and the routes join only by the inner join. Whether what an expression works
 out may be null is what its column says, and is seen when an answer is read, not before. A time comes in UTC.
 
 ## HTTPS and TLS 1.3
