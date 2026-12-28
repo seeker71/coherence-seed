@@ -19,6 +19,10 @@ Then open `http://127.0.0.1:8010/substrate/form`.
 | `GET /api/health/persistence`, `/api/health/db-contention` | the tables the service rests on; the oldest transaction and the waiters on locks |
 | `GET /api/pulse/self`, `/api/pulse/now`, `/api/pulse/peers` | the breath of this instance and the last one held of each peer |
 | `GET /api/substrate/lattice/stats` | counts of cells, recipes and blueprints |
+| `GET /api/ping` | that the service answers, and its time |
+| `POST /api/views/ping` | keeps one view of a page, counts it for the day, and credits the latest work of someone else that it shows |
+| `GET /api/views/stats/{asset_id}?days=30` | the views of one page over 1 to 365 days, by day and by who sent people there |
+| `POST /api/meetings/anonymous-traces` | keeps a visit without a name, and answers what is known of that visitor |
 | `GET /substrate/form?expression=..&mode=..` | the page, with the answer and the examples |
 | `POST /api/substrate/form` | the answer as JSON, for `{"expression": "..", "mode": ".."}` |
 | `GET /api/substrate/form?expression=..&mode=..` | the same answer |
@@ -29,7 +33,7 @@ to 87600. The `selection_weight` of an idea is its share among all the ideas tha
 of one page; for one idea asked for by itself it is 1. The members of an answer come in an order of their own. A stored value that is no number, date or yes-or-no counts as absent.
 
 For local routes, `OPTIONS` returns 204 with the allowed methods and no body. Browser preflights
-allow any origin and the `Content-Type` header. They require no query or evaluation.
+allow any origin and the headers these routes read, such as `X-Contributor-Id`. They require no query or evaluation.
 
 The routes ask what Coherence Network's own native routes ask. The paths under `/api/ideas/` that another
 service answers, such as `/api/ideas/progress`, are rows of `network.elsewhere`, looked at before `{idea_id}`. Every other request, of any method, is handed to
@@ -40,12 +44,29 @@ the service `NETWORK_UPSTREAM` names, so one address answers for both. Without t
 | 400 | a request that breaks HTTP's rules, such as two lengths that differ or no `Host`, or a value the route cannot read |
 | 404 | no route, or no such value in the graph |
 | 413, 414, 431 | a body past 65,536 octets with its head; a first line, or headers, past their limit |
-| 422 | an expression or a mode the playground cannot take |
+| 422 | an expression or a mode the playground cannot take; a body a route that writes cannot take, with the place in it and the reason |
 | 500 | the database refused a stored value; its code is written to standard error |
 | 501 | a body sent in chunks |
-| 503 | the database or the other service did not answer, or the answer is larger than a worker holds, or as many requests are handed on as a worker watches |
+| 503 | the database or the other service did not answer, or the answer is larger than a worker holds, or as many requests are handed on as a worker watches, or a change could not be kept. When the database is lost while it keeps one, the answer says it is not known whether it was kept |
 
 What is still to come is in `make ask Q='saved("open-gaps")'`.
+
+### Routes that write
+
+They are answered here only where `NETWORK_WRITES` is `yes`; otherwise they go to `NETWORK_UPSTREAM` like any path this
+service has no route for. Each is a row of `network.acts` in [`network/acts.ck`](../network/acts.ck): what it hears, what it
+asks the database, what it changes and what it tells. The body is read into an annotated class
+([`annotations.md`](annotations.md)), and the questions and the changes are typed ([`queries.md`](queries.md)).
+
+The changes of a request are kept together or not at all. Where two requests write the same row, the later one asks again
+and goes on from what the first one left, so no count is lost.
+
+What differs from the Python service:
+
+- A view kept here is not in the list the Python process holds in its memory for its settlement. The rows in the database are the same.
+- A number written as `5.0` or `"5"` where a whole number belongs is refused, and so is a key of spaces only (422, where Python says 400).
+- A `days` out of bounds gets 400, where Python says 422.
+- `GET /api/meetings/anonymous-traces`, the list of all visits, is answered by `NETWORK_UPSTREAM`.
 
 ## The settings
 
@@ -62,6 +83,7 @@ They are read from the environment. A wrong one ends the start with its name, an
 | `NETWORK_UPSTREAM` | `http://host:port` or `https://host:port` of the service that answers the other routes | they are answered 404 |
 | `NETWORK_UPSTREAM_ROOTS` | a PEM file with the roots that service is trusted by | the machine's own: `/etc/ssl/cert.pem`, on Linux `/etc/ssl/certs/ca-certificates.crt` |
 | `NETWORK_FRONTS` | the proxies in front whose `X-Forwarded-` headers are believed, as a JSON list of IPv4 addresses or ranges like `10.0.0.0/8` | `[]`: what a client says of itself there is left out |
+| `NETWORK_WRITES` | `yes` answers the routes that write, and opens a second connection for them in each worker when the first one comes | `no` |
 | `NETWORK_INSTANCE` | the name this instance gives in its pulse | `local` |
 | `NETWORK_PRIVATE_TYPES` | the node types no route shows, as a JSON list | `["grocery_spend"]` |
 
@@ -76,7 +98,7 @@ a server that skips the proof while the URL holds a password is refused, and so 
 million rounds of PBKDF2, which would hold a worker too long. A sign-in that asks for an extension by `m=` is
 refused, as RFC 5802 says, and so is a salt that is not written exactly as base64 writes it. The statements are prepared
 together when a connection opens; one whose table was missing then is prepared again when it is asked for. The values of a request travel apart from the SQL. The connection is read-only, so a statement that writes is
-refused by the database; a program that writes rows opens its own with `network.linked-for-changes`. A lost connection is opened once more within the same request; when that does not
+refused by the database; the routes that write have their own, opened with `network.linked-for-changes`. A lost connection is opened once more within the same request; when that does not
 help, the answer is 503, and the worker asks the database again after a second. Opening a connection takes three
 seconds at most once the host's name is looked up. A code the database refuses with is written to standard error
 beside the statement's name.
@@ -151,7 +173,7 @@ sound, so only its two ends are looked at here. A time in the usual spelling is 
 other by the strict reader, and a run of values with nothing to quote is written at once. Both answer what the strict
 way does, which `ground/network-form.ck` compares.
 
-No route writes rows ([`queries.md`](queries.md) says how a program does), and the routes join only by the inner join. Whether what an expression works
+The routes join only by the inner join. Whether what an expression works
 out may be null is what its column says, and is seen when an answer is read, not before. A time comes in UTC.
 
 ## HTTPS and TLS 1.3
@@ -298,6 +320,7 @@ On closing after an answer, the worker shuts down its sending side and drains la
 | `data/postgres.ck` | writes those queries as PostgreSQL's SQL and reads its rows into objects |
 | `data/json.ck` | writes objects as JSON |
 | `network/queries.ck` | describes the graph's tables, asks them, and says what each route answers |
+| `network/acts.ck` | says what each route that writes hears, asks, changes and tells |
 | `network/workers.ck` | starts the workers and answers requests in each |
 
 A data worker supplies the known TLS suites to the compiler as method rows. The compiler
@@ -329,7 +352,12 @@ program answers how many agree and names each expression that does not. Those ar
 - Some expressions the recorded evaluator refused have answers here: `.nchildren` read as a recipe, two
   tests joined by `and`, and a function without a name given to `map`.
 
-It also reads database answers that are whole, empty, refused and cut short, the values of data requests and
+`ground/queries.ck` runs the routes that write over lists and over a SQLite file: the answers and the rows left are the same,
+and a view is credited as expected. A script outside the repository sent the same requests to this service and to the Python one, on two
+PostgreSQL databases; they differed in what "Routes that write" names, in the order of referrers with equal counts, and in the
+order of visits that came at once.
+
+`ground/network-form.ck` also reads database answers that are whole, empty, refused and cut short, the values of data requests and
 their bounds, and which route takes a path. The sign-in is compared with the example of RFC 7677, and with
 servers that skip or falsify their proof.
 It runs expressions on both engines and compares them, and sends requests that are whole, cut
