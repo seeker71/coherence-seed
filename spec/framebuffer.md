@@ -266,7 +266,9 @@ the **member** part: where the substrate lies (`share`), how many pages the tabl
 have charged, the process's lane, the node a member runs last (`leave`), the name of the substrate
 it is a member of, empty for a process alone, and the newest of the links that running loops of
 code have made to the places of their frames that hold nodes (`roots`, `spec/core-operations.md`,
-Native code). An area entry says what its records are, how large one is, the most it has held,
+Native code). The region's size and process id stand from its birth on: a start that enters an image
+or saves one makes the head aside, with the process's own words in it, and copies it over whole, so a
+reader in that moment finds the region as large as it is (`ground/head-stands.ck`). An area entry says what its records are, how large one is, the most it has held,
 where the table starts, how many fit and how many are in use; the last four are counted by 64 bits.
 
 Machine code reads the region too, at places it takes from the layout's rows when it is made,
@@ -957,9 +959,9 @@ process that has mapped the region read-only.
   forwarded and what it charged. It fails when no substrate of that name stands.
 - `fb record NAME FILE MS` takes a frame every MS milliseconds until the writer's process has ended:
   a start the run enters ends its walk with the machine done before the program's own walk begins,
-  so done alone is not the end of the run. While the writer holds its region at rest to save a start,
-  its own words are 0 and the head says no extent: a frame is taken again until the head says this
-  region's, however long the save takes, and the recorder stops if the writer ends at rest. The file
+  so done alone is not the end of the run. While the writer enters a saved start, the head of its
+  substrate is filled again and says no extent for a moment: a frame is taken again until it says
+  this region's, and the recorder stops if the writer ends there. The file
   keeps, for each frame, only the 16 KiB pages that differ from the frame before.
   For an attached member the recorder includes the shared header and lane rows, the member’s
   live nodes and each peer’s settled nodes with their children and leaf bytes. Replay keeps the

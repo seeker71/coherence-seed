@@ -2564,23 +2564,26 @@ static void read_seen(const char *path, uint64_t at, uint64_t n, H name, H conte
 #define OWN_ZERO(w) memset(&(w), 0, sizeof(w));
 #define OWN_HIT(w) hit |= o < (uint64_t)((uint8_t *)&(w) - (uint8_t *)fb) + sizeof(w) && (uint64_t)((uint8_t *)&(w) - (uint8_t *)fb) < o + n;
 static uint8_t own_words[0 FB_OWN(OWN_SIZE)];
-static void keep_own(void) { uint8_t *k = own_words; FB_OWN(OWN_KEEP) }
-static void put_own(void) { uint8_t *k = own_words; FB_OWN(OWN_PUT) }
+static void keep_own(void) { uint8_t *k = own_words; FB_OWN(OWN_KEEP) } static void put_own(void) { uint8_t *k = own_words; FB_OWN(OWN_PUT) }
+static int headed(int fd, uint64_t to, uint64_t n, uint64_t from) {   /* the head as zeros, or as an image holds it, made aside: who watches the region finds the process's own words true at any moment */
+  static Head h; Head *is = fb; if (fd < 0) memset(&h, 0, sizeof h); else h = *fb;
+  int whole = fd < 0 || pread(fd, (uint8_t *)&h + to, (size_t)n, (off_t)from) == (ssize_t)n; fb = &h; put_own(); fb = is; *fb = h; return whole; }
+static void own_in(uint8_t *copy, uint64_t text) {   /* the process's own words in a copy of its region: 0, with its text at text, or as they were kept */
+  Head *f = fb; Substrate *b = sub; Lane *l = ln; fb = (Head *)copy; sub = (Substrate *)(copy + share); ln = (Lane *)(copy + off[SA(S_LANES)]);
+  if (text) { FB_OWN(OWN_ZERO) N(A_TEXT) = fb->a[A_TEXT].peak = text; } else put_own(); fb = f; sub = b; ln = l; }
 #define KEPT_IN(w) hit |= o >= (uint64_t)((uint8_t *)&(w) < (uint8_t *)sub ? 0 : share) + (w).off && o + n <= (uint64_t)((uint8_t *)&(w) < (uint8_t *)sub ? 0 : share) + (w).off + (w).cap * (w).size;
 static int as_saved(uint64_t o, uint64_t n) {   /* bytes an image keeps as they were: the heads and the areas of fb.kept, but the process's own words */
   int hit = o + n <= sizeof(Head) || (o >= share && o + n <= share + sizeof(Substrate)); FB_KEPT(KEPT_IN)
   if (!hit) return 0;
   hit = 0; FB_OWN(OWN_HIT) return !hit;
 }
-/* n bytes of the region from p are zeros again. The whole pages among many of them go back to the host, so what was given
- * back is no longer resident; a region others see keeps its object and is written. */
-#define HANDED (1u << 16)
-static void zeroed(uint8_t *p, uint64_t n) {
+static void zeroed(uint8_t *p, uint64_t n) {   /* zeros again: whole pages among many go back to the host and are not resident, but a region others see keeps its object */
+  if (p == (uint8_t *)fb) { headed(-1, 0, 0, 0); return; }
 #ifdef __CYGWIN__
   if (sparse_base) { memset(p, 0, (size_t)n); return; }
 #endif
   uint8_t *low = (uint8_t *)(((uintptr_t)p + FB_PAGE - 1) & ~(uintptr_t)(FB_PAGE - 1)), *high = (uint8_t *)(((uintptr_t)p + n) & ~(uintptr_t)(FB_PAGE - 1));
-  if (!seen_name && n >= HANDED && mmap(low, (size_t)(high - low), PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANON | MAP_FIXED, -1, 0) != MAP_FAILED) {
+  if (!seen_name && n >= 1u << 16 && mmap(low, (size_t)(high - low), PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANON | MAP_FIXED, -1, 0) != MAP_FAILED) {
     memset(p, 0, (size_t)(low - p)); memset(high, 0, (size_t)(p + n - high)); }
   else memset(p, 0, (size_t)n);
 }
@@ -2612,16 +2615,16 @@ static void published(void) { uint64_t n = off[A_STACK] - FB_PAGE; snprintf(aske
 }
 /* A start that will not use an image begins as fb_open left the region; what a look at an image did is gone. */
 static void fresh(Area t) { keep_own(); wipe(); put_own(); fb_reset(); fb->a[A_TEXT] = t; store_init(); }
-/* The image's pages over a region made zero. After its checks nothing stops it half way. */
-static void image_load(const Extent *e, uint32_t n) {   /* in their order: an image's base, then the pages that differ from it */
+static void image_load(const Extent *e, uint32_t n) {   /* the pages over a region made zero, in their order: an image's base, then those that differ from it */
   keep_own(); wipe();
   for (uint32_t i = 0; i < n; i++) {
-    int fd = (int)e[i].fd;
+    int fd = (int)e[i].fd; uint64_t h = !seen_name || e[i].off >= sizeof(Head) ? 0 : e[i].n < sizeof(Head) - e[i].off ? e[i].n : sizeof(Head) - e[i].off;
+    if (h && !headed(fd, e[i].off, h, e[i].at)) die("an image's head could not be read");
 #ifdef __CYGWIN__
     if ((!seen_name && !VirtualAlloc((uint8_t *)fb + e[i].off, e[i].n, MEM_COMMIT, PAGE_READWRITE)) ||
-        pread_all(fd, (uint8_t *)fb + e[i].off, e[i].n, e[i].at) != e[i].n) die("an image could not be read");
+        pread_all(fd, (uint8_t *)fb + e[i].off + h, e[i].n - h, e[i].at + h) != e[i].n - h) die("an image could not be read");
 #else
-    if (seen_name ? pread(fd, (uint8_t *)fb + e[i].off, (size_t)e[i].n, (off_t)e[i].at) != (ssize_t)e[i].n     /* a region others see is filled */
+    if (seen_name ? pread(fd, (uint8_t *)fb + e[i].off + h, (size_t)(e[i].n - h), (off_t)(e[i].at + h)) != (ssize_t)(e[i].n - h)     /* a region others see is filled */
         : mmap((uint8_t *)fb + e[i].off, (size_t)e[i].n, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_FIXED, fd, (off_t)e[i].at) == MAP_FAILED) die("an image could not be mapped");
 #endif
     if (i + 1 == n || e[i + 1].fd != e[i].fd) close(fd); }
@@ -2714,8 +2717,7 @@ static int image_enter(int *n, char ***files, int start, char *entered, int *ski
     image_load(e, (uint32_t)m); return (int)k; }
   fresh(t); return parts ? 0 : -1;                            /* as if no image had been looked at */
 }
-/* The occupied pages of the region: at rest, with the process's own words as 0 and the text as it was before the start. */
-typedef struct { uint8_t *snap; uint64_t top, from[A_COUNT + S_COUNT + 2], to[A_COUNT + S_COUNT + 2]; int m, k, later; uint32_t c; } Rest;
+typedef struct { uint8_t *snap; uint64_t top, from[A_COUNT + S_COUNT + 2], to[A_COUNT + S_COUNT + 2]; int m, k, later; uint32_t c; } Rest;   /* the pages the region occupies: at rest, the process's own words are 0 and the text is as before the start */
 static Rest rested = { .snap = MAP_FAILED }, now_rest = { .snap = MAP_FAILED };   /* the longest part at rest; the region at its save */
 static void copy_pages(Rest *s, uint8_t *dst, const uint8_t *src) {
   for (int i = 0; i < s->m; i++) {
@@ -2731,7 +2733,7 @@ static int snapshot(Rest *s, int at_rest) {
   for (int i = 0; i < A_COUNT + S_COUNT; i++) { const Area *a = AR(i); uint64_t b = (i < A_COUNT ? 0 : share) + a->off;
     if (i != A_STACK && i != A_TEXT && a->n) { from[m] = b / FB_PAGE * FB_PAGE; to[m++] = pages_for(b + a->n * a->size); } }
   for (int i = 1; i < m; i++) for (int j = i; j > 0 && from[j] < from[j-1]; j--) { uint64_t f = from[j], t = to[j]; from[j] = from[j-1]; to[j] = to[j-1]; from[j-1] = f; to[j-1] = t; }
-  s->m = m; Area t = fb->a[A_TEXT]; keep_own(); if (at_rest) { FB_OWN(OWN_ZERO) ntext = fb->a[A_TEXT].peak = text_base; }
+  s->m = m;
 #ifndef __CYGWIN__
   s->snap = mmap(NULL, (size_t)s->top, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON | MAP_NORESERVE, -1, 0);
   got = s->snap != MAP_FAILED;
@@ -2741,14 +2743,12 @@ static int snapshot(Rest *s, int at_rest) {
   for (int i = 0; got && i < m; i++) got = VirtualAlloc(s->snap + from[i], to[i] - from[i], MEM_COMMIT, PAGE_READWRITE) != NULL;
   if (!got) { if (s->snap) VirtualFree(s->snap, 0, 0x8000); s->snap = MAP_FAILED; }
 #endif
-  if (got) copy_pages(s, s->snap, (uint8_t *)fb);
-  put_own(); fb->a[A_TEXT] = t;
+  if (got) { copy_pages(s, s->snap, (uint8_t *)fb); if (at_rest) own_in(s->snap, text_base); }
   return got;
 }
 static void put_back(Rest *s) {
-  look = 0; unit_watch = -1; keep_own(); wipe();
+  look = 0; unit_watch = -1; keep_own(); wipe(); own_in(s->snap, 0);
   copy_pages(s, (uint8_t *)fb, s->snap);
-  put_own();
 }
 static void let_go(Rest *s) {
   if (s->snap == MAP_FAILED) return;

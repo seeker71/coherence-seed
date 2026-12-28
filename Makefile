@@ -1282,7 +1282,8 @@ check-image: seed-run
 # holds the order it took them in, which must be the order of their tickets, each once. Each ask is sent once: an ask waits for the
 # run's start, its turn and its answer while the run lives. Before it installs the counter the check asks for 3; where images are kept
 # (macOS, CK_IMAGES not empty) the region must then say the run entered an image of its start or saved one, which a start an ask
-# reached does not. An ask that is not taken is said at once, and so is a run to ask that ended, with where the check stood.
+# reached does not. Beside them ground/head-stands.ck looks at the region's size and pid from its birth until past its start: they
+# stand at every look, while the start enters an image or saves one. An ask that is not taken is said at once, and so is a run to ask that ended, with where the check stood.
 # The first countdown crosses the periodic observation interval. Each of its 4096 recursive calls costs two steps,
 # with one final test. Neither taking a question nor sampling the run belongs to the interrupted recipe.
 # The recipes the run is running are read once it has said, inside its loop, that it is there (ground.live-in-loop): before, it walks an
@@ -1310,6 +1311,7 @@ check-image: seed-run
 check-live: ck
 	@$(ends_started); name=/ck.ask.$$$$; work=$(scratch_dir); trap 'kill $$(cat "$$work/watch/busy" 2> /dev/null) 2> /dev/null; [ -z "$${watcher:-}" ] || kill $$watcher 2> /dev/null; ends $$$$; $(call fb,drop $$name) > /dev/null 2>&1; $(call fb,drop $$name.ab) > /dev/null 2>&1; $(call fb,drop $$name.warm) > /dev/null 2>&1; [ -z "$${warmrun:-}" ] || kill $$warmrun 2> /dev/null; $(call fb,drop $$name.ab.share) > /dev/null 2>&1; $(call fb,drop $$name.lane) > /dev/null 2>&1; $(call fb,drop $$name.share) > /dev/null 2>&1; $(leaves); rm -rf "$$work"' EXIT; budget=134217728; \
 	  ./ck run ground/add.ck > /dev/null 2>&1 || true; printf '%s\n0' "$$name" | ./ck text region/ask.ck region/all.ck > /dev/null 2>&1 || true; \
+	  (printf '%s\n' "$$name" | exec ./ck run ground/head-stands.ck > "$$work/stands" 2>&1) & stands=$$!; \
 	  late=$${CK_DEEP:+11}; (sleep $${late:-0}; CK_MEMORY_BYTES=$$budget CK_FB=$$name exec ./ck run $(HELD) > /dev/null) & held=$$!; $(up); \
 	  (CK_MEMORY_BYTES=$$budget CK_SHARE=$$name.share CK_SHARE_BYTES=268435456 CK_FB=$$name.lane exec ./ck run $(HELD) $(MEMBER) > /dev/null) & lane=$$!; \
 	  (k=0; until [ "$$(printf '%s\n(held ground.live-in-loop)' "$$name.lane" | ./ck text region/ask.ck region/all.ck 2> /dev/null | tr -d '()\n')" = 'list "node" yes' ] || [ $$k -ge 1200 ]; do k=$$((k+1)); sleep 0.05; done; \
@@ -1323,6 +1325,7 @@ check-live: ck
 	  told() { case "$$(ask "$$1")" in 'list "node"'*) ;; *) goes "before it took $$1"; echo "live: $$1 was not taken"; exit 1;; esac; }; \
 	  counted() { k=0; while v=$$(ask '(held ground.live-added)'); [ "$${v##* }" != "$$1" ] && [ $$k -lt 1200 ] && kill -0 $$held 2> /dev/null; do k=$$((k+1)); sleep 0.05; done; printf %s "$$v"; }; \
 	  first=$$(ask '(add 1 2)'); goes "before it answered its first ask"; [ "$$first" = 'list "node" 3' ] || { echo "live: the first ask answered '$$first'"; exit 1; }; \
+	  wait $$stands || :; [ "$$(cat "$$work/stands")" = 'node (#16 #33 #33)' ] || { echo "live: while the run took its start its region's head did not stand (ground/head-stands.ck: looks, and those that found another size or pid): $$(head -c 300 "$$work/stands")"; exit 1; }; \
 	  single=$$(printf '%s\n' "region(\"$$name\") saved(\"start-counts\")" | ./ck text nums/ask.ck); \
 	  same=$$(printf '%s\n' "minus(from(\"$$name\",0 record(\"children\") .value),from(\"$$name\",area(\"children\") .value | take(1)))" | ./ck text nums/ask.ck); \
 	  [ "$$same" = 0 ] || { echo "foreign word table reads differed $$same"; exit 1; }; \
