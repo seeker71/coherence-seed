@@ -2310,6 +2310,14 @@ runs, compare the sum of `normal_ns` and `selection_delta_ns` with
 excludes compilation, package discovery and the shared input setup.
 A negative delta is possible at clock resolution.
 
+For fresh calls run `make -s bench-invocations`. The reference quotes the
+plan and current arguments for each execution. The route reads the current
+arguments and observation flag on every call. Each side receives the same
+fixture inputs. The benchmark checks a recording and the next ordinary
+call against the original invocation. Compare `raw_ns` and `routed_ns`.
+`route_setup_delta_ns` measures the extra one-time preparation. Reverse
+the order with `NORMAL_FIRST=1`.
+
 `make bench-revision-control` runs each edited plan twice and checks the
 answers for agreement. It times the unrecorded control first (a leading
 `-`). Set `RECORDED_FIRST=1` to reverse the order (`=`). Compare
@@ -2407,6 +2415,18 @@ invocation, `(nums.plan-on-demand invocation site selected repeats capacity)`
 performs just the selection. Its caller supplies the site associated with
 the invocation. No selection installs a global watch. An earlier ordinary
 call has no saved delivery history to read.
+
+For a compiled plan in the current binding environment prepare a reusable
+call route with `(nums.invocation-route plan width)`. Width is the expected
+argument count. Use `(call route args no)` for an ordinary invocation and
+`(call route args yes repeats capacity)` for a recorded batch. The latter
+keeps the quoted invocation alongside its deliveries. The ordinary branch
+reads the argument list directly. A different width falls back to the
+original invocation rules, including the treatment of extra arguments.
+Regenerate the route when the plan or binding environment changes.
+
+Load `nums/plan-reports.ck` for receipt projection and `nums.plan-call`.
+Keeping report labels here lets the execution image remain numeric.
 
 In Form, `(call (nums.plan-call) number capacity action)` runs a
 zero-argument action in the caller's binding context. For a compiled plan
