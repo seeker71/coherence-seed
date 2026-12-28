@@ -52,10 +52,10 @@ the service `NETWORK_UPSTREAM` names, so one address answers for both. Without t
 
 | Status | Its reason |
 | --- | --- |
-| 400 | a request that breaks HTTP's rules, such as two lengths that differ or no `Host`, or a value the route cannot read |
+| 400 | a request that breaks HTTP's rules, such as two lengths that differ or no `Host` |
 | 404 | no route, or no such value in the graph |
 | 413, 414, 431 | a body past 65,536 octets with its head; a first line, or headers, past their limit |
-| 422 | an expression or a mode the playground cannot take; a body a route that writes cannot take, with the place in it and the reason, a body that is not UTF-8, or a text with the character U+0000, which no text column holds |
+| 422 | a value the route cannot read, such as a `limit` out of bounds; an expression or a mode the playground cannot take; a body a route that writes cannot take, with the place in it and the reason, a body that is not UTF-8, or a text with the character U+0000, which no text column holds |
 | 500 | the database refused a stored value; its code is written to standard error |
 | 501 | a body sent in chunks |
 | 503 | the database or the other service did not answer, or the answer is larger than a worker holds, or as many requests are handed on as a worker watches, or a change could not be kept. When the database is lost while it keeps one, the answer says it is not known whether it was kept |
@@ -68,10 +68,19 @@ What is still to come is in `make ask Q='saved("open-gaps")'`.
   `NETWORK_UPSTREAM`.
 - `/api/graph/nodes/{node_id}/edges` takes an old name of a node as well as its present one. The Python service looks for old names
   too, in a way that finds none in PostgreSQL.
-- Where two nodes are joined twice by edges of one type, `/api/concepts/{concept_id}/edges` tells the older edge. The Python
-  service tells whichever its database gives last.
-- A list with no order of its own, such as the cells of one shape, comes by id here.
-- A `direction` other than `both`, `outgoing` and `incoming`, or a number out of bounds, gets 400, where Python says 422.
+- Where two nodes are joined by more than one edge, `/api/concepts/{concept_id}/edges` tells the oldest. The Python service
+  tells the first its database gives, which has no order.
+- Where the Python service sets no order, there is one here: the cells of one shape come by id, and the current wordings of a
+  thing with the newest first.
+- The edges of a node of a private kind are an empty list, as for a node that is not there. Python says 403, which tells that
+  there is one.
+- An idea nobody stored is known here where a spec or a lineage link names it, or where it is one the service has of itself.
+  Python also finds ideas in what its process saw lately, in commit evidence and in contributions.
+- An idea with a number that is none or out of bounds, or with no name, is told here. Python leaves it out.
+- Without `NETWORK_UPSTREAM`, a request for another language is answered in English, also for one the network does not have.
+- The name of a domain comes back with its ASCII letters small; Python makes all letters small. Both find the same concepts.
+- A time stored without a zone is told in UTC, and a contribution without an id has null for it, where Python makes one up.
+- A refused value is answered 422 with one sentence, where Python tells it as a list of errors.
 
 ### Routes that write
 
@@ -92,7 +101,6 @@ What differs from the Python service:
 - A view kept here is not in the list the Python process holds in its memory for its settlement. The rows in the database are the same.
 - A number written as `5.0` or `"5"` where a whole number belongs is refused, and so is a key of spaces only (422, where Python says 400).
 - A concept is counted with its entries in PostgreSQL's order. Where the day's concepts are not an object of numbers, the view is still counted.
-- A `days` out of bounds gets 400, where Python says 422.
 - `GET /api/meetings/anonymous-traces`, the list of all visits, is answered by `NETWORK_UPSTREAM`.
 
 ## The settings
@@ -131,8 +139,8 @@ help, the answer is 503, and the worker asks the database again after a second. 
 seconds at most once the host's name is looked up. A code the database refuses with is written to standard error
 beside the statement's name.
 
-PostgreSQL 16 or later answers every statement. On an older one the peers and the lattice counts are answered 503,
-since they read a stored text only where it is sound JSON.
+PostgreSQL 16 or later answers every statement. On an older one the peers, the lattice counts and what happened
+to an idea are answered 503, since they read a stored text only where it is sound JSON.
 
 What a route asks for is read in one transaction, so a page and its count speak of the same rows.
 
@@ -201,8 +209,7 @@ sound, so only its two ends are looked at here. A time in the usual spelling is 
 other by the strict reader, and a run of values with nothing to quote is written at once. Both answer what the strict
 way does, which `ground/network-form.ck` compares.
 
-The routes join only by the inner join. Whether what an expression works
-out may be null is what its column says, and is seen when an answer is read, not before. A time comes in UTC.
+Whether what an expression works out may be null is what its column says, and is seen when an answer is read, not before. A time comes in UTC.
 
 ## HTTPS and TLS 1.3
 
@@ -275,9 +282,11 @@ rest are fragments, padding, an empty list of protocols, limits, wrong hosts, ro
 
 ### How the routes are held
 
-`ground/queries.ck` asks the routes above for a small garden, `ground/network-garden.ck`, through the same path, query, class
-and JSON as a request. The queries run there over lists in memory, and every answer has to be the one PostgreSQL gave for the
-same rows.
+`ground/queries.ck` asks the routes above for a small invented garden, `ground/network-garden.ck`, through the same path,
+query, class and JSON as a request. The queries run there over lists in memory. An answer is kept there only once the Python
+routers of Coherence Network, asked over the same rows in PostgreSQL, had answered with the same values; the differences
+named above are left out. The garden has the rows that are easy to get wrong: a wording that was replaced later than the one
+that stands, tags in a table of their own, scores that tie or are null, words outside their list.
 
 ## The workers
 
