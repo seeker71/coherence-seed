@@ -293,7 +293,7 @@ SETTLED = translation/json.ck nums/slots.ck nums/antt.ck nums/core-terms.ck nums
   learning/rank-network.ck mesh/broker.ck mesh/evidence-port.ck mesh/port.ck mesh/witness.ck model/computed.ck \
   model/step.ck nums/block.ck nums/bml-reader.ck nums/catalogue.ck nums/coordinate.ck nums/f32.ck nums/float.ck \
   nums/genetics.ck nums/kind-infer.ck nums/kind-observe.ck nums/lenses.ck nums/link.ck nums/magnitude.ck \
-  nums/numbers.ck nums/objects.ck nums/port.ck nums/quantized.ck nums/revisions.ck nums/run.ck nums/history.ck nums/checkpoint.ck nums/render.ck nums/rows-read.ck nums/scalar-x86.ck objects/objects.ck \
+  nums/numbers.ck nums/objects.ck nums/port.ck nums/quantized.ck nums/plan-reports.ck nums/revisions.ck nums/run.ck nums/history.ck nums/checkpoint.ck nums/render.ck nums/rows-read.ck nums/scalar-x86.ck objects/objects.ck \
   participant/enrollment.ck participant/local.ck participant/signing-key.ck provider/broker.ck \
   recovery/local.ck resident/port.ck share/account.ck share/choice.ck share/remake.ck share/wait-events.ck \
   tone/lines.ck tone/prose.ck tone/relational.ck translation/assist-form.ck translation/base64.ck \
@@ -966,6 +966,9 @@ bench-plan-replay: ck
 bench-installations: ck
 	@{ printf '+'; git ls-files '*.ck'; } | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-incremental-measure.ck
 .PHONY: bench-provenance bench-revision-control
+.PHONY: bench-invocations
+bench-invocations: ck
+	@{ printf '%s' '$(if $(NORMAL_FIRST),&,%)'; git ls-files '*.ck'; } | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-package-measure.ck
 bench-provenance: ck
 	@{ printf '%s' '$(if $(NORMAL_FIRST),<,>)'; git ls-files '*.ck'; } | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-package-measure.ck
 bench-revision-control: ck
