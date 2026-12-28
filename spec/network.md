@@ -58,6 +58,8 @@ service has no route for. Each is a row of `network.acts` in [`network/acts.ck`]
 asks the database, what it changes and what it tells. The body is read into an annotated class
 ([`annotations.md`](annotations.md)), and the questions and the changes are typed ([`queries.md`](queries.md)).
 
+The worker takes the route list and the additional views and projections at startup. The dispatcher in `network/queries.ck` and the worker compile against these types. The concrete actions in `network/acts.ck` read class declarations through Form at runtime.
+
 The changes of a request are kept together or not at all. Where two requests write the same row, the later one asks again
 and goes on from what the first one left, so no count is lost.
 
