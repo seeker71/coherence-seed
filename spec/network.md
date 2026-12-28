@@ -58,13 +58,16 @@ service has no route for. Each is a row of `network.acts` in [`network/acts.ck`]
 asks the database, what it changes and what it tells. The body is read into an annotated class
 ([`annotations.md`](annotations.md)), and the questions and the changes are typed ([`queries.md`](queries.md)).
 
-The changes of a request are kept together or not at all. Where two requests write the same row, the later one asks again
-and goes on from what the first one left, so no count is lost.
+The changes of a request are kept together or not at all. A view is counted by the database itself, with
+`adding-or-changing`, so a page many open at once loses no count and no request is tried again for it. A visit's facts are
+worked out here: where two requests write the same visit, the later one asks again and goes on from what the first one left,
+40 times at most.
 
 What differs from the Python service:
 
 - A view kept here is not in the list the Python process holds in its memory for its settlement. The rows in the database are the same.
 - A number written as `5.0` or `"5"` where a whole number belongs is refused, and so is a key of spaces only (422, where Python says 400).
+- A concept is counted with its entries in PostgreSQL's order. Where the day's concepts are not an object of numbers, the view is still counted.
 - A `days` out of bounds gets 400, where Python says 422.
 - `GET /api/meetings/anonymous-traces`, the list of all visits, is answered by `NETWORK_UPSTREAM`.
 
@@ -251,12 +254,14 @@ The first process reserves the public port and starts the workers. The first dat
 preparation, route setup and its initial database connection attempt starts listening. Connections can be
 refused until then. Check `/api/ready` for database readiness. Each worker has its own nodes and database
 connection. Data workers and their replacements share the listening socket. A worker that ends is started
-again after a second, and all workers end when the first process does.
+again after a second, and all workers end when the first process does. The first process ends when the one that started
+it does, so run it under `launchd`, `systemd` or a shell that stays.
 
 A data worker avoids pausing for compilation while a client waits. When clients, the database or
 the upstream service use TLS, it loads matching compiled ciphers and curves or builds them before
 taking its first client. A data worker gives `form/keep.ck` the IDs of `network.work` and
-`network.polled` in a `form.roots` record. The first prepares the descriptors and waits.
+`network.polled` in a `form.roots` record, and of the functions that read and write JSON, SQL values and the frames of
+PostgreSQL, where most of a request goes. The first prepares the descriptors and waits.
 The second consumes the readiness flags and hands the next wait back to the caller.
 Discovery follows the prepared calls from both entries on both processors. A declined
 unit returns to the walker with its completed effects.
