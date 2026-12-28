@@ -332,6 +332,9 @@ define verify_packages
         cp ground/checks/packages.mk "$$bt/ground/checks/"; cp $(PACKAGE_COMPARISON_INPUTS) "$$bt/nums/"; \
         cd "$$bt" || exit 1; \
         $(MAKE) --no-print-directory ck; \
+        export CK_IMAGES="$$work/base-images" CK_CODE="$$work/base-code" CK_DIGESTS="$$work/base-digests"; \
+        mkdir -p "$$CK_IMAGES" "$$CK_CODE" "$$CK_DIGESTS"; \
+        if $(packages_arm); then export CK_MEMORY_BYTES=1073741824; $(call stage_folder,"$$CK_IMAGES"); fi; \
         counts() { PACKAGES_COUNTS_TO="$$work/base.counts" $(MAKE) --no-print-directory TURN="$(TURN)" TURN_DIR="$(TURN_DIR)" held-back-packages; }; \
         counts || { git -C "$(CURDIR)" show "$$base:nums/libraries.ck" | cmp -s - nums/libraries.ck && exit 1; \
           echo "packages: $(BASE)'s nodes do not render under this tree's nums/libraries.ck, so they are counted under their own"; \
