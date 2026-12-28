@@ -356,13 +356,20 @@ A question to the database does not hold its worker. The client steps aside, the
 whichever answer is whole first goes out first. Each worker has `NETWORK_LINKS` links for reading and opens one when a
 question finds none free, with a 16 MiB room of its own. Where all are busy, up to 128 questions wait, and the oldest
 takes the next free link; past that a question gets 503. A question waits 20 seconds for a link and 20 for its answer.
-A link that is lost under a question is opened once more and asked again. While the database is away it is
-tried once a second, and questions get 503 at once.
+A link that is lost under a question is opened once more and the question is asked again.
 The first link prepares every statement before the worker serves, so a statement the database refuses is named at
 the start. Later links prepare a view's statements in the round trip of the first question that needs them.
-Opening a link still holds the worker, for a few milliseconds on one machine and for three seconds at most where the database cannot be
-reached. Locks are the database's: a reader has one snapshot
+Locks are the database's: a reader has one snapshot
 for all statements of its question and stops no writer, and writers of one row wait for each other there.
+
+Opening a link does not hold the worker either. The question it is opened for goes through it step by step: the connection,
+the TLS greeting where `sslmode` asks for it, the sign-in, and for a link that writes how the database folds letters. Each
+address of the host has three seconds to connect, the sign-in with its TLS greeting three, and the letters three. A database that does not let a
+worker in is asked again after 50 ms, then after as long as it has been away, and once a second at most. One question at a
+time tries. In the first second the others wait, so a restart of the database is mostly not noticed; after that they get 503
+at once, unless another link of the worker is at work, whose turn they wait for. A question keeps its place and its 20
+seconds through all of it. What still holds a worker is looking up the name of the host, which the system does in its own
+time, for the first such link and after a connection has failed. The link opened at the start comes before the worker serves.
 
 A route that writes waits the same way, over as many links of its own, so writers never take a link from readers. It goes
 from step to step, and between two steps the worker serves the others. `network.deed-stages` has a row for each: what goes on
