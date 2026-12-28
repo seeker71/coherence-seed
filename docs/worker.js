@@ -230,6 +230,11 @@ self.addEventListener('message', async (ev) => {
               result.dyn.parity = 'WASM-ONLY';
             }
           }
+        } else {
+          dynModuleId++;
+          lastDynExports = null;
+          lastDynBytes = null;
+          lastDynExportRetTypes = new Map();
         }
       } else {
         dynModuleId++;
@@ -263,6 +268,11 @@ self.addEventListener('message', async (ev) => {
             lastPlExportRetTypes.set(exp.wasmName, exp.retType || 'int');
           }
           result.wasm.moduleId = plModuleId;
+        } else {
+          plModuleId++;
+          lastPlDynExports = null;
+          lastPlDynBytes = null;
+          lastPlExportRetTypes = new Map();
         }
       } else {
         plModuleId++;
@@ -328,21 +338,32 @@ self.addEventListener('message', async (ev) => {
         let wasmMs = null;
         let wasmBytes = 0;
         let batch = 1;
+        let raceParity = 'DIFF';
         if (compRes.ok && compRes.compiled && compRes.wasm?.hex) {
           const dynBytes = hexToBytes(compRes.wasm.hex);
           wasmBytes = dynBytes.length;
-          const { instance } = await WebAssembly.instantiate(dynBytes, {});
-          const retType = compRes.wasm.returnType || 'int';
-          const tc0 = performance.now();
-          const rawV = instance.exports.run();
-          wasmColdMs = +(performance.now() - tc0).toFixed(3);
-          const st = instance.exports.__ck_status ? instance.exports.__ck_status.value : 0;
-          wasmVal = formatDynOutcome(rawV, st, retType).text;
-          const m = measureBatchedUs(() => instance.exports.run(), { minWarmupMs: 15, minSampleMs: 10, sampleCount: 7 });
-          wasmP50Us = m.p50Us;
-          wasmP95Us = m.p95Us;
-          wasmMs = +(m.p50Us / 1000).toFixed(5);
-          batch = m.batch;
+          const runMeta = (compRes.wasm.exports || []).find((e) => e.name === 'run');
+          if (!WebAssembly.validate(dynBytes)) {
+            raceParity = 'INVALID-WASM';
+          } else if (!runMeta || runMeta.params !== 0) {
+            raceParity = 'PARAMETERIZED';
+          } else {
+            const { instance } = await WebAssembly.instantiate(dynBytes, {});
+            if (typeof instance.exports.run === 'function') {
+              const retType = compRes.wasm.returnType || 'int';
+              const tc0 = performance.now();
+              const rawV = instance.exports.run();
+              wasmColdMs = +(performance.now() - tc0).toFixed(3);
+              const st = instance.exports.__ck_status ? instance.exports.__ck_status.value : 0;
+              wasmVal = formatDynOutcome(rawV, st, retType).text;
+              const m = measureBatchedUs(() => instance.exports.run(), { minWarmupMs: 15, minSampleMs: 10, sampleCount: 7 });
+              wasmP50Us = m.p50Us;
+              wasmP95Us = m.p95Us;
+              wasmMs = +(m.p50Us / 1000).toFixed(5);
+              batch = m.batch;
+              raceParity = wasmVal === walkText ? 'MATCH' : 'DIFF';
+            }
+          }
         }
         result = {
           ok: true,
@@ -361,7 +382,7 @@ self.addEventListener('message', async (ev) => {
           wasmMs,
           wasmBytes,
           batch,
-          parity: wasmVal !== null && wasmVal === walkText ? 'MATCH' : 'DIFF',
+          parity: raceParity,
         };
       }
     } else if (op === 'benchSuite') {
@@ -371,7 +392,13 @@ self.addEventListener('message', async (ev) => {
         const row = { name: w.name };
         for (const opt of [0, 1]) {
           const c = invokeWasm(ex.ck_compile_wasm_words_opts, sb, 0, opt);
+          if (!c.ok || !c.compiled || !c.wasm?.hex) {
+            throw new Error(`Benchmark workload "${w.name}" failed to compile at O${opt}: ${c.declineReason || c.error}`);
+          }
           const bytes = hexToBytes(c.wasm.hex);
+          if (!WebAssembly.validate(bytes)) {
+            throw new Error(`Benchmark workload "${w.name}" emitted invalid WASM at O${opt}`);
+          }
           const { instance } = await WebAssembly.instantiate(bytes, {});
           const firstVal = instance.exports.run();
           const st = instance.exports.__ck_status ? instance.exports.__ck_status.value : 0;
@@ -381,8 +408,8 @@ self.addEventListener('message', async (ev) => {
           row[`o${opt}`] = {
             bytes: bytes.length,
             ops,
-            p50Us: +m.p50Us.toFixed(3),
-            p95Us: +m.p95Us.toFixed(3),
+            p50Us: +m.p50Us.toFixed(2),
+            p95Us: +m.p95Us.toFixed(2),
             batch: m.batch,
             ans,
             stats: c.wasm.optStats,
@@ -395,6 +422,52 @@ self.addEventListener('message', async (ev) => {
         rows.push(row);
       }
       result = { ok: true, rows };
+    } else if (op === 'diffO0O1') {
+      const srcBytes = enc.encode(code || '');
+      const c0 = invokeWasm(ex.ck_compile_wasm_words_opts, srcBytes, 0, 0);
+      const c1 = invokeWasm(ex.ck_compile_wasm_words_opts, srcBytes, 0, 1);
+      if (!c0.ok || !c1.ok) {
+        result = { ok: false, error: c0.error || c1.error || 'Parse error' };
+      } else if (!c0.compiled || !c1.compiled) {
+        result = { ok: true, compiled: false, declineReason: c1.declineReason || c0.declineReason };
+      } else {
+        const b0 = hexToBytes(c0.wasm.hex);
+        const b1 = hexToBytes(c1.wasm.hex);
+        let run0 = null;
+        let run1 = null;
+        const validBoth = WebAssembly.validate(b0) && WebAssembly.validate(b1);
+        if (validBoth) {
+          const { instance: i0 } = await WebAssembly.instantiate(b0, {});
+          const { instance: i1 } = await WebAssembly.instantiate(b1, {});
+          const r0Meta = (c0.wasm.exports || []).find((e) => e.name === 'run');
+          if (r0Meta && r0Meta.params === 0 && typeof i0.exports.run === 'function') {
+            const v0 = i0.exports.run();
+            const s0 = i0.exports.__ck_status ? i0.exports.__ck_status.value : 0;
+            run0 = formatDynOutcome(v0, s0, c0.wasm.returnType || 'int').text;
+            const v1 = i1.exports.run();
+            const s1 = i1.exports.__ck_status ? i1.exports.__ck_status.value : 0;
+            run1 = formatDynOutcome(v1, s1, c1.wasm.returnType || 'int').text;
+          }
+        }
+        const ops0 = c0.wasm.functions.reduce((a, f) => a + f.opcodes, 0);
+        const ops1 = c1.wasm.functions.reduce((a, f) => a + f.opcodes, 0);
+        const diffParity = !validBoth
+          ? 'INVALID-WASM'
+          : (run0 === null && run1 === null)
+            ? 'VALIDATED (parameterized)'
+            : run0 === run1
+              ? 'MATCH'
+              : `DIFF (O0=${run0}, O1=${run1})`;
+        result = {
+          ok: true,
+          compiled: true,
+          o0: { bytes: b0.length, ops: ops0, wat: c0.wasm.wat, stats: c0.wasm.optStats, runValue: run0 },
+          o1: { bytes: b1.length, ops: ops1, wat: c1.wasm.wat, stats: c1.wasm.optStats, runValue: run1 },
+          sizeRatio: +(b0.length / Math.max(b1.length, 1)).toFixed(2),
+          opRatio: +(ops0 / Math.max(ops1, 1)).toFixed(2),
+          parity: diffParity,
+        };
+      }
     } else if (op === 'invokeDyn') {
       if (moduleId !== undefined && moduleId !== dynModuleId) {
         throw new Error('Compiled dynamic WASM module changed since selection; please re-select export.');
