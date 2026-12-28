@@ -967,7 +967,10 @@ bench-installations: ck
 	@{ printf '+'; git ls-files '*.ck'; } | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-incremental-measure.ck
 .PHONY: bench-provenance bench-revision-control
 .PHONY: bench-invocations
-.PHONY: bench-shared plan-bindings expression-bindings
+.PHONY: bench-shared plan-bindings expression-bindings profile-shared
+profile-shared: ck
+	@{ printf ']'; git ls-files '*.ck'; } | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-package-measure.ck
+
 bench-shared plan-bindings expression-bindings: ck
 	@{ printf "%s" "$(if $(filter plan-bindings,$@),|,$(if $(filter expression-bindings,$@),[,;))"; git ls-files "*.ck"; } | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-package-measure.ck
 .PHONY: bench-receipts plan-census plan-sharing
