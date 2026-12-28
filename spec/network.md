@@ -58,6 +58,8 @@ service has no route for. Each is a row of `network.acts` in [`network/acts.ck`]
 asks the database, what it changes and what it tells. The body is read into an annotated class
 ([`annotations.md`](annotations.md)), and the questions and the changes are typed ([`queries.md`](queries.md)).
 
+The worker takes the route list and the additional views and projections at startup. The dispatcher in `network/queries.ck` and the worker compile against these types. The concrete actions in `network/acts.ck` read class declarations through Form at runtime.
+
 The changes of a request are kept together or not at all. A view is counted by the database itself, with
 `adding-or-changing`, so a page many open at once loses no count and no request is tried again for it. A visit's facts are
 worked out here: where two requests write the same visit, the later one asks again and goes on from what the first one left,
@@ -275,6 +277,11 @@ others hand it the playground's requests over a port only this machine reaches.
 The data workers run `network/worker.ck` and the playground runs `network/playground.ck`. Each loads its packages at the
 top level of its program, so they are part of its start and are saved with it, and `network/worker-code.ck` has the code
 prepared for TLS saved the same way. The door to the host opens after the start, once in each process.
+The worker then resolves the socket and parent process calls once. Their addresses
+stay in process-local cells. Calls without a resolved address still use the symbol name.
+After preparation the data worker parks the periodic compiler check. Both branches
+of that check already return immediately while the worker is busy. Readiness events
+and queued work still run.
 
 Each worker holds up to 256 clients: those that greet, send a request, take a reply, stay idle or close, and those whose
 request was handed on. When every place is held, a new client takes the place of the one with the least time left, and
