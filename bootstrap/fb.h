@@ -62,7 +62,7 @@ enum { S_OK, S_ARG, S_ARITY, S_CHILD_LENGTH, S_COMPOSITE_ONLY, S_CRASH, S_DECLIN
 #define FB_STATUS_NAMES "ok", "arg", "arity", "child-length", "composite-only", "crash", "declined", "empty", "fault", "forward", "full", "id", "image", "irreversible", "kept", "kind", "leaf-only", "minimal", "nan", "no-answer", "no-file", "no-native", "no-node", "no-path", "no-recipe", "no-region", "no-symbol", "node", "not-a-recipe", "not-canonical", "nothing", "nothing-blueprint", "nothing-child", "nothing-in", "ordinal", "range", "root", "short", "syntax", "trailing", "unbound", "unknown", "utf8", "width", "zero",
 typedef struct { H bp; H by; uint32_t mode; H at; H x; H v; H reason; uint32_t env; uint32_t cut; uint32_t k; uint32_t outcome; uint32_t gathers; uint32_t ids; uint32_t hand; uint32_t ncode; H handed; uint32_t handeds; uint32_t fresh; uint64_t step; uint64_t code; uint64_t serve; uint64_t one; uint32_t loose; uint32_t in_native; } Machine;
 typedef struct { H bp; H by; H of; uint32_t size; uint64_t peak; uint64_t off; uint64_t cap; uint64_t n; } Area;
-typedef struct { H bp; H by; uint32_t ida; uint8_t comp; uint8_t settled; uint8_t trusted; uint8_t pad[1]; uint64_t n; uint64_t off; } Node;
+typedef struct { H bp; H by; uint32_t ida; uint8_t comp; uint8_t settled; uint8_t trusted; uint8_t stands; uint64_t n; uint64_t off; } Node;
 typedef struct { H bp; H by; uint64_t aux; uint32_t t; H node; uint32_t i; uint32_t env; uint32_t cut; uint32_t vals; uint32_t k; uint32_t mact; uint32_t mlink; uint8_t pad[4]; } Frame;
 typedef struct { H bp; H by; H v; uint32_t next; } Link;
 typedef struct { H v; H why; } Argument;

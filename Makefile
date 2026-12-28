@@ -2457,6 +2457,7 @@ ice-image: ck
 	  printf '(#70 #16 (#43 (#40 (#79 [#2 636b3a6b6570742f6b] [#2 78] #117) (#79 ^4))))' | $(NODES) > "$$d/kept.ck"; kept() { mkdir -p -m 700 "$$d/$$1/d"; env -u CK_NO_BOOT CK_IMAGES="$$d/$$1" CK_DIGESTS="$$d/$$1/d" ./ck run "$$d/kept.ck" 2>&1; }; is "$$(kept ko)" 'node (#16 #33 [#1 78])' 'code kept and read back in the folder region/rest.ck made beside the digests'; \
 	  mkdir -p -m 700 "$$d/kw/d-code" "$$d/kl/real"; chmod 777 "$$d/kw/d-code"; ln -s "$$d/kl/real" "$$d/kl/d-code"; test -L "$$d/kl/d-code" || exit 1; is "$$(kept kw)$$(ls -A "$$d/kw/d-code")" 'node (#16)' 'code kept in a folder others may write'; is "$$(kept kl)$$(ls -A "$$d/kl/real")" 'node (#16)' 'code kept through a link'; \
 	  shared=$$(ls -R /Library/Caches/coherence-seed 2>/dev/null | wc -l); is "$$(env -u CK_IMAGES HOME= ./ck run "$$d/program.ck" "$$d/start.ck")" "$$(CK_IMAGES= ask)" 'a start with no HOME'; is "$$(ls -R /Library/Caches/coherence-seed 2>/dev/null | wc -l)" "$$shared" 'images kept without a HOME'; \
+	  mkdir -m 700 "$$d/fresh"; for k in first second; do is "$$(env -u CK_IMAGES -u CK_DIGESTS -u CK_CODE -u XDG_CACHE_HOME HOME="$$d/fresh" ./ck run "$$d/program.ck" "$$d/start.ck")" "$$(CK_IMAGES= ask)" "a start in a home without a cache folder, the $$k"; done; is "$$(find "$$d/fresh" -name '*.image' | wc -l | tr -d ' ')" 1 'images kept in a home that had no cache folder'; \
 	  printf '(#89 #103 (#34 (#89 [#2 61] [#4 01])))' | $(NODES) > "$$d/a.ck"; printf '(#89 #103 (#34 (#89 [#2 62] [#4 02])))' | $(NODES) > "$$d/b.ck"; printf '(#70 #16 (#43 (#40 (#90 [#2 61]) (#90 [#2 62]))))' | $(NODES) > "$$d/ab.ck"; \
 	  is "$$(./ck run "$$d/ab.ck" "$$d/a.ck" "$$d/b.ck")" 'node (#16 [#4 01] [#4 02])' 'two files each leaving what runs after'; is "$$(./ck run "$$d/ab.ck" "$$d/a.ck" "$$d/b.ck")" 'node (#16 [#4 01] [#4 02])' 'the same start entered'; \
 	  words() { printf %s "$$1" | ./ck text lens/to-nodes.ck lens/all.ck; }; words '(first (choice (seq (all (range 0 200000)) (fail)) yes))' > "$$d/give.ck"; words "(first (choice (fail) yes))" > "$$d/none.ck"; \
@@ -2840,7 +2841,8 @@ define native_cpus
   for cpu in $$cpus; do runner=./ck; if [ "$$host" = Darwin ]; then \
     if ! arch -$$cpu /usr/bin/true 2>/dev/null; then echo "native: $$cpu unavailable"; continue; fi; $(darwin_test_runner); fi; \
     expect() { wanted=$$1; shift; got=$$("$$runner" run "$$@" </dev/null); [ "$$got" = "$$wanted" ] || { echo "native: $$cpu $$1 returned $$got"; exit 1; }; }; \
-    (unset CK_NO_BOOT; \
+    asides=; judged() { bad=0; for p in $$asides; do wait "$$p" || bad=1; done; asides=; test "$$bad" = 0; }; \
+    (unset CK_NO_BOOT; trap 'for p in $$asides; do wait "$$p" || :; done' EXIT; \
       d="$$work/ledger-$$cpu"; mkdir -p "$$d/one" "$$d/four"; \
       note() { printf '(seq (note "walked.folder" "%s/%s") %s)' "$$d" "$$1" "$$2" | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/$$3"; }; \
       note one 0 cases; note four '(note "walked.rounds" 2000)' rounds; note four '(note "walked.total" 128000)' total; \
@@ -2869,7 +2871,11 @@ define native_cpus
           [ "$$got" = "$$want" ] || fail "a start gave a name code compiled for what it meant before: $$got, not $$want"; picked=$$((picked + $$(echo "$$asked" | cut -f 2))); done; \
         [ "$$picked" -gt 0 ] || fail "no start chose beside code compiled for an older meaning"; echo "drop $$r" | $(FB) > /dev/null; \
         echo "shared cache on $$cpu, by an executable no compiler is kept for: a start chose in$${steps% *} steps, a second start over the same cache chose in $${steps##* } steps what the first had compiled, read back, and kept it, and its next call answered $$5 uses by code, choosing nothing, as the walker answers; no binding was given code no writer vouched for; four starts of a program that had compiled a name before it bound it anew answered as the walker, one of them choosing";; \
-      x86_64|amd64) s="$$d/shared"; r=/ck.cache.$$$$; mkdir -m 700 "$$s"; CK_NO_BOOT=1 CK_IMAGES= ./ck text lens/to-words.ck lens/all.ck < floor/records.ck > "$$d/records.w"; \
+      x86_64|amd64) ( g=/ck.gather.$$$$; got=$$(CK_FB=$$g CK_IMAGES= "$$runner" run ground/x64-gather.ck </dev/null); \
+        set -- $$(printf 'region("%s") saved("walked")\n' $$g | CK_NO_BOOT=1 CK_IMAGES= ./ck text nums/ask.ck | awk -F '\t' '$$1 == "ground.x64-late" { late = $$5; next } $$1 ~ /^ground[.]x64-(gather|digits|pick|up|escaped|held|down)$$/ { if ($$4) n++; used += $$4; if ($$1 !~ /-(gather|pick)$$/) fell += $$5 } END { print (n == 7 ? used : 0), (late ? fell + 0 : "x64-late-never") }'); echo "drop $$g" | $(FB) > /dev/null; \
+        [ "$$got" = 'node (#16 [#4] [#4 0201])' ] && [ "$${1:-0}" -gt 0 ] && [ "$${2:-1}" = 0 ] || { echo "native: $$cpu ground/x64-gather.ck answered $$got, with $${1:-0} uses by code and $${2:-no count} given back to the walker"; exit 1; }; \
+        echo "x64.floor on $$cpu: generators inside code and called by the walker, ground/x64-gather.ck: its 258 cases answer as the walker does, and so do lets, conditions and alternatives around each maker of several answers, 96 drawn recipes, recipes whose arms are a number here and a node there, and reads past an end under each way to need them, a let around every call, $$1 uses by code of a gathering recipe and six suspended after each answer, none given back to the walker but where one text is read past its end, and one that declines after answers it gave goes on in the walker" ) & asides=$$!; \
+        s="$$d/shared"; r=/ck.cache.$$$$; mkdir -m 700 "$$s"; CK_NO_BOOT=1 CK_IMAGES= ./ck text lens/to-words.ck lens/all.ck < floor/records.ck > "$$d/records.w"; \
         want=$$(CK_NO_BOOT=1 CK_IMAGES= ./ck text lens/to-nodes.ck lens/all.ck < "$$d/records.w" | shasum -a 256); asked=; \
         fail() { echo "drop $$r" | $(FB) > /dev/null; echo "native: $$cpu $$1 (choosing, chosen, unchosen: $$asked)"; exit 1; }; \
         words() { got=$$(CK_FB=$$r CK_IMAGES="$$s" "$$runner" text lens/to-nodes.ck lens/all.ck < "$$d/records.w" | shasum -a 256); \
@@ -2880,11 +2886,7 @@ define native_cpus
         coded=$$(printf 'region("%s") saved("walked")\n' $$r | CK_NO_BOOT=1 CK_IMAGES= ./ck text nums/ask.ck | awk -F '\t' '$$1 ~ /^lens\./ && $$4 > 0' | wc -l | tr -d ' '); \
         set -- $$(printf 'region("%s") saved("walked-share") {.1,.2}\n' $$r | CK_NO_BOOT=1 CK_IMAGES= ./ck text nums/ask.ck); echo "drop $$r" | $(FB) > /dev/null; \
         [ "$$2" -gt 0 ] && [ "$$coded" -gt 0 ] || fail "the call after the choice answered $$2 of $$1 uses by code, from $$coded lens recipes"; \
-        echo "x64.floor on $$cpu: a start over one shared cache was chosen in call $$n, and the next call answered $$2 of $$1 uses by code from $$coded lens recipes x64.floor compiled, code its writer vouched for, as the walker answers"; \
-        g=/ck.gather.$$$$; got=$$(CK_FB=$$g CK_IMAGES= "$$runner" run ground/x64-gather.ck </dev/null); \
-        set -- $$(printf 'region("%s") saved("walked")\n' $$g | CK_NO_BOOT=1 CK_IMAGES= ./ck text nums/ask.ck | awk -F '\t' '$$1 == "ground.x64-late" { late = $$5; next } $$1 ~ /^ground[.]x64-(gather|digits|pick|up|escaped|held|down)$$/ { if ($$4) n++; used += $$4; if ($$1 !~ /-(gather|pick)$$/) fell += $$5 } END { print (n == 7 ? used : 0), (late ? fell + 0 : "x64-late-never") }'); echo "drop $$g" | $(FB) > /dev/null; \
-        [ "$$got" = 'node (#16 [#4] [#4 0201])' ] && [ "$${1:-0}" -gt 0 ] && [ "$${2:-1}" = 0 ] || { echo "native: $$cpu ground/x64-gather.ck answered $$got, with $${1:-0} uses by code and $${2:-no count} given back to the walker"; exit 1; }; \
-        echo "x64.floor on $$cpu: generators inside code and called by the walker, ground/x64-gather.ck: its 258 cases answer as the walker does, and so do lets, conditions and alternatives around each maker of several answers, 96 drawn recipes, recipes whose arms are a number here and a node there, and reads past an end under each way to need them, a let around every call, $$1 uses by code of a gathering recipe and six suspended after each answer, none given back to the walker but where one text is read past its end, and one that declines after answers it gave goes on in the walker";; esac; \
+        echo "x64.floor on $$cpu: a start over one shared cache was chosen in call $$n, and the next call answered $$2 of $$1 uses by code from $$coded lens recipes x64.floor compiled, code its writer vouched for, as the walker answers"; judged;; esac; \
       if [ "$$host" = Darwin ] || [ "$$host" = Linux ]; then pids=; for n in 1 2 3 4; do expect 'node [#4 d007]' ground/walked-ledger.ck "$$d/rounds" & pids="$$pids $$!"; done; \
       failed=0; for p in $$pids; do wait "$$p" || failed=1; done; test "$$failed" = 0; \
       expect 'node #33' ground/walked-ledger.ck "$$d/total"; \
@@ -2898,7 +2900,17 @@ define native_cpus
     expect 'node #33' ground/async.ck; expect 'node #33' ground/wait-protocol.ck; if [ "$$host" = Darwin ]; then expect 'node #33' ground/wait-events.ck; expect 'node #33' ground/host-metrics.ck; fi; \
     if [ "$$host" = Darwin ]; then got=$$("$$runner" run ground/threads.ck "$$work/thread-store"); printf '%s\n' "$$got" | grep -Eqx 'node \(#16( #33)+\)' || { echo "threads: $$cpu shared store: $$got"; exit 1; }; fi; \
     expect 'node [#4 01]' "$$work/program.ck" "$$work/start.ck"; \
-    expect 'node #33' ground/matvec-pair.ck "$$work/matrix-dir"; expect 'node #33' ground/compiled-eval.ck; \
+    ( expect 'node #33' ground/matvec-pair.ck "$$work/matrix-dir"; expect 'node #33' ground/compiled-eval.ck; expect 'node (#16 (#16) ^1)' ground/area-edges.ck; \
+      case "$$host" in Darwin|Linux) said=$$("$$runner" run ground/sqlite.ck </dev/null 2>&1) || :; [ "$$said" = 'node (#16 [#4 19] [#4 0a] [#4 a000] (#16))' ] || { echo "native: $$cpu: the SQLite files read, written and taken back in ground/sqlite.ck differ from what sqlite3 holds: $$said"; exit 1; }; \
+      said=$$("$$runner" run ground/formats.ck </dev/null 2>&1) || :; case "$$said" in 'node (#16 #33 '*) ;; *) echo "native: $$cpu: the JSON, XML and tables of ground/formats.ck differ from what is expected: $$said"; exit 1;; esac; \
+      said=$$("$$runner" run ground/queries.ck </dev/null 2>&1) || { echo "native: $$cpu: ground/queries.ck failed: $$said"; exit 1; }; \
+      compared=$$(printf '%s\n' "$$said" | sed -n 's/^node //p' | ./ck text lens/show-canonical.ck lens/all.ck); \
+      printf '%s\n' "$$compared" | grep -Eqx '\(list [1-9][0-9]* [1-9][0-9]* \(list\)\)' || { echo "native: $$cpu: query cases, checks and differences against PostgreSQL 14: $$compared"; exit 1; }; \
+      echo "queries: $$cpu cases, checks and differences against PostgreSQL 14: $$compared";; esac ) & asides="$$asides $$!"; \
+    ( case "$$host" in Darwin|Linux) said=$$("$$runner" run ground/cipher.ck </dev/null 2>&1) || :; [ "$$said" = 'node (#16)' ] || { echo "native: $$cpu: crypto/cipher.ck does not hold in the parts ground/cipher.ck names: $$said"; exit 1; };; esac ) & asides="$$asides $$!"; \
+    ( said=$$("$$runner" run ground/curve.ck </dev/null 2>&1) || :; [ "$$said" = 'node (#16)' ] || { echo "native: $$cpu: crypto/curve.ck does not hold in the parts ground/curve.ck names: $$said"; exit 1; }; \
+    said=$$("$$runner" run ground/certificate.ck </dev/null 2>&1) || :; [ "$$said" = 'node (#16)' ] || { echo "native: $$cpu: crypto/certificate.ck does not hold in the parts ground/certificate.ck names: $$said"; exit 1; }; \
+      if [ "$$runner" != ./ck ]; then CK_NO_BOOT=1 CK_IMAGES= CK_MEMORY_BYTES=67108864 expect '$(STORE_BOUNDED_WANT)' ground/store-bounded.ck; CK_MEMORY_BYTES=67108864 expect '$(STORE_BOUNDED_WANT)' ground/store-bounded.ck; fi ) & asides="$$asides $$!"; \
     expect 'node #33' ground/model-node-gap.ck; expect 'node #33' ground/model-host-decode.ck; \
     case "$$cpu" in arm64|aarch64) ( \
       d="$$work/wadd"; mkdir -m 700 "$$d" "$$d/images" "$$d/digests"; \
@@ -3000,9 +3012,7 @@ define native_cpus
     else expect '$(PROFILE_WANT)' ground/profile-clock.ck; fi; expect 'node (#16)' ground/vectors.ck; \
     echo "word programs on $$cpu passed operand swaps, emitter disagreement, matching wrong emitters and byte mutations"; \
     expect 'node (#16 [#14 000000000000f8bf] [#1 34322f312e352f6f6b] #33 #33 #33 #33)' ground/host-parameters.ck; \
-    if [ "$$runner" != ./ck ]; then expect 'node (#16 #33 #33 (#16) ^1 ^1 ^1 ^1 ^1 ^1 ^1 ^1 (#16 [#4 fc] ^3 [#4 fd] [#4 ff] ^3 [#4 03] [#4 05] ^5 [#4 fa] #33 #32 #32) (#16 ^3 [#4 7c] [#4 07] ^4 [#4 f8] [#4 01]) (#16 [#2 6661756c74] (#16 #1153484467445170467 #144678189568884741)) (#16 ^15 #1153484467445170191))' ground/operations-as-described.ck; \
-      CK_NO_BOOT=1 CK_IMAGES= CK_MEMORY_BYTES=67108864 expect '$(STORE_BOUNDED_WANT)' ground/store-bounded.ck; \
-      CK_MEMORY_BYTES=67108864 expect '$(STORE_BOUNDED_WANT)' ground/store-bounded.ck; fi; \
+    if [ "$$runner" != ./ck ]; then expect 'node (#16 #33 #33 (#16) ^1 ^1 ^1 ^1 ^1 ^1 ^1 ^1 (#16 [#4 fc] ^3 [#4 fd] [#4 ff] ^3 [#4 03] [#4 05] ^5 [#4 fa] #33 #32 #32) (#16 ^3 [#4 7c] [#4 07] ^4 [#4 f8] [#4 01]) (#16 [#2 6661756c74] (#16 #1153484467445170467 #144678189568884741)) (#16 ^15 #1153484467445170191))' ground/operations-as-described.ck; fi; \
     if [ -n "$${CK_DEEP:-}" ]; then printf pinned | ./ck text ground/independent-deep.ck > "$$work/recursion.expected"; \
       (ulimit -s 65520; printf walk | CK_MEMORY_BYTES=$(DEEP_MEMORY) "$$runner" text ground/independent-deep.ck > "$$work/recursion.$$cpu"); \
       cmp "$$work/recursion.expected" "$$work/recursion.$$cpu" || { echo "native: $$cpu deep recursion differs"; exit 1; }; fi; \
@@ -3053,16 +3063,7 @@ define native_cpus
         n=$$((n+1)); [ $$n -gt 400 ] && break; sleep 0.025; done; \
       CK_SHARE_BYTES=$$sb CK_SHARE=$$r86.l "$$runner" run "$$work/lane-joiner.ck" $(MEMBER) > /dev/null 2>&1 || true; cat ground/lane-read.ck >&7; exec 7>&-; wait $$l86 || true; $(call fb,drop $$r86.l) 2>/dev/null || :; \
       [ "$$(cat "$$work/lane-read.$$cpu")" = 'node (#16)' ] || { echo "native: $$cpu code x64.floor writes answers otherwise than the walker: $$(cat "$$work/lane-read.$$cpu")"; exit 1; }; fi; \
-    case "$$host" in Darwin|Linux) said=$$("$$runner" run ground/sqlite.ck </dev/null 2>&1) || :; [ "$$said" = 'node (#16 [#4 19] [#4 0a] [#4 a000] (#16))' ] || { echo "native: $$cpu: the SQLite files read, written and taken back in ground/sqlite.ck differ from what sqlite3 holds: $$said"; exit 1; }; \
-      said=$$("$$runner" run ground/formats.ck </dev/null 2>&1) || :; case "$$said" in 'node (#16 #33 '*) ;; *) echo "native: $$cpu: the JSON, XML and tables of ground/formats.ck differ from what is expected: $$said"; exit 1;; esac; \
-      said=$$("$$runner" run ground/queries.ck </dev/null 2>&1) || { echo "native: $$cpu: ground/queries.ck failed: $$said"; exit 1; }; \
-      compared=$$(printf '%s\n' "$$said" | sed -n 's/^node //p' | ./ck text lens/show-canonical.ck lens/all.ck); \
-      printf '%s\n' "$$compared" | grep -Eqx '\(list [1-9][0-9]* [1-9][0-9]* \(list\)\)' || { echo "native: $$cpu: query cases, checks and differences against PostgreSQL 14: $$compared"; exit 1; }; \
-      echo "queries: $$cpu cases, checks and differences against PostgreSQL 14: $$compared";; esac; \
-    case "$$host" in Darwin|Linux) said=$$("$$runner" run ground/cipher.ck </dev/null 2>&1) || :; [ "$$said" = 'node (#16)' ] || { echo "native: $$cpu: crypto/cipher.ck does not hold in the parts ground/cipher.ck names: $$said"; exit 1; };; esac; \
-    said=$$("$$runner" run ground/curve.ck </dev/null 2>&1) || :; [ "$$said" = 'node (#16)' ] || { echo "native: $$cpu: crypto/curve.ck does not hold in the parts ground/curve.ck names: $$said"; exit 1; }; \
-    said=$$("$$runner" run ground/certificate.ck </dev/null 2>&1) || :; [ "$$said" = 'node (#16)' ] || { echo "native: $$cpu: crypto/certificate.ck does not hold in the parts ground/certificate.ck names: $$said"; exit 1; }; \
-    mkdir -m 700 "$$work/pieces-$$cpu"; CK_WALKED=$$steps "$$runner" run ground/digest-lengths.ck </dev/null > "$$top/lengths.$$cpu"; \
+    judged; mkdir -m 700 "$$work/pieces-$$cpu"; CK_WALKED=$$steps "$$runner" run ground/digest-lengths.ck </dev/null > "$$top/lengths.$$cpu"; \
     CK_DIGESTS="$$work/pieces-$$cpu" "$$runner" run "$$top/pieces.ck" </dev/null > "$$top/pieces.$$cpu"; \
     echo "native: $$cpu matrix, compiled evaluation, clocks, content IDs and typed host calls agree, a start is made again in a lane by this processor's remake leaf, alone, with a cold maker and joiner and across seed members after refusing a different catalogue, and on x86_64 code x64.floor writes reads the nodes a later member settled and takes numbers, truths, node values, parameters and answers of calls by name and by (self), ult, mod, need and when as the walker does, declining what it cannot tell apart, failing and not faulting over what it has no code for, with an ask in it seen and none in its hash leaf"; done
 endef
@@ -3073,16 +3074,16 @@ check-native: ck
 # Independent host and engine fixtures share the target verdict and read trace.
 .PHONY: native-engine native-host
 native-engine: ck
-	@set -eu; $(SAID) work=$(scratch_dir); top=$$work; steps=/ck.steps.$$$$; lean=; trap 'if [ -n "$$lean" ]; then wait "$$lean" || :; fi; for n in '$$steps'; do $(call fb,drop $$n) >/dev/null 2>&1 || :; done; $(leaves); rm -rf "$$top"' EXIT; host=$$(uname -s); \
+	@set -eu; $(SAID) work=$(scratch_dir); top=$$work; steps=/ck.steps.$$$$; lean=; asides=; netform=; trap 'for p in $$asides $$netform; do wait "$$p" || :; done; if [ -n "$$lean" ]; then wait "$$lean" || :; fi; for n in '$$steps'; do $(call fb,drop $$n) >/dev/null 2>&1 || :; done; $(leaves); rm -rf "$$top"' EXIT; host=$$(uname -s); \
 	  case "$$host/$$(uname -m)" in Darwin/*|Linux/aarch64|Linux/x86_64|MSYS*/x86_64|MINGW*/x86_64|CYGWIN*/x86_64) cpus=$$(uname -m);; *) exit 0;; esac; \
 	  case "$$host/$$cpus" in Darwin/arm64) other=x86_64;; Darwin/x86_64) other=arm64;; *) other=;; esac; \
 	  CK_FB=$$steps ./ck run ground/add.ck >/dev/null; \
 	  for k in 1 2 3 4 5 6 7 8 9; do cat ice/seed.ck; done | head -c 2097451 > "$$top/pieces"; \
 	  printf '(id "%s" file)' "$$top/pieces" | ./ck text lens/to-nodes.ck lens/all.ck > "$$top/pieces.ck"; \
-	  if [ -n "$$other" ]; then ( work="$$top/other"; mkdir -m 700 "$$work"; cpus=$$other; ( export CK_NO_BOOT=1 CK_IMAGES=; $(native_cpus) ); $(start_keep) ) > "$$top/other.log" 2>&1 & half=$$!; fi; \
+	  if [ -n "$$other" ]; then ( work="$$top/other"; mkdir -m 700 "$$work"; cpus=$$other; ( export CK_NO_BOOT=1 CK_IMAGES=; asides=; trap 'for p in $$asides; do wait "$$p" || :; done' EXIT; $(native_cpus) ); $(start_keep) ) > "$$top/other.log" 2>&1 & half=$$!; fi; \
 	  printf '%s' '(let seen (step (read (file "ground/network-form.ck"))) rows (read (file "ground/expect.ck")) (first (let row (child rows (range 0 (count rows))) (when ((child row 0) = "ground/network-form.ck") ((child (child row 1) 1) = seen)))))' \
 	    | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/network.ck"; \
-	  [ "$$(./ck run "$$work/network.ck" </dev/null)" = 'node #33' ] || { echo 'native: ground/network-form.ck run by itself, where JSON is escaped through the host, answers otherwise than expected'; exit 1; }; \
+	  ( [ "$$(./ck run "$$work/network.ck" </dev/null)" = 'node #33' ] || { echo 'native: ground/network-form.ck run by itself, where JSON is escaped through the host, answers otherwise than expected'; exit 1; } ) & netform=$$!; \
 	  export CK_NO_BOOT=1 CK_IMAGES=; \
 	  ./ck text ground/kernel-cases.ck > "$$work/kernel-cases" || { cat "$$work/kernel-cases"; exit 1; }; \
 	  ./ck text ground/lean-suite.ck </dev/null > "$$work/lean-suite" & lean=$$!; \
@@ -3174,7 +3175,7 @@ native-engine: ck
 	    echo "CUDA: squares and dependency queues match Form"; \
 	  fi; \
 	  $(native_cpus); \
-	  if [ -n "$$other" ]; then wait $$half || { cat "$$top/other.log"; exit 1; }; cat "$$top/other.log"; fi; \
+	  wait $$netform || exit 1; if [ -n "$$other" ]; then wait $$half || { cat "$$top/other.log"; exit 1; }; cat "$$top/other.log"; fi; \
 	  want=$$(shasum -a 256 "$$top/pieces" | cut -c1-64); ran=0; \
 	  for c in $$cpus $$other; do ran=$$((ran+1)); \
 	    [ "$$(cat "$$top/pieces.$$c")" = "node [#1 $$want]" ] || { echo "native: $$c hashed a file read in pieces otherwise than shasum: $$(cat "$$top/pieces.$$c")"; exit 1; }; \
@@ -3617,7 +3618,7 @@ flow-walker: ck seed-run $(KINDS)
 	      test "$$before" != "$$after" || { echo "the compiler key missed $$unit"; exit 1; }; done; test "$$before" = "$$(./ck run key.ck)"); \
 	  if [ "$$cpu" = arm64 ]; then writer=form/base.aarch64.ck; else writer=form/walk-eval.ck; fi; \
 	  ./ck text lens/to-words.ck lens/all.ck <"$$writer" >"$$ref/base.txt"; \
-	  if [ "$$cpu" = arm64 ]; then sed 's/(a64.cbz r ((count arm-then) + 2))/(a64.cbz r ((count arm-then) + 3))/' "$$ref/base.txt" >"$$ref/planted.txt"; \
+	  if [ "$$cpu" = arm64 ]; then sed 's/(base.unless x r u me env ((count arm-then) + 2))/(base.unless x r u me env ((count arm-then) + 3))/' "$$ref/base.txt" >"$$ref/planted.txt"; \
 	  else sed 's/(mode = (fb.mode-ret))/(mode = -2)/' "$$ref/base.txt" > "$$ref/planted.txt"; fi; \
 	  if cmp -s "$$ref/base.txt" "$$ref/planted.txt"; then echo "held back: the planted writer is not a change"; exit 1; fi; \
 	  (cd "$$ref" && ./ck text lens/to-nodes.ck lens/all.ck <planted.txt >planted.ck && mv planted.ck "$$writer" && CK_NO_BOOT=1 ./ck text form/seed.ck >seed.planted); \
