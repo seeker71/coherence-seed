@@ -2234,6 +2234,13 @@ Replay lowers the requested function again and keeps its own declaration
 and final lowering step. The package still supplies the owner, method,
 path and edition. Calls and return values are never memoized here.
 A fresh process reconstructs these plans from the authorized source.
+
+The bootstrap interns the emitted operations by blueprint and children.
+Two identical fragments therefore share a node even across different
+recipes. Lowering checks the operands in their own slot layouts and
+records the applicable rules for each recipe. No separate fragment table
+can authorize code. Each use still executes the read. Replay visits each
+occurrence separately, including two uses in the same function.
 The standalone timing operation keeps its own temporary index so a
 previous installation cannot warm a first build.
 
@@ -3699,6 +3706,37 @@ field follows body-site order and holds the site, complete function,
 executable key and emitted recipe IDs, separated by colons. Group by
 executable key within one compilation environment. Keep the package and
 site beside every reference. The digest alone cannot authorize a recipe.
+
+`make -s expression-bindings` reports subscript fragments in replay order.
+After each package path, a field gives the zero-based body position,
+zero-based replay step, fragment key ID and emitted code ID, separated by
+colons. Join the body position to the corresponding field in plan-bindings.
+The fragment key identifies a source tree in a slot layout. Group by
+emitted code ID to find equal instructions. The census checks each
+fragment against independent lowering and the entire plan against replay.
+It measures neither heap bytes nor instructions skipped.
+
+On Darwin, `make -s profile-shared` samples the compiler process around
+initial and repeat builds in package order. It checks both against fresh
+lowering and requires an empty repeat compilation list. Each row gives
+elapsed nanoseconds, process CPU microseconds, retired instructions,
+cycles, process peak footprint in bytes and the plan digest. The peak is
+cumulative. Hardware counters depend on host support. Sampling has a
+fixed cost, so compare corpus totals across interleaved runs and use
+`bench-shared` for execution times.
+
+When searching by content, `reflect.occurrences` skips leaves with a
+different digest before constructing their reports. A matching leaf gets
+its own origin, owner and enclosing use without descending again.
+Composite nodes preserve quotation and declaration context. The final
+test still checks the report digest. The unfiltered walk remains the
+reference for report order and content.
+
+To observe the search itself, select `reflect.matching-route` alongside
+`reflect.occurrences`. Filtered searches call this entry directly.
+`reflect.walk`, `reflect.visit` and `reflect.route` describe ordinary
+walks and selected paths. A subscription to those entries alone does
+not observe a filtered search.
 
 Run `make -s plan-sharing` to see package-local pairs of declarations
 that lower to the same plan. Each line gives the path, first and later
