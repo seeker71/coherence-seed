@@ -2861,7 +2861,7 @@ define native_cpus
           [ $$past = 3 ] || { echo "native: $$cpu $$past of $$n starts of the program that asks for a leaf ran code the chooser compiled (entered, taken, chosen, choosing, claimed, imaged, unchosen, missed:$$told)"; exit 1; };; esac; echo "drop $$q" | $(FB) > /dev/null; \
         echo "crypto.leaf-made on $$cpu makes its leaf where the program loaded the compiler after it$${n:+, and at each of $$n starts of one program: before one was chosen and compiled, in that one and after it, none of which left the compiler bound}" ) & asides=$$!; \
       expect 'node #33' ground/declined-rows.ck; echo "declined calls on $$cpu: the list keeps the newest 65,536, each in the place of the oldest, their count goes on, and code that gave back 33 calls was taken away, the walker answering each"; \
-      case "$$cpu" in arm64|aarch64) expect 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ground/walked-choice.ck; \
+      case "$$cpu" in arm64|aarch64) expect 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ground/walked-choice.ck; \
         s="$$d/shared"; r=/ck.cache.$$cpu.$$$$; mkdir "$$s"; printf '(seq)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/lib.ck"; \
         v="$$d/variant"; mkdir "$$v"; for part in form ice region; do ln -s "$$PWD/$$part" "$$v/$$part"; done; \
         sed 's/usage: ck execute/usage:  ck execute/' bootstrap/ck.c > "$$v/ck.c"; $(CC) $(CFLAGS) -Ibootstrap -o "$$v/ck" "$$v/ck.c" $(LDLIBS) || exit 1; \
