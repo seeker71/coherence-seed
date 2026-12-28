@@ -247,6 +247,8 @@ others hand it the playground's requests over a port only this machine reaches.
 The data workers run `network/worker.ck` and the playground runs `network/playground.ck`. Each loads its packages at the
 top level of its program, so they are part of its start and are saved with it, and `network/worker-code.ck` has the code
 prepared for TLS saved the same way. The door to the host opens after the start, once in each process.
+The worker then resolves the socket and parent process calls once. Their addresses
+stay in process-local cells. Calls without a resolved address still use the symbol name.
 
 Each worker shares 64 slots among idle clients, closing sockets and requests handed on.
 It serves one request per ready client on each pass and carries the resulting worker state to the next client.
