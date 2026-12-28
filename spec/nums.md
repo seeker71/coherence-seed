@@ -2364,7 +2364,11 @@ Packages without bodies appear in `bench-route-coverage` only.
 
 The Form probe in `nums/plan-probe.ck` indexes declarations, functions
 and methods from the packages under test. It runs compiled dependencies
-and chooses methods by the receiver's blueprint. Each invocation gets
+and chooses methods by the receiver's blueprint. Explicit type arguments
+on a call and its receiver pass through `nums.applied` in separate steps.
+The method retains its own template while the receiver binds its parameters.
+An explicit set of Form library bindings supplies the JSON and compiler
+operations the packages call. Each invocation gets
 private writes with Form's hold and note behavior. Reads also see the
 source declarations and existing cells. The probe can allocate up to 64 KiB of rooms per attempt. Loads and
 stores require a room allocated in that attempt. The comparison uses
@@ -2384,6 +2388,18 @@ scalars and a second width. The selected profile prefers an answer,
 then an empty search. `arguments` reports whether NUMS accepted the
 selected arguments against the signature. That check cannot establish
 application invariants. An unchecked result needs further inspection.
+
+For a generic interface the probe tries the first indexed template witness
+when its filled interface matches the requested type. When all ordinary
+profiles of a template method remain open, the probe looks up its source
+by owner and method and checks it against the reflected body. It lowers a
+concrete instance and tests it with the same comparisons. Only a completed
+search with accepted arguments can replace the open result. The site and
+plan columns always describe the original. The instance columns identify
+the attempted type arguments and executable, status, input check, selection
+and any blocked operation. The evidence digest includes failed attempts.
+An exhausted result buffer counts as blocked. A specialized example
+establishes behavior only for its chosen type arguments.
 
 Adjacent profiles with identical arguments reuse the comparison within
 that body. Each distinct attempt checks the invocation, operands and body entry.
