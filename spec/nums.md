@@ -2333,6 +2333,29 @@ call against the original invocation. Compare `raw_ns` and `routed_ns`.
 `route_setup_delta_ns` measures the extra one-time preparation. Reverse
 the order with `NORMAL_FIRST=1`.
 
+`make -s bench-recording` compares fresh invocations with an active batch
+on the same fixtures. The clock stops before projecting the receipts.
+Each indexed receipt must match the corresponding delivery. The check
+also compares zero-capacity recording and a route prepared for a different
+width against the original call, then returns to ordinary execution.
+Use `NORMAL_FIRST=1` to reverse the measurement order.
+
+`make -s bench-route-coverage` builds a route for every compiled body.
+It supplies distinct argument values at the declared width and requests
+zero repetitions. The retained invocation must match a call built
+independently from the plan and quoted arguments. The `checked_routes`
+column measures construction. The `fixtures` column counts execution
+cases and `fixture_sites` counts distinct bodies invoked by those cases.
+
+For remaining sites the check recognizes simple returns built from
+leaves, literals, parameters and fixed record constructors. It computes
+the expected value from the source with distinct argument markers, then
+compares ordinary and recorded execution with that value. The
+`generated_sites` column counts these additional bodies. These probes
+exercise argument placement and construction with synthetic data.
+Other bodies receive only the construction check. Packages without
+bodies still pass through resolution, compilation and reuse.
+
 `make bench-revision-control` runs each edited plan twice and checks the
 answers for agreement. It times the unrecorded control first (a leading
 `-`). Set `RECORDED_FIRST=1` to reverse the order (`=`). Compare

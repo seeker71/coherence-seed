@@ -1001,7 +1001,7 @@ static void last(uint32_t up) {
 static uint32_t again(uint32_t env, uint32_t n) {       /* a new activation like env, with room for n arguments */
   Activation o = act[env]; if (n < o.n) n = o.n;
   last(o.up); room(A_ACTIVATIONS, (uint64_t)nact + 1); room(A_ARGUMENTS, (uint64_t)nargp + 2 * (uint64_t)n);
-  memmove(ARGS(nargp), ARGS(o.off), sizeof(Argument) * o.n);      /* its own arguments may be the ones just given back */
+  if (nargp != o.off && o.n) memmove(ARGS(nargp), ARGS(o.off), sizeof(Argument) * o.n);      /* its own arguments may be the ones just given back */
   for (uint32_t i = o.n; i < n; i++) ARGS(nargp)[i] = (Argument){ 0, 0 };
   o.by = W->at; o.off = nargp; o.n = n; act[nact] = o; nargp += 2 * n; return nact++;
 }
@@ -1037,7 +1037,7 @@ static void unlink_vals(uint32_t vals, uint32_t c) {
 }
 static long long argn(H x) {              /* which argument a node (arg k) names; -1 when it is not one */
   H i = x && nd[x].comp && nd[x].bp == E(ARG) && nd[x].n == 1 ? KID(x, 0) : 0;
-  return !i || nd[i].comp || nd[i].bp != E(NAT) || nd[i].n > 3 ? -1 : (long long)natural(i);
+  return !i || nd[i].comp || nd[i].bp != E(NAT) ? -1 : nd[i].n == 1 ? bytes[nd[i].off] : nd[i].n > 3 ? -1 : (long long)natural(i);
 }
 /* Values in hand: the values of a node's children while its operation runs, and what a call is
  * given. They lie in the area values, taken from its top and all given back at the walker's next
@@ -1874,8 +1874,18 @@ static const uint8_t parts_of[HAS_TARGET + 1][2] = { [QUOTE] = {1, 1}, [ALL] = {
 static int misfit(long long op, uint32_t c) { return (uint64_t)op <= HAS_TARGET && parts_of[op][1] && (c < parts_of[op][0] || c > parts_of[op][1]); }
 static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
   if (misfit(op, c)) { fault(S_ARITY); return; }
-  Status why; int64_t m, n, r = 0;
+  Status why; int64_t m, n, r = 0; if (op >= ADD && op <= LT) goto binary;
   if (op == CLOCK || op == HOST_TARGET) { if (c) fault(S_ARITY); else if (op == HOST_TARGET) W->v = catalogue(HOST_ABI ? HOST_ABI : NO); else { fb->me.taken += reading; W->v = mki(host.clock(0)); } return; }
+  if (op >= BLUEPRINT && op < DIV) { parts(op, a, c, !!(act[env].lim & OWN)); if (op == PACK && W->v) nd[W->v].trusted |= W->at == E(PACK) || (code_target(W->v) && vouches(node, env)); return; }
+  if (op == HOLD || op == HELD || op == NOTE) {   /* a cell is any node; what it holds is a node. While a choice is */
+    H key = a[0];                     /* open, what it held before goes on the trail, and a fail puts it back */
+    if (!key || (op != HELD && !a[1])) { nothing_as(S_NOTHING_IN); return; }
+    if (op == HELD) { if (!(W->v = in_cell(key))) W->reason = notice(S_EMPTY); else read_cell(key, env); return; }
+    touch(A_CELLS, key); wrote(key, env, node ? nd[node].trusted : making);
+    if (op == NOTE) kept(E(NOTE), key, a[1]);      /* a note is what was seen of a run, not part of it: no fail undoes it */
+    else if (ncp) kept(E(TRAIL), key, held[key]); else ntrail = 0;
+    W->v = held[key] = a[1]; return;
+  }
   if (op == HAS_TARGET) { long long target = catn(a[0]); W->v = truth(target > 0 && (uint64_t)target == HOST_ABI); return; }
   if (op == CLOSE) {                  /* a recipe and values: the recipe closed over them, a node that can be called */
     if (!recipe_of(a[0])) { fault(S_NOT_A_RECIPE); return; }
@@ -1927,7 +1937,6 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
     word_store(p, w, 0, (uint64_t)v);
     h->by = W->at; outward(STANDING, at, W->at); h->writes++; W->v = op == CAS ? mki((int64_t)found) : a[3]; return;
   }
-  if (op >= BLUEPRINT && op < DIV) { parts(op, a, c, !!(act[env].lim & OWN)); if (op == PACK && W->v) nd[W->v].trusted |= W->at == E(PACK) || (code_target(W->v) && vouches(node, env)); return; }
   if (op == ENCODE || op == DECODE) {             /* the encoding's section 2, forwards and backwards */
     if (!a[0]) { nothing_as(S_NOTHING_IN); return; }
     if (op == ENCODE) { uint64_t mark = ntext; size_t len; uint8_t *cb = cbytes(a[0], &len); W->v = mk(0, E(BYTES), cb, len, &why); ntext = mark; return; }
@@ -2012,16 +2021,7 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
     room(A_BINDINGS, (uint64_t)nbind + 1); bd[nbind] = (Binding){ .bp = E(BINDING), .by = W->at, .entry = a[0], .prev = i, .sees = nbind }; nbind++; unit_watch = -1; outward(OWNED, nbind - 1, UINT32_MAX);
     bykey[a[0]] = (bykey[a[0]] & ~PM) | bd[i - 1].prev; W->v = E(YES); return;
   }
-  if (op == HOLD || op == HELD || op == NOTE) {   /* a cell is any node; what it holds is a node. While a choice is */
-    H key = a[0];                     /* open, what it held before goes on the trail, and a fail puts it back */
-    if (!key || (op != HELD && !a[1])) { nothing_as(S_NOTHING_IN); return; }
-    if (op == HELD) { if (!(W->v = in_cell(key))) W->reason = notice(S_EMPTY); else read_cell(key, env); return; }
-    touch(A_CELLS, key); wrote(key, env, node ? nd[node].trusted : making);
-    if (op == NOTE) kept(E(NOTE), key, a[1]);      /* a note is what was seen of a run, not part of it: no fail undoes it */
-    else if (ncp) kept(E(TRAIL), key, held[key]); else ntrail = 0;
-    W->v = held[key] = a[1]; return;
-  }
-  if (c != 2) { fault(S_ARITY); return; }
+binary: if (c != 2) { fault(S_ARITY); return; }
   if (!a[0] || !a[1]) { nothing_as(S_NOTHING_IN); return; }
   if (op == EQ) { W->v = truth(a[0] == a[1]); return; }
   if (!geti(a[0], &m) || !geti(a[1], &n)) { fault(S_KIND); return; }
@@ -2191,7 +2191,7 @@ static H gathered(uint32_t start, uint32_t id) { Status why; uint32_t base = ntk
     if (coll[i].id == id) { room(A_GATHERING_CHILDREN, (uint64_t)ntk + 1); tk[ntk++] = coll[i].v; } else if (id) coll[w++] = coll[i]; }
   ncoll = w; H list = mk(1, E(LIST), tk + base, ntk - base, &why); ntk = base; return list; }
 static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n' node, '0' nothing, 'f' fault */
-  Status why; H *a = hand; Frame f; uint32_t i;
+  Status why; H *a = hand; Frame f; uint32_t i, entry;
   const uint64_t text_base = ntext;
   stacked |= answering == 1 && W->outcome == 'f'; ret_door = 0; ret_fn = NULL; seed_frame_door = in_cell(E(FRAME)); W->serve = (uint64_t)(uintptr_t)serve; fb->mki = (uint64_t)(uintptr_t)mki; W->x = x0; W->v = W->reason = 0; W->env = W->cut = W->k = W->hand = 0; W->outcome = 0; W->mode = M_EVAL;
   if (!stacked) { nfr = nlink = nact = 1; nargp = 0; } act_floor = stacked ? nact : 1; ncp = ncoll = foreign = 0; act[0] = (Activation){ E(ACTIVATION), 0, top, 0, 0, 0, 0, 0, 0, 0, {0} }; W->one = 0;
@@ -2301,6 +2301,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
       W->reason = 0; choice(x, 2, 0, 0, W->env);
       W->k = push(F_OUTCOME, x, ncoll, W->env, W->cut, W->k, 0, ncp - 1); W->cut = ncp; W->x = KID(x, 0); break;
     default:                              /* call, arithmetic, eq, lt, native, parts: children first, in order */
+      if (!b && op == STEP && c == 1 && nd[KID(x, 0)].bp == E(ARG) && plain_value(KID(x, 0), &v, ARG)) { W->v = v; goto prepared; }
       if (!c) {
         while (b && !apply(b, lim, hand, 0, W->env, 0)) b = bound(nd[x].bp, 0, lim = under(b, lim));
         if (!b) { if (op == CLOCK || op == HOST_TARGET) { base(op, hand, 0, W->env, x); answer(W->v); } else fault(S_ARITY); }
@@ -2308,8 +2309,8 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
       a = in_hand(c); i = 0;              /* the children that stand are valued here: when all are, the node has its values in this step; */
       while (i < c && valued(KID(x, i), &a[i], 0)) i++;      /* else the first that does not is walked, after links of */
       if (W->mode == M_FAULT) break;                                                  /* those before it. When all after it stand, the frame's */
-      f = (Frame){ E(FRAME), 0, lim, F_ARGS, x, c, W->env, W->cut, 0, W->k, 0, 0, {0} };   /* child is the count and one more than its own place: its */
-      if (i == c) { W->mode = M_RET; goto given; }                                    /* return is the node's last, and they are valued then */
+      f.aux = lim; f.node = x; f.env = W->env; f.cut = W->cut;   /* child is the count and one more than its own place: its */
+      if (i == c) { entry = b; W->mode = M_RET; goto given; }                                    /* return is the node's last, and they are valued then */
     relink: f.vals = 0; uint32_t n = nd[f.node].n, j = i + 1; while (j < n && stands(KID(f.node, j))) j++;
       for (uint32_t k = 0; k < i; k++) { room(A_LINKS, (uint64_t)nlink + 1); lk[nlink] = (Link){ E(LINK), f.node, a[k], f.vals }; f.vals = nlink++; }
       W->k = push(F_ARGS, f.node, i + 1 + (j == n && i + 1 < n ? n : 0), f.env, f.cut, f.vals, W->k, f.aux); W->x = KID(f.node, i); W->mode = M_EVAL; break;
@@ -2379,24 +2380,23 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
       unlink_vals(vals, i); W->cut = f.cut; W->env = f.env;
       while (i < c && valued(KID(f.node, i), &a[i], 1)) i++;
       if (W->mode == M_FAULT) break;
-      if (i < c) goto relink;             /* one that stood must be walked after all */
-    given: c = nd[f.node].n; W->v = a[c-1];      /* the node's values are in hand, f saying where it stands */
-      long long op = catn(nd[f.node].bp);
-      uint64_t b = 0, lim = f.aux;        /* code that declines leaves the values to what lies beneath it. So does a */
+      if (i < c) goto relink;
+      entry = bound(nd[f.node].bp == E(STEP) ? 0 : nd[f.node].bp, 0, f.aux); /* Only walked operands could have rebound the entry. */
+    given: c = nd[f.node].n; W->v = a[c-1]; long long op = catn(nd[f.node].bp);
+      uint64_t b = entry, lim = f.aux;        /* code that declines leaves the values to what lies beneath it. So does a */
       W->cut = f.cut; W->env = f.env;     /* lazy bound after this node began: it takes nodes, and here are answers */
-      while ((b = bound(op == STEP ? 0 : nd[f.node].bp, 0, lim)) && (is_lazy(B(b)->impl) || !apply(b, lim, a, c, f.env, 0))) { lim = under(b, lim); b = 0; }
+      while (b && (is_lazy(B(b)->impl) || !apply(b, lim, a, c, f.env, 0))) { lim = under(b, lim); b = bound(nd[f.node].bp, 0, lim); }
       if (b) break; else if (!ncp && (shared ? nn > sw && (op == HANDLE || op == NATIVE_OP) : op == HANDLE && c == 1 && a[0] >= live_floor && a[0] > W->handed && since_floor())) { W->x = f.node; if (!shared && nn > sw) commit();   /* a number leaves, or a leaf may publish: what is live settles first, */
         if (live_floor && passing >= passend && (!shared || nn - sw >= LIVE_AT_EXIT || (nn - lb >= PINNED_AT && pressed()))) { live(0); } if (shared) commit(); f.node = W->x; }
-      if (op == UP || op == BASE || op == STEP) {       /* a node in hand is evaluated: by step where this node */
-        if (c != 1) { fault(S_ARITY); break; }           /* stands; by the others where the implementation's user */
-        if (!a[0]) { nothing_as(S_NOTHING_IN); break; }
-        W->one = op == BASE ? act[f.env].lim + 1 : 0;    /* stands, in that user's cut scope. base: the node's own */
-        if (op != STEP) { W->cut = act[f.env].cut; W->env = act[f.env].up; }       /* entry means what it meant beneath */
-        if (foreign_node(a[0])) stray(W->env);          /* a node no writer's file holds */
-        else if (nd[a[0]].trusted && op == STEP && foreign != UINT32_MAX && !writers_own(f.env)) {   /* a writer's file is stepped in an activation of its own, */
-          W->env = again(f.env, 0); act[W->env].recipe = a[0]; act[W->env].since = foreign; }  /* clean while nothing else runs, and only while it runs */
-        W->x = a[0]; W->mode = M_EVAL; break;
-      }
+      if (op == UP || op == BASE || op == STEP) {
+        if (c != 1) { fault(S_ARITY); break; }
+        if (!(W->v = a[0])) { nothing_as(S_NOTHING_IN); break; }
+        if (op != STEP) { W->one = op == BASE ? act[f.env].lim + 1 : 0; W->cut = act[f.env].cut; W->env = act[f.env].up; }
+        else { prepared: W->one = 0;    /* A writer's file steps in its own activation, including when supplied by an argument. */
+          if (nd[W->v].trusted && foreign != UINT32_MAX && !writers_own(W->env)) {
+            W->env = again(W->env, 0); act[W->env].recipe = W->v; act[W->env].since = foreign; } }
+        if (act[W->env].since == foreign && foreign_node(W->v)) stray(W->env);
+        W->x = W->v; W->mode = M_EVAL; break; }
       if (op == AFTER) {                  /* a call held back until every choice now open is closed; a fail that */
         if (!recipe_of(a[0])) { fault(S_NOT_A_RECIPE); break; }                /* returns past here first drops it */
         if (!ncp) op = CALL;
