@@ -967,6 +967,9 @@ bench-installations: ck
 	@{ printf '+'; git ls-files '*.ck'; } | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-incremental-measure.ck
 .PHONY: bench-provenance bench-revision-control
 .PHONY: bench-invocations
+.PHONY: bench-receipts plan-census plan-sharing
+bench-receipts plan-census plan-sharing: ck
+	@{ printf '%s' '$(if $(filter plan-census,$@),#,$(if $(filter plan-sharing,$@),^,:))'; git ls-files '*.ck'; } | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-package-measure.ck
 bench-invocations: ck
 	@{ printf '%s' '$(if $(NORMAL_FIRST),&,%)'; git ls-files '*.ck'; } | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-package-measure.ck
 bench-provenance: ck

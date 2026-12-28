@@ -3677,3 +3677,32 @@ has no value. A non-indexable receiver faults with `e.kind`. The language row
 `write.line-limit` sets the wrapping column for Java. The writer splits long
 string literals into parenthesized concatenations between complete UTF-8
 characters and escape sequences. Comment continuations stay inside the comment.
+
+### Asking the compiler about shared plans
+
+Run `make -s plan-sharing` to see package-local pairs of declarations
+that lower to the same plan. Each line gives the path, first and later
+body positions, the two owner and method pairs, and whether the bodies
+themselves agree. A missing method denotes a top-level declaration.
+`make -s plan-census` includes every package and every body in site
+order. Each field after the path gives the first matching zero-based
+position and the dotted bytes of the plan ID, separated by a colon.
+
+`(nums.plan-census plans)` checks structural equality on digest matches.
+The query runs outside the compilation path. Equal code may share storage
+within the same binding environment. Preserve each site's owner, signature,
+arguments and receipt when considering reuse. Equality alone says nothing
+about effects or whether a result can be reused.
+
+### Reading one recorded delivery
+
+`(nums.plan-receipt-at batch index)` projects one zero-based call from a
+retained batch. It checks the batch count and index and uses the same
+receipt projection as `nums.plan-deliveries`. It does not replay the
+invocation or validate unrelated rows. Use the full projection when
+checking every row.
+
+`make -s bench-receipts` records the same fixtures as the invocation
+benchmark. It times recording once per batch, projecting every call
+and taking the last, and looking up the last directly. It compares
+those receipts and the underlying answers against ordinary execution.
