@@ -249,6 +249,9 @@ top level of its program, so they are part of its start and are saved with it, a
 prepared for TLS saved the same way. The door to the host opens after the start, once in each process.
 The worker then resolves the socket and parent process calls once. Their addresses
 stay in process-local cells. Calls without a resolved address still use the symbol name.
+After preparation the data worker parks the periodic compiler check. Both branches
+of that check already return immediately while the worker is busy. Readiness events
+and queued work still run.
 
 Each worker shares 64 slots among idle clients, closing sockets and requests handed on.
 It serves one request per ready client on each pass and carries the resulting worker state to the next client.
