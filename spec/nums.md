@@ -2197,10 +2197,13 @@ not collect the observations.
 `nums.plan-revisions` takes a list of ordered function lists and a timing flag.
 Call it within one compilation environment. It returns one `nums.plan-version`
 per revision with plans in input order, the positions it compiled and the
-elapsed nanoseconds (zero with timing off). The key is the complete function
-node, including signature, locals and body. The compiler skips repeated
+elapsed nanoseconds (zero with timing off). `nums.executable-key` takes the
+same inputs that determine the eager recipe in `nums.search-plan`. It keeps
+the full return block, signature width and local count. Types still belong
+to the declaration and its entry guards. A change to lowering that reads
+more declaration fields must also extend this key. The compiler skips repeated
 adjacent versions when looking for occupied input keys. It clears those keys
-before use, compiles each distinct function once and restores the previous
+before use, compiles each distinct executable once and restores the previous
 table on return. This covers duplicate declarations and rollback across a
 deletion. A direct call by entry keeps the entry in the plan.
 
@@ -2222,9 +2225,14 @@ Installation also reuses plans across requests in the same running image.
 The compiler records each lowering rule it consults, including absent
 constant reducers and the slot table when used. It checks these reads
 against the rules loaded with the compiler before calling a handler.
-A later installation can reuse a plan when its complete function and
-recorded inputs still agree. A local approval covers the function,
-inputs, plan and previous versions. An unapproved cache row faults.
+A later installation can reuse a plan when its executable key and
+recorded inputs still agree. A local approval covers the key, inputs,
+plan and previous versions. An unapproved cache row faults. Each complete
+function gets its own reference to the approved row. An unseen function
+cannot obtain replay evidence merely by matching a stored executable.
+Replay lowers the requested function again and keeps its own declaration
+and final lowering step. The package still supplies the owner, method,
+path and edition. Calls and return values are never memoized here.
 A fresh process reconstructs these plans from the authorized source.
 The standalone timing operation keeps its own temporary index so a
 previous installation cannot warm a first build.
@@ -3679,6 +3687,18 @@ string literals into parenthesized concatenations between complete UTF-8
 characters and escape sequences. Comment continuations stay inside the comment.
 
 ### Asking the compiler about shared plans
+
+Run `make -s bench-shared` to time an initial build, a repeated build
+and execution of the resulting recipes across the package fixtures.
+Both builds must match fresh lowering. The repeated build must lower
+zero functions. Initial builds share the current process's history in
+package order. Execution is checked against the direct evaluator.
+
+`make -s plan-bindings` gives one line per package. After the path each
+field follows body-site order and holds the site, complete function,
+executable key and emitted recipe IDs, separated by colons. Group by
+executable key within one compilation environment. Keep the package and
+site beside every reference. The digest alone cannot authorize a recipe.
 
 Run `make -s plan-sharing` to see package-local pairs of declarations
 that lower to the same plan. Each line gives the path, first and later
