@@ -131,15 +131,17 @@ anything is written.
 | `adding-from(table, select)` | adds what a query answers |
 | `changing-rows(select, [becomes(field, value), emptied(field)])` | sets members of the rows a query finds; a value may be worked out from the row |
 | `removing(select)` | removes the rows a query finds |
+| `surely(change)` | the same change, refused as `gone` where it meets no row |
 
 `keep(changes, names, values)` makes a list of changes in one transaction, on `in-postgres(database)`, `in-file(database)`
 or `in-lists(lists)`. It answers `Kept`, with the rows each change touched as they stand afterwards and the keeper to go on
-with, or `Refused`: why, which change, and which table. Why is one of `unique`, `null`, `link`, `check`, `kind` and `full`.
+with, or `Refused`: why, which change, and which table. Why is one of `unique`, `null`, `link`, `check`, `kind`, `full` and `gone`.
 Either every change is kept or none is. A rule PostgreSQL judges only at the end is refused with the number of changes and
 no table. Anything else that goes wrong is a fault, and nothing is kept. When a PostgreSQL link is lost while the end is
-being written, the fault says that it is not known whether the changes were kept.
+being written, the fault says that it is not known whether the changes were kept. `kept-there`, for PostgreSQL alone,
+answers `BrokenOff` with that reason in place of the fault, so a service can go on.
 
-A PostgreSQL link is read-only unless it is opened with `linked-for-changes`; the HTTP service's links stay read-only. A
+A PostgreSQL link is read-only unless it is opened with `linked-for-changes`; the HTTP service opens one of those only for its routes that write ([`network.md`](network.md)). A
 member kept as something else, such as a time as whole seconds or a list as JSON text, is written the way it is read
 ([`annotations.md`](annotations.md)).
 
@@ -162,6 +164,8 @@ The meaning is PostgreSQL's, and it is said in the query and not left to a serve
 - A fraction is a number of 64 bits, in every sum and product. A sum over no rows is missing and a count is 0.
 - Whole numbers are of 64 bits. A sum, a difference or a product past them is refused. In lists and in SQLite a sum over
   rows is refused as soon as it goes past them on the way; PostgreSQL looks at the end of it.
+- `counted-down(time, step)` answers how many whole steps of so many microseconds lie before a time, counted from 1970: the
+  hour or the day it falls in, as a number.
 - A date, and a day and clock without a zone, have kinds of their own and are compared with their like. Neither stands beside
   a time: `table.as-utc` says that a clock without a zone is UTC's. A uuid is compared by its octets, whatever letters it was written in.
 - A time is a moment in UTC, to the microsecond. The link to PostgreSQL sets its zone and refuses a server that writes
