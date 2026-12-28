@@ -225,8 +225,8 @@ NETWORK_SELF_SIGNED='["localhost", "127.0.0.1"]' NETWORK_CERTIFICATE=here.pem NE
 curl --cacert here.pem https://localhost:8010/api/health
 ```
 
-A greeting has ten seconds in all, as the request after it does, and five for each wait. The greeting holds the worker, as
-reading a request does. Request, handshake and retry deadlines use Form’s monotonic clock in milliseconds.
+A greeting has ten seconds in all, as the request after it does, and neither holds the worker: it takes in what a client
+has sent when it is there and serves the others meanwhile. Request, handshake and retry deadlines use Form’s monotonic clock in milliseconds.
 Certificate issuance and trust checks use wall time.
 
 ### Before relying on it
@@ -276,7 +276,11 @@ The data workers run `network/worker.ck` and the playground runs `network/playgr
 top level of its program, so they are part of its start and are saved with it, and `network/worker-code.ck` has the code
 prepared for TLS saved the same way. The door to the host opens after the start, once in each process.
 
-Each worker shares 64 slots among idle clients, closing sockets and requests handed on.
+Each worker holds up to 256 clients: those that greet, send a request, take a reply, stay idle or close, and those whose
+request was handed on. When every place is held, a new client takes the place of the one with the least time left, and
+one that waits for another service keeps its place. A request has ten seconds from its first octets, however slowly the
+rest comes. What a client does not take of a reply at once is kept for it and sent when it has room. It has ten seconds
+from each time it took something, and another service is not read further until it has taken all.
 It serves one request per ready client on each pass and carries the resulting worker state to the next client.
 A local HTTP/1.1 reply can keep its connection after a successful write. The request must end exactly at its
 declared boundary and have either no Connection header or one keep-alive value. A worker stops waiting for
@@ -292,7 +296,8 @@ resulting TLS session directly.
 
 A worker passes each part of a forwarded answer on as it comes. If a service sends nothing for a minute
 or closes without an answer, the client receives a 503. A client closing its side leaves five
-seconds for the service to finish. When all slots are held, local routes still answer and new handoffs get 503.
+seconds for the service to finish. While 64 or more requests
+wait for other services, local routes still answer and new handoffs get 503.
 On closing after an answer, the worker shuts down its sending side and drains late input for up to a second.
 
 
