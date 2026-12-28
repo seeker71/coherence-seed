@@ -234,7 +234,7 @@ callers (`emit.note-callers`, the cell `(emit.callers e)`), and the fence follow
 callers whose code it took) to the cell `"healed"`; `make ask Q='region("/ck.NAME") saved("healed")'` lists the
 rows while the run goes. The walk runs no code, its callees' neither, so a caller's first call already meets a
 callee's wrong code. The first answer can take 4096 steps plus the smaller of
-8192 and the preceding steps divided by `"fence share"` (four by default). A walk past that limit, one that
+8192 and the preceding steps divided by `"fence share"` (four by default). The limit is checked between steps. An inner outcome or recovery can defer it until that scope returns, so it cannot interrupt a non-returning inner handler. A walk past that limit, one that
 would act on the host inside the fence's choice, or one the lens refuses to show (`unshown`), is stopped,
 answers by the code and leaves a row (`fence.skipped`: entry, call, why, the answer's place) in the cell
 named `fence.skipped`. A call is stopped for its length only where neither the code nor the walk
