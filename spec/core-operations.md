@@ -1475,6 +1475,10 @@ A plain list requests specific attachments.
 For each x86_64 unit, the compiler marks recipes with exposed yields and propagates
 the marks to their callers until no row changes. The key includes the complete row
 set, so changing a callee invalidates the result for its callers.
+A generator passes node handles to its consumer. A continuation unboxes a scalar only
+when every answer has the same scalar kind. Mixed answers keep their handles, including
+booleans beside integers and records. In a first-answer choice, only calls before the
+last alternative need a return frame for trying another alternative.
 
 Both targets use the runtime service for raw host calls that fit its argument registers.
 Before a call the runtime reserves space for its original arguments and result. During
