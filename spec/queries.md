@@ -119,6 +119,37 @@ for ranges of text in a UTF-16 file every row is read.
 A question holds the file's lock for reading as long as it takes. When the tables have changed since it was made ready, it is
 made ready again.
 
+## Writing rows
+
+A change is said with the same classes and the same fields as a query, so a value of the wrong kind is refused before
+anything is written.
+
+| Change | What it does |
+| --- | --- |
+| `adding(table, rows)` | adds whole rows |
+| `adding-one(table, [becomes(field, value)])` | adds one row from the members named; the database fills in the others |
+| `adding-from(table, select)` | adds what a query answers |
+| `changing-rows(select, [becomes(field, value), emptied(field)])` | sets members of the rows a query finds; a value may be worked out from the row |
+| `removing(select)` | removes the rows a query finds |
+
+`keep(changes, names, values)` makes a list of changes in one transaction, on `in-postgres(database)`, `in-file(database)`
+or `in-lists(lists)`. It answers `Kept`, with the rows each change touched as they stand afterwards and the keeper to go on
+with, or `Refused`: why, which change, and which table. Why is one of `unique`, `null`, `link`, `check`, `kind` and `full`.
+Either every change is kept or none is. A rule PostgreSQL judges only at the end is refused with the number of changes and
+no table. Anything else that goes wrong is a fault, and nothing is kept. When a PostgreSQL link is lost while the end is
+being written, the fault says that it is not known whether the changes were kept.
+
+A PostgreSQL link is read-only unless it is opened with `linked-for-changes`; the HTTP service's links stay read-only. A
+member kept as something else, such as a time as whole seconds or a list as JSON text, is written the way it is read
+([`annotations.md`](annotations.md)).
+
+Where the three differ:
+
+- A key left out is the highest one plus one in lists and SQLite, and the next of the column's own sequence in PostgreSQL.
+- Lists know no links and no checks between tables. They judge `unique` when a change is over, the databases row by row.
+- A row that breaks two rules at once is refused for the one that store meets first.
+- The order in which changed rows come back is the store's own.
+
 ## What the values mean
 
 The meaning is PostgreSQL's, and it is said in the query and not left to a server's settings:
@@ -178,6 +209,11 @@ PostgreSQL is not asked by any target. By hand, in a session on macOS, these wer
 - the queries of the package, nine more that keep every left row and the same nine keeping the rows of both sides, on PostgreSQL 14, a
   SQLite file and lists: 83 queries, all answered alike.
 
+Changes were tried on lists, a SQLite file and PostgreSQL 14 with the same 17 lists of changes: the answers and the rows left behind
+were alike but for the keys PostgreSQL gives out itself. Among them were every refusal but `kind` and `full`, a refusal at the end of the
+transaction, and members kept as seconds, milliseconds, words and JSON text. `ground/queries.ck` holds the lists against the
+file, and the statements PostgreSQL is sent. 5,000 rows were added, changed and removed on each.
+
 The 17 statements of Coherence Network's routes were prepared on PostgreSQL 14 over empty tables of the same shape: 15 were taken, and the
 two that ask whether a text is sound JSON need PostgreSQL 16.
 
@@ -188,7 +224,7 @@ gave rows that fit the made classes or a refusal.
 ## What is not covered
 
 - `as-json` needs PostgreSQL 16 and was not compared.
-- Nothing writes rows yet.
+- A row that is already there is refused, not written over: there is no upsert.
 - Whole rows are kept in memory for an order, a group or a limit.
 - A sum of fractions, and any mean, follows the order the rows are read in, so its last digit can differ between databases.
 - The letters of `contains` follow Unicode here and server's locale in PostgreSQL. They were compared for Latin letters.

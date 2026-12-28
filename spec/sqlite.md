@@ -48,7 +48,9 @@ A constraint that would be broken is an answer: a `sqlite.refusal` with a code (
 and the row is not touched. A damaged file, a lock held elsewhere, a step out of order or a request that is not covered throws a refusal.
 
 A change goes into the pages kept in memory. `commit` writes the old pages to the rollback journal and waits until they are kept, takes the whole
-lock, writes the new pages, waits again, and removes the journal; that removal is the moment the change stands. Whoever opens
+lock, writes the new pages, waits again, and removes the journal; that removal is the moment the change stands. When another
+program is reading, `commit` answers that the file is busy and the change stays open to be tried again; `commit-or-give-up`
+puts it back instead. Whoever opens
 the file after a cut, here or in sqlite3, puts the old pages back. The locks are the byte ranges sqlite3 uses.
 
 ## How it is known
