@@ -273,6 +273,11 @@ guard, so TLS startup reuses the loaded bindings.
 
 One more worker holds the playground, since a method held in one request is there for the next. The
 others hand it the playground's requests over a port only this machine reaches.
+Each data worker builds the same playground route table without the atlas payload. When no
+upstream is configured and neither table matches, the worker can answer 404 locally and
+reuse a persistent connection. HEAD and OPTIONS still go through the playground on a data
+route miss so that the owner can handle those methods. A full relay queue rejects handoffs
+with 503 while local misses still receive 404.
 
 The data workers run `network/worker.ck` and the playground runs `network/playground.ck`. Each loads its packages at the
 top level of its program, so they are part of its start and are saved with it, and `network/worker-code.ck` has the code
