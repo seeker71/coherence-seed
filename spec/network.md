@@ -130,12 +130,13 @@ They are read from the environment. A wrong one ends the start with its name, an
 | `NETWORK_ADDRESS` | the IPv4 address to listen on; `0.0.0.0` is every one | `127.0.0.1` |
 | `NETWORK_PORT` | the port, 1 to 65535 | `8010` |
 | `NETWORK_WORKERS` | how many processes answer from the database, 1 to 64 | `4` |
+| `NETWORK_LINKS` | how many questions each of them asks the database at once, 1 to 32 | `4` |
 | `NETWORK_CERTIFICATE`, `NETWORK_KEY` | a certificate chain and its P-256 key as PEM files, for HTTPS | plain HTTP |
 | `NETWORK_SELF_SIGNED` | the names of a certificate to write into those two files when neither is there, as a JSON list | nothing is written |
 | `NETWORK_UPSTREAM` | `http://host:port` or `https://host:port` of the service that answers the other routes | they are answered 404 |
 | `NETWORK_UPSTREAM_ROOTS` | a PEM file with the roots that service is trusted by | the machine's own: `/etc/ssl/cert.pem`, on Linux `/etc/ssl/certs/ca-certificates.crt` |
 | `NETWORK_FRONTS` | the proxies in front whose `X-Forwarded-` headers are believed, as a JSON list of IPv4 addresses or ranges like `10.0.0.0/8` | `[]`: what a client says of itself there is left out |
-| `NETWORK_WRITES` | `yes` answers the routes that write, and opens a second connection for them in each worker when the first one comes | `no` |
+| `NETWORK_WRITES` | `yes` answers the routes that write, over as many links of their own as `NETWORK_LINKS` says, each opened when it is needed | `no` |
 | `NETWORK_FIELD_STORIES` | the folders with the traces of the stories, as a JSON list | the traces go to `NETWORK_UPSTREAM`, or are answered 404 |
 | `NETWORK_INSTANCE` | the name this instance gives in its pulse | `local` |
 | `NETWORK_PRIVATE_TYPES` | the node types no route shows, as a JSON list | `["grocery_spend"]` |
@@ -152,7 +153,9 @@ Two answers are costly to work out and are asked for all the time. Each worker k
 | the change token, unless a request says `force_refresh` | 5 seconds, as the Python service keeps it | it counts every measured request in the table |
 | the concepts an idea is compared with for a lens, with their words made ready | 60 seconds | each request would read and part the words of all of them |
 
-So a concept that was just changed can be told in its old words for a minute.
+So a concept that was just changed can be told in its old words for a minute. When the time is over the first request to come
+asks anew, and the others are told the old answer for up to two seconds more, so one asks and not all at once. The concepts are
+asked for in the round trip of the idea that needs them.
 
 ## The database
 
@@ -336,6 +339,8 @@ column branches to the reader of its kind and stays compiled. The first prepares
 The second consumes the readiness flags and hands the next wait back to the caller.
 Discovery follows the prepared calls from both entries on both processors. A declined
 unit returns to the walker with its completed effects.
+What the loop needs seldom, such as opening a link, is called by its name (`network.seldom`), so the unit of the loop is made
+without it. The compiler's own helpers are compiled first and make the rest.
 Loading a second copy of the compiler as outside bindings would trigger the observation
 guard, so TLS startup reuses the loaded bindings.
 
@@ -376,8 +381,30 @@ table, path and connection policy. It writes each reply through the current tran
 read takes at most the remaining TLS header or record bytes. With no pending output the worker keeps the
 resulting TLS session directly.
 
-A question to the database holds its worker until the answer is there, up to the time limits the link sets, and the
-other clients of that worker wait meanwhile. `NETWORK_WORKERS` is chosen with that in mind.
+A question to the database does not hold its worker. The client steps aside, the worker goes on with the others, and
+whichever answer is whole first goes out first. Each worker has `NETWORK_LINKS` links for reading and opens one when a
+question finds none free, with a 16 MiB room of its own. Where all are busy, up to 128 questions wait, and the oldest
+takes the next free link; past that a question gets 503. A question waits 20 seconds for a link and 20 for its answer.
+A link that is lost under a question is opened once more and asked again. While the database is away it is
+tried once a second, and questions get 503 at once.
+The first link prepares every statement before the worker serves, so a statement the database refuses is named at
+the start. Later links prepare a view's statements in the round trip of the first question that needs them.
+Opening a link still holds the worker, for a few milliseconds on one machine and for three seconds at most where the database cannot be
+reached. Locks are the database's: a reader has one snapshot
+for all statements of its question and stops no writer, and writers of one row wait for each other there.
+
+A route that writes waits the same way, over as many links of its own, so writers never take a link from readers. It goes
+from step to step, and between two steps the worker serves the others. `network.deed-stages` has a row for each: what goes on
+from its answer, and what is so when no answer comes.
+
+| step | what goes to the database | when its link is lost |
+|---|---|---|
+| reads | the question of the route | asked again on another link |
+| keeps | changes that only add, in one round trip | it is not known whether it was kept, and the client is told so |
+| holds | BEGIN and the changes | nothing was kept, so asked again |
+| commits | COMMIT, once each change met the rows it was worked out from | as for keeps |
+| undoes | ROLLBACK, when a row was gone or changed; the route reads again | nothing was kept |
+| rereads | the question again, for a route that tells what it left | the change stands, and the client is told it is not known |
 
 A worker passes each part of a forwarded answer on as it comes. Where the head of that answer comes whole and says its length once,
 the client keeps its connection, and no octet past that length reaches it. An answer that ends early ends the connection too,
@@ -451,6 +478,12 @@ program answers how many agree and names each expression that does not. Those ar
 and a view is credited as expected. A script outside the repository sent the same requests to this service and to the Python one, on two
 PostgreSQL databases; they differed in what "Routes that write" names, in the order of referrers with equal counts, and in the
 order of visits that came at once.
+
+`ground/network-waits.ck` asks questions over two links that are socket pairs. It holds that the later question can be answered first,
+that a waiting one takes the next free link, and how an answer in single bytes, a lost link and a late answer end.
+`ground/network-writes.ck` replays what PostgreSQL 14 sent a worker, `ground/network-dialogue.ck`: a visit that is new, one met
+again, one whose row was taken away meanwhile and one another writer added first. The steps and the answers must be the recorded
+ones. It also loses the link at each step, lets the database refuse, and takes the row away until the tries end.
 
 `ground/network-form.ck` also reads database answers that are whole, empty, refused and cut short, the values of data requests and
 their bounds, and which route takes a path. The sign-in is compared with the example of RFC 7677, and with

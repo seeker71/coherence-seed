@@ -344,22 +344,23 @@ declines: the flows' code declined 0 times, each a decline ground/kept-declines.
 
 ### 4. Sound Optimizing Dynamic NUMS → WebAssembly 1.0 JIT (`docs/ck.wasm` `O0` vs. `O1`)
 
-Verified via 4-way differential testing across native `./ck`, the `ck.wasm` NUMS tree-walker, and freshly JIT-compiled `O0` and `O1` WebAssembly 1.0 binaries (`WebAssembly.validate()` + execution in Node.js V8):
+Verified via 4-way differential testing across native `./ck`, the `ck.wasm` NUMS tree-walker, and freshly JIT-compiled `O0` and `O1` WebAssembly 1.0 binaries (`WebAssembly.validate()` + execution in Node.js V8), plus a 10,000-call zero-linear-memory-leak soak test and headless Google Chrome 159 CDP verification across all 8 studio tabs (desktop `1440px` and mobile `390px`):
 
-- **4-way boundary & soundness suite:** `52 / 52` exact matches (`0` failures, `0` WASM traps — including `(div 10 0)` → `nothing "zero"`, `(div -9223372036854775808 -1)` → `nothing "range"`, `(shl 1 64)` → `nothing "range"`, `(not (div 1 0))` → `nothing "nothing-in"`, `(seq (div 1 0) 42)` → `42`, checked signed overflow in `add`/`sub`/`mul`, and `(eq 1 yes)` → `no` via monomorphic static `Int` vs. `Bool` scalar tracking), plus `6 / 6` bind, mutual-recursion, polymorphic-decline, and direct export `$ck_status`-reset checks.
-- **1,000-case randomized differential fuzzer:** `1,000 / 1,000` exact matches (`0` mismatches, `0` WASM traps; `60 / 60` native `./ck` 4-way spot-checks matched).
-- **Measured `O0` (baseline sound) vs. `O1` (purity/guard elision, constant folding, dead-branch elimination, strength reduction, N-way `if/elif/else` TCO, local-slot recycling), batched to ≥10 ms/sample after warmup with an XOR sink:**
+- **4-way boundary & soundness suite:** `63 / 63` exact matches (`0` failures, `0` WASM traps — including `(div 10 0)` → `nothing "zero"`, `(div -9223372036854775808 -1)` → `nothing "range"`, `(shl 1 64)` → `nothing "range"`, `(not (div 1 0))` → `nothing "nothing-in"`, `(seq (div 1 0) 42)` → `42`, checked signed overflow in `add`/`sub`/`mul`, exact square overflow boundaries at `±3,037,000,499` vs. `±3,037,000,500`, non-tail self-call & `let`-shadowing specialization guards, uncut `need` + `choice` parity, and `(eq 1 yes)` → `no` via monomorphic static `Int`/`Bool`/`Mixed` scalar tracking), plus `15 / 15` bind, mutual-recursion, honest-decline, and direct export `__ck_status`-reset checks.
+- **1,000-case randomized differential fuzzer:** `1,000 / 1,000` exact matches (`0` mismatches, `0` WASM traps; `60 / 60` native `./ck` 4-way spot-checks matched, covering parameterized calls and `let`-bound booleans).
+- **Adversarial resilience & zero-leak soak:** `5,000`-deep `add`/`let`/`if` nesting and `300`-deep `CKNODES` chains rejected cleanly (`0` traps), `20`-level exponential `CKNODES` DAG bomb declined in `1.96 ms`, `20` corrupted binary payloads handled with `0` traps, and `10,000` mixed eval/JIT/tone/6-PL calls completed in `2.57 s` (`3,884 calls/s`) with `0 B` linear-memory growth (`10,813,440 B → 10,813,440 B`).
+- **Measured `O0` (baseline sound) vs. `O1` (`WasmInst` IR, signed 64-bit interval range analysis + branch refinement, closed-world TCO loop specialization, small leaf inlining, power-of-2 strength reduction, multi-pass peephole & dead-local compaction), batched to ≥10 ms/sample after warmup with an XOR sink:**
 
 | Workload | Walker | JIT `O0` Size / Ops / p50 | JIT `O1` Size / Ops / p50 | `O1` Improvement |
 | --- | ---: | --- | --- | --- |
-| `fib(24)` (tree recursion) | skipped | `423 B` / `180` ops / `254.30 µs` | **`295 B` / `100` ops / `179.38 µs`** | `1.8×` fewer ops, `1.42×` faster |
-| `fib(14)` (walker parity) | `2,435 µs` | `423 B` / `180` ops / `2.15 µs` | **`295 B` / `100` ops / `1.51 µs`** | `1,609×` faster than walker |
-| `sum_tco(1M)` wrapping | skipped | `334 B` / `124` ops / `620.58 µs` | **`144 B` / `24` ops / `335.83 µs`** | `5.2×` fewer ops, `1.85×` faster (`0.34 ns/iter`) |
-| `sum_tco(1M)` checked | skipped | `388 B` / `157` ops / `1,234.89 µs` | **`246 B` / `75` ops / `687.11 µs`** | `2.1×` fewer ops, `1.80×` faster |
-| `collatz(837799)` 3-br TCO | `stack-depth` | `800 B` / `381` ops / `1.15 µs` | **`384 B` / `135` ops / `0.65 µs`** | `2.8×` fewer ops, `1.77×` faster, `O(1)` stack (`524` steps) |
-| `gcd_tco(1071, 462)` | `203 µs` | `342 B` / `125` ops / `0.014 µs` | **`215 B` / `58` ops / `0.014 µs`** | `2.2×` fewer ops, JS-to-WASM call-overhead bound |
-| `const_fold_heavy` | `182 µs` | `748 B` / `362` ops / `0.008 µs` | **`87 B` / `3` ops / `0.007 µs`** | `8.6×` smaller, `120.7×` fewer ops |
-| `prng_mix(200k)` | skipped | `475 B` / `193` ops / `303.93 µs` | **`173 B` / `30` ops / `317.78 µs`** | `6.4×` fewer ops (`i64.mul` latency-bound) |
+| `fib(24)` (tree recursion) | skipped | `369 B` / `153` ops / `210.54 µs` | **`197 B` / `56` ops / `129.29 µs`** | `2.7×` fewer ops, `1.63×` faster |
+| `fib(14)` (walker parity) | `2,457 µs` | `369 B` / `153` ops / `1.77 µs` | **`197 B` / `56` ops / `1.02 µs`** | `2,411×` faster than walker |
+| `sum_tco(1M)` checked | skipped | `330 B` / `128` ops / `911.25 µs` | **`269 B` / `88` ops / `303.41 µs`** | `3.00×` faster (specialized TCO loop matches wrapping speed) |
+| `sum_tco(1M)` wrapping | skipped | `288 B` / `102` ops / `625.88 µs` | **`144 B` / `24` ops / `308.16 µs`** | `4.3×` fewer ops, `2.03×` faster (`0.31 ns/iter`) |
+| `collatz(837799)` 3-br TCO | `stack-depth` | `670 B` / `313` ops / `1.05 µs` | **`631 B` / `251` ops / `0.58 µs`** | `1.81×` faster, `O(1)` stack (`524` steps) |
+| `gcd_tco(1071, 462)` | `202 µs` | `296 B` / `103` ops / `0.014 µs` | **`208 B` / `55` ops / `0.011 µs`** | `1.9×` fewer ops, `1.24×` faster |
+| `const_fold_heavy` | `169 µs` | `590 B` / `277` ops / `0.011 µs` | **`87 B` / `3` ops / `0.008 µs`** | `6.8×` smaller, `92.3×` fewer ops |
+| `prng_mix(200k)` | skipped | `417 B` / `164` ops / `307.84 µs` | **`173 B` / `30` ops / `303.33 µs`** | `5.5×` fewer ops (`i64.mul` latency-bound) |
 
 ---
 
