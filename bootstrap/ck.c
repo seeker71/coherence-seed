@@ -1566,11 +1566,11 @@ static H entered(H x, uint64_t *at) { int64_t k; *at = 0;
   if (bytes[nd[leaf].off + 4 * ((uint64_t)k + 1) + 3] >> 2 != 5) return 0;
   *at = 4 * ((uint64_t)k + 1); return leaf;
 }
-/* A decline survives undo. Keep catalogue numbers and table offsets, never handles into released frames. */
+/* A decline survives undo: catalogue numbers and table offsets, never handles into released frames. The newest 65,536 stay, each in the place of the oldest, so no row moves under a reader. */
 COLD void missed(uint32_t b, H target, uint64_t told, Ret r) {
-  uint64_t off; entered(target, &off); uint64_t n = N(A_DECLINES); room(A_DECLINES, n + 1);
-  ((Decline *)PLACE(A_DECLINES))[n] = (Decline){ W->step, b ? (uint64_t)catn(B(b)->entry) : 0, off, told, (uint32_t)r.k, !r.k || r.k == 5 || r.k == 7 ? (uint32_t)r.v : 0 };
-  N(A_DECLINES) = n + 1; }
+  uint64_t off, n = N(A_DECLINES), at = n < 65536 ? n : fb->declined % 65536; entered(target, &off); if (at == n) room(A_DECLINES, n + 1);
+  ((Decline *)PLACE(A_DECLINES))[at] = (Decline){ W->step, b ? (uint64_t)catn(B(b)->entry) : 0, off, told, (uint32_t)r.k, !r.k || r.k == 5 || r.k == 7 ? (uint32_t)r.v : 0 };
+  if (at == n) N(A_DECLINES) = n + 1; fb->declined++; }
 static Status landed(void *fn, int64_t *arg, H leaf, int own, uint64_t base) {
   H prior_reason = W->reason; int fc = trying; trying = 0;   /* A declined call leaves the walker its incoming reason, below the keep floor. */
   arg[6] = (int64_t)(intptr_t)fb;         /* every call of code carries the region's address as its seventh argument */

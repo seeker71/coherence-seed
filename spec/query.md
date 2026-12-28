@@ -835,7 +835,8 @@ operand order available. No query text is evaluated while compiling.
 
 ### Find calls that still need native work
 
-The saved queries `form-fallbacks`, `declines` and `jit-fallbacks` keep the full signal.
+The saved queries `declines` and `jit-fallbacks` keep the full signal, and `form-fallbacks` the
+newest 65,536 calls code gave back; what `declined` and `form-fallback-histogram` count is counted over those.
 Prefix each name with `negative-` to see events a ground test explicitly checked,
 or `production-` to see the rest. For example, `saved("production-form-fallbacks")`
 includes unmarked events even in tests. A repeated row stays visible in the production

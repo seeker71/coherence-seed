@@ -2840,7 +2840,7 @@ define native_cpus
     stored '(seq (share.open-door) (let own ((host.region-address) + (share.get ((share.doors) + (share.bytes-of "doors")) "member" "share")) (seq (share.set own "substrate" "catalogue" (bxor (share.catalogue) 1)) (share.enter))))' "$$work/mismatch" ); \
   for cpu in $$cpus; do runner=./ck; if [ "$$host" = Darwin ]; then \
     if ! arch -$$cpu /usr/bin/true 2>/dev/null; then echo "native: $$cpu unavailable"; continue; fi; $(darwin_test_runner); fi; \
-    expect() { wanted=$$1; shift; got=$$("$$runner" run "$$@" </dev/null); [ "$$got" = "$$wanted" ] || { echo "native: $$cpu $$1 returned $$got"; exit 1; }; }; \
+    expect() { wanted=$$1; shift; got=$$("$$runner" run "$$@" </dev/null) || :; [ "$$got" = "$$wanted" ] || { echo "native: $$cpu $$1 returned $$got"; exit 1; }; }; \
     asides=; judged() { bad=0; for p in $$asides; do wait "$$p" || bad=1; done; asides=; test "$$bad" = 0; }; \
     (unset CK_NO_BOOT; trap 'for p in $$asides; do wait "$$p" || :; done' EXIT; \
       d="$$work/ledger-$$cpu"; mkdir -p "$$d/one" "$$d/four"; \
@@ -2848,8 +2848,21 @@ define native_cpus
       note one 0 cases; note four '(note "walked.rounds" 2000)' rounds; note four '(note "walked.total" 128000)' total; \
       if [ "$$host" = Darwin ] || [ "$$host" = Linux ]; then \
       expect 'node (#16 (#16) #33 #33 #33 #33 #33 #33 #33 #33 #33)' ground/walked-ledger.ck "$$d/cases"; fi; \
+      ( m="$$d/maker"; q=/ck.maker.$$cpu.$$$$; n=; mkdir -m 700 "$$m"; put() { ./ck text lens/to-nodes.ck lens/all.ck > "$$m/$$1.ck"; }; \
+        with='(part.load (read (file "crypto/cipher.ck"))) (layer (bind ground.x64-digits {n acc | (if (n < 1) acc (call (self) (n - 1) (acc + (n % 7))))}))'; \
+        printf '(seq (note "walked.compiler-repays" 1000) %s)' "$$with" | put begin; \
+        printf '(seq %s (step (read (file "form/compile.aarch64.ck"))) (step (read (file "form/floor-x86.ck"))))' "$$with" | put own; \
+        printf '(tuple (first (choice (if (need (bound (quote x64.floor))) yes no) no)) (ground.x64-digits 400000 0) (crypto.compiler) (0 < (count (first (choice (need (crypto.leaf-made ground.x64-digits)) "")))))' | put asked; \
+        leaf() { got=$$(CK_FB=$$q CK_IMAGES="$$m" "$$runner" run "$$m/asked.ck" host/all.ck region/all.ck "$$m/$$1.ck" </dev/null 2>&1) || :; [ "$$got" = "node (#16 $$3 [#4 834f12] #33 #33)" ] || { echo "drop $$q" | $(FB) > /dev/null; echo "native: $$cpu whether x64.floor is bound, then the digits and crypto.leaf-made, $$2, answered $$got"; exit 1; }; }; \
+        leaf own 'in a program that loaded the compiler after it' '#33'; \
+        shown() { printf 'region("%s") saved("%s")\n' $$q "$$1" | CK_NO_BOOT=1 CK_IMAGES= ./ck text nums/ask.ck; }; \
+        case "$$cpu" in x86_64|amd64) n=0; past=0; told=; while [ $$n -lt 10 ] && [ $$past -lt 3 ]; do n=$$((n + 1)); leaf begin "at start $$n of one program" '#32'; \
+          told="$$told ($$(shown start-counts | tr '\t' ' '))"; if [ "$$(shown walked-share | cut -f 3)" -gt 0 ]; then past=$$((past + 1)); fi; done; \
+          [ $$past = 3 ] || { echo "native: $$cpu $$past of $$n starts of the program that asks for a leaf ran code the chooser compiled (entered, taken, chosen, choosing, claimed, imaged, unchosen, missed:$$told)"; exit 1; };; esac; echo "drop $$q" | $(FB) > /dev/null; \
+        echo "crypto.leaf-made on $$cpu makes its leaf where the program loaded the compiler after it$${n:+, and at each of $$n starts of one program: before one was chosen and compiled, in that one and after it, none of which left the compiler bound}" ) & asides=$$!; \
+      expect 'node #33' ground/declined-rows.ck; echo "declined calls on $$cpu: the list keeps the newest 65,536, each in the place of the oldest, their count goes on, and code that gave back 33 calls was taken away, the walker answering each"; \
       case "$$cpu" in arm64|aarch64) expect 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ground/walked-choice.ck; \
-        s="$$d/shared"; r=/ck.cache.$$$$; mkdir "$$s"; printf '(seq)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/lib.ck"; \
+        s="$$d/shared"; r=/ck.cache.$$cpu.$$$$; mkdir "$$s"; printf '(seq)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/lib.ck"; \
         v="$$d/variant"; mkdir "$$v"; for part in form ice region; do ln -s "$$PWD/$$part" "$$v/$$part"; done; \
         sed 's/usage: ck execute/usage:  ck execute/' bootstrap/ck.c > "$$v/ck.c"; $(CC) $(CFLAGS) -Ibootstrap -o "$$v/ck" "$$v/ck.c" $(LDLIBS) || exit 1; \
         want=$$(CK_NO_BOOT=1 CK_IMAGES= "$$runner" text lens/to-words.ck lens/all.ck < floor/records.ck | shasum -a 256); \
@@ -2870,12 +2883,12 @@ define native_cpus
         for n in 1 2 3 4; do got=$$(CK_FB=$$r CK_IMAGES="$$d/pairs" digits); asked=$$(printf 'region("%s") member {.choosing,.chosen,.unchosen,.unvouched}\n' $$r | CK_NO_BOOT=1 CK_IMAGES= ./ck text nums/ask.ck); \
           [ "$$got" = "$$want" ] || fail "a start gave a name code compiled for what it meant before: $$got, not $$want"; picked=$$((picked + $$(echo "$$asked" | cut -f 2))); done; \
         [ "$$picked" -gt 0 ] || fail "no start chose beside code compiled for an older meaning"; echo "drop $$r" | $(FB) > /dev/null; \
-        echo "shared cache on $$cpu, by an executable no compiler is kept for: a start chose in$${steps% *} steps, a second start over the same cache chose in $${steps##* } steps what the first had compiled, read back, and kept it, and its next call answered $$5 uses by code, choosing nothing, as the walker answers; no binding was given code no writer vouched for; four starts of a program that had compiled a name before it bound it anew answered as the walker, one of them choosing";; \
+        echo "shared cache on $$cpu, by an executable no compiler is kept for: a start chose in$${steps% *} steps, a second start over the same cache chose in $${steps##* } steps what the first had compiled, read back, and kept it, and its next call answered $$5 uses by code, choosing nothing, as the walker answers; no binding was given code no writer vouched for; four starts of a program that had compiled a name before it bound it anew answered as the walker, one of them choosing"; judged;; \
       x86_64|amd64) ( g=/ck.gather.$$$$; got=$$(CK_FB=$$g CK_IMAGES= "$$runner" run ground/x64-gather.ck </dev/null); \
         set -- $$(printf 'region("%s") saved("walked")\n' $$g | CK_NO_BOOT=1 CK_IMAGES= ./ck text nums/ask.ck | awk -F '\t' '$$1 == "ground.x64-late" { late = $$5; next } $$1 ~ /^ground[.]x64-(gather|digits|pick|up|escaped|held|down)$$/ { if ($$4) n++; used += $$4; if ($$1 !~ /-(gather|pick)$$/) fell += $$5 } END { print (n == 7 ? used : 0), (late ? fell + 0 : "x64-late-never") }'); echo "drop $$g" | $(FB) > /dev/null; \
         [ "$$got" = 'node (#16 [#4] [#4 0201])' ] && [ "$${1:-0}" -gt 0 ] && [ "$${2:-1}" = 0 ] || { echo "native: $$cpu ground/x64-gather.ck answered $$got, with $${1:-0} uses by code and $${2:-no count} given back to the walker"; exit 1; }; \
-        echo "x64.floor on $$cpu: generators inside code and called by the walker, ground/x64-gather.ck: its 258 cases answer as the walker does, and so do lets, conditions and alternatives around each maker of several answers, 96 drawn recipes, recipes whose arms are a number here and a node there, and reads past an end under each way to need them, a let around every call, $$1 uses by code of a gathering recipe and six suspended after each answer, none given back to the walker but where one text is read past its end, and one that declines after answers it gave goes on in the walker" ) & asides=$$!; \
-        s="$$d/shared"; r=/ck.cache.$$$$; mkdir -m 700 "$$s"; CK_NO_BOOT=1 CK_IMAGES= ./ck text lens/to-words.ck lens/all.ck < floor/records.ck > "$$d/records.w"; \
+        echo "x64.floor on $$cpu: generators inside code and called by the walker, ground/x64-gather.ck: its 258 cases answer as the walker does, and so do lets, conditions and alternatives around each maker of several answers, 96 drawn recipes, recipes whose arms are a number here and a node there, and reads past an end under each way to need them, a let around every call, $$1 uses by code of a gathering recipe and six suspended after each answer, none given back to the walker but where one text is read past its end, and one that declines after answers it gave goes on in the walker" ) & asides="$$asides $$!"; \
+        s="$$d/shared"; r=/ck.cache.$$cpu.$$$$; mkdir -m 700 "$$s"; CK_NO_BOOT=1 CK_IMAGES= ./ck text lens/to-words.ck lens/all.ck < floor/records.ck > "$$d/records.w"; \
         want=$$(CK_NO_BOOT=1 CK_IMAGES= ./ck text lens/to-nodes.ck lens/all.ck < "$$d/records.w" | shasum -a 256); asked=; \
         fail() { echo "drop $$r" | $(FB) > /dev/null; echo "native: $$cpu $$1 (choosing, chosen, unchosen: $$asked)"; exit 1; }; \
         words() { got=$$(CK_FB=$$r CK_IMAGES="$$s" "$$runner" text lens/to-nodes.ck lens/all.ck < "$$d/records.w" | shasum -a 256); \

@@ -305,7 +305,7 @@ table, by the layout's rows, and the member part after them.
 | stack | bytes | the machine stack of the C code and of code leaves |
 | asked, answered | bytes | the records of a node another process asks the run to evaluate, and the records of its outcome |
 | asks | ask | the askers' turns: a row for each ticket, written by the askers, and what each ask cost (below) |
-| declines | decline | native calls that could not enter or finish, in execution order, including resumed calls. The records survive rollback. |
+| declines | decline | native calls that could not enter or finish, in execution order, including resumed calls. The records survive rollback. The newest 65,536 stay, each in the place of the oldest, so a run that hands calls back for weeks never fills the area and no row moves under a reader; past that a row's step says when, not its place. The head's `declined` counts every one, and `walked.heard` looks by it |
 | after | words | calls held back until every open choice is closed: for each, how many words follow, the recipe and its values |
 | noted | words | notes written by code that has not answered yet: a cell and what it will hold, in pairs |
 | suspended | byte-table | the functions of code suspended at an answer: for each, its recipe and values, its leaf, the answers given, the place it goes on at and its frame; one lies under each choice that enters it again, and records of choices that are gone are taken away when the next is made |
@@ -745,6 +745,9 @@ compiles itself to the same code. The check then runs code a writer vouches for,
 is saved. If a claim wrote shared compiler code but still could not keep the start, the ledger
 makes it due once more. On x86_64 the seed holds a ledger leaf that `x64.floor` writes, and the chooser runs by the same rule:
 `form/keep.ck` compiles there through `x64.floor` each root that `x64.takes?` finds it can write, in no tiers and with no lean.
+On both processors the compiler is loaded inside a way that fails once the code is noted, so what it bound is put back
+and the program sees the names it saw before: a package that asks whether the compiler is there (`crypto.compiler`)
+is answered as in a start that was not chosen.
 A chooser measures the processor time spent saving the start and compiling each recipe. A
 claim made on a busy machine excludes time spent waiting for the CPU. The lean tier compares walked
 work since compilation with compiling the recipe and saving the image, in walked steps. Lean code
