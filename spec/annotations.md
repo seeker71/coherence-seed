@@ -64,7 +64,7 @@ declared functions while a package loads:
 | `mark.skip-in` | a member | left out of one format |
 | `mark.kept-as` | a member | how its column keeps it: `"seconds"`, `"milliseconds"`, `"microseconds"`, `"days"`, `"json"`, `"json text"` |
 
-Routes do not read them yet.
+The routes that write read their bodies by them ([`network.md`](network.md)).
 
 ## One class, several formats
 
