@@ -113,6 +113,7 @@ They are read from the environment. A wrong one ends the start with its name, an
 | `NETWORK_ADDRESS` | the IPv4 address to listen on; `0.0.0.0` is every one | `127.0.0.1` |
 | `NETWORK_PORT` | the port, 1 to 65535 | `8010` |
 | `NETWORK_WORKERS` | how many processes answer from the database, 1 to 64 | `4` |
+| `NETWORK_LINKS` | how many questions each of them asks the database at once, 1 to 32 | `4` |
 | `NETWORK_CERTIFICATE`, `NETWORK_KEY` | a certificate chain and its P-256 key as PEM files, for HTTPS | plain HTTP |
 | `NETWORK_SELF_SIGNED` | the names of a certificate to write into those two files when neither is there, as a JSON list | nothing is written |
 | `NETWORK_UPSTREAM` | `http://host:port` or `https://host:port` of the service that answers the other routes | they are answered 404 |
@@ -346,8 +347,17 @@ table, path and connection policy. It writes each reply through the current tran
 read takes at most the remaining TLS header or record bytes. With no pending output the worker keeps the
 resulting TLS session directly.
 
-A question to the database holds its worker until the answer is there, up to the time limits the link sets, and the
-other clients of that worker wait meanwhile. `NETWORK_WORKERS` is chosen with that in mind.
+A question to the database does not hold its worker. The client steps aside, the worker goes on with the others, and
+whichever answer is whole first goes out first. Each worker has `NETWORK_LINKS` links for reading and opens one when a
+question finds none free, with a 16 MiB room of its own. Where all are busy, up to 128 questions wait, and the oldest
+takes the next free link; past that a question gets 503. A question waits 20 seconds for a link and 20 for its answer.
+A link that is lost under a question is opened once more and asked again. While the database is away it is
+tried once a second, and questions get 503 at once.
+The first link prepares every statement before the worker serves, so a statement the database refuses is named at
+the start. Later links prepare a view's statements in the round trip of the first question that needs them.
+Opening a link still holds the worker, for a few milliseconds on one machine and for three seconds at most where the database cannot be
+reached. A route that writes holds it until the change is kept. Locks are the database's: a reader has one snapshot
+for all statements of its question and stops no writer, and writers of one row wait for each other there.
 
 A worker passes each part of a forwarded answer on as it comes. If a service sends nothing for a minute
 or closes without an answer, the client receives a 503. A client closing its side leaves five
@@ -419,6 +429,9 @@ program answers how many agree and names each expression that does not. Those ar
 and a view is credited as expected. A script outside the repository sent the same requests to this service and to the Python one, on two
 PostgreSQL databases; they differed in what "Routes that write" names, in the order of referrers with equal counts, and in the
 order of visits that came at once.
+
+`ground/network-waits.ck` asks questions over two links that are socket pairs. It holds that the later question can be answered first,
+that a waiting one takes the next free link, and how an answer in single bytes, a lost link and a late answer end.
 
 `ground/network-form.ck` also reads database answers that are whole, empty, refused and cut short, the values of data requests and
 their bounds, and which route takes a path. The sign-in is compared with the example of RFC 7677, and with

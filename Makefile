@@ -3096,7 +3096,8 @@ native-engine: ck
 	  if [ -n "$$other" ]; then ( work="$$top/other"; mkdir -m 700 "$$work"; cpus=$$other; ( export CK_NO_BOOT=1 CK_IMAGES=; asides=; trap 'for p in $$asides; do wait "$$p" || :; done' EXIT; $(native_cpus) ); $(start_keep) ) > "$$top/other.log" 2>&1 & half=$$!; fi; \
 	  printf '%s' '(let seen (step (read (file "ground/network-form.ck"))) rows (read (file "ground/expect.ck")) (first (let row (child rows (range 0 (count rows))) (when ((child row 0) = "ground/network-form.ck") ((child (child row 1) 1) = seen)))))' \
 	    | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/network.ck"; \
-	  ( [ "$$(./ck run "$$work/network.ck" </dev/null)" = 'node #33' ] || { echo 'native: ground/network-form.ck run by itself, where JSON is escaped through the host, answers otherwise than expected'; exit 1; } ) & netform=$$!; \
+	  ( [ "$$(./ck run "$$work/network.ck" </dev/null)" = 'node #33' ] || { echo 'native: ground/network-form.ck run by itself, where JSON is escaped through the host, answers otherwise than expected'; exit 1; }; \
+	    waits=$$(./ck run ground/network-waits.ck </dev/null 2>&1 | tail -1); [ "$$waits" = 'node (#16)' ] || { echo "native: questions a worker asks a database without waiting for them, over links that are socket pairs, answer otherwise than expected: $$waits"; exit 1; } ) & netform=$$!; \
 	  export CK_NO_BOOT=1 CK_IMAGES=; \
 	  ./ck text ground/kernel-cases.ck > "$$work/kernel-cases" || { cat "$$work/kernel-cases"; exit 1; }; \
 	  ./ck text ground/lean-suite.ck </dev/null > "$$work/lean-suite" & lean=$$!; \
@@ -3912,6 +3913,10 @@ check-c:
 	  else echo "bootstrap size: $$n lines of C, as many as the tree this came from ($(BASE), $$short)"; fi
 check-bare: ck check-c
 	@set -e;$(SAID) work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; \
+	  twice() { { printf '%s\n' 'saved("names-twice")'; cat; } | ./ck text nums/ask.ck; }; \
+	  [ -n "$$(printf '%s\n' network/wire.ck network/wire.ck | twice)" ] || { echo "names: a package given twice was not seen to define its names twice"; exit 1; }; \
+	  two=$$($(NODE_FILES) | grep -v '^ground/' | twice | sort -u | tr '\n' ' '); \
+	  [ -z "$$two" ] || { echo "names: more than one package defines $$two, so the name says two things (saved(\"names-twice\"))"; exit 1; }; \
 	  n=$$({ printf '%s\n' 'saved("bare-reads")'; $(NODE_FILES); } | ./ck text nums/ask.ck); [ -n "$$n" ] || { echo "parts by name: the count was not answered"; exit 1; }; \
 	  $(comparison_base) \
 	  if [ -z "$$base" ]; then echo "parts by name: $$n reads of a part by a bare number in the stored nodes; git names no $(BASE) here, so the count is held against nothing"; exit 0; fi; \
