@@ -158,7 +158,8 @@ function of what was read, and is saved once; every later start with the same na
   `$XDG_CACHE_HOME` or `~/.cache`, then `coherence-seed/images`, elsewhere. `CK_IMAGES` set empty,
   or no `HOME` where it is not set, keeps no image, and so does a folder that is not this user's
   alone, or that lies in one another may write (made with mode 0700; the folder above it is
-  checked too, before anything is made in it). Only macOS keeps
+  checked too, before anything is made in it). A home that has no cache folder yet gets the folders
+  that lead to it (`ice-image` starts in such a home). Only macOS keeps
   one: the executable's identity is its `LC_UUID`, the one fact the bootstrap gives.
 - **The directory is held small.** After it saves an image, `region/rest.ck` first removes each other
   image under the same start name whose maker no longer holds it: the files its rows name, read
@@ -529,6 +530,9 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   word between two steps once every choice is closed; what rang is taken by one swap and handed
   to the recipe as a call held back. Each handler runs as a committed call through `after`,
   with the bindings of the running program, including words bound after the inbox loaded.
+  A bell that rings while a serving runs is noted, and that serving looks once more before it is
+  over. The announced lanes are put down before they are scanned, so a post that comes during the
+  scan stays announced.
   A member that
   waits sleeps on its bell (`os_sync_wait_on_address_with_timeout`) until it is rung or its time
   is over. A handle is sent only when every member may see it, below its lane's `sw`; the
