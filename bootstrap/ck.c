@@ -1327,7 +1327,7 @@ static void forwarded(void) { fb->me.forwarded++; effect_handles(0);   /* everyt
   for (uint32_t i = 1; i < nlink; i++) { FW(lk[i].v); FW(lk[i].by); } for (uint32_t i = 0; i < nact; i++) { FW(act[i].recipe); FW(act[i].by); } for (uint32_t i = 0; i < nargp; i++) FW(argp[i]);
   for (uint32_t i = 0; i < ncoll; i++) { FW(coll[i].v); FW(coll[i].by); } outside(fb->me.forwarding, N(A_ROOMS));
   for (uint64_t j = 0; j < nafter; j += (uint64_t)aft[j] + 1) for (uint32_t k = 1; k <= aft[j]; k++) FW(aft[j + k]);
-  for (uint64_t k = 0, o = fb->a[A_CELLS].off % FB_PAGE / 4, m; k < N(A_CELLS); k = m) { m = k + 64 - (k + o) % 64; if (m > N(A_CELLS)) m = N(A_CELLS); uint32_t any = on_page(A_CELLS, k) && m > fb->me.low; for (uint64_t j = k; on_page(A_CELLS, k) && j < m; j++) any |= (uint32_t)(held[j] - fb->me.low) < fb->me.top - fb->me.low; for (uint64_t j = k; any && j < m; j++) if (held[j]) { FW(held[j]); if (fb->me.forwarding == 1) root((H)j); } }   /* a cell that holds is found again by its key's content; a run with no key and no value of the region is passed over */
+  for (uint64_t k = 0, o = fb->a[A_CELLS].off % FB_PAGE / 4, m; k < N(A_CELLS); k = m) { uint64_t bit = page_bit(A_CELLS, k), on = on_page(A_CELLS, k), run = on ? 64 : FB_PAGE / 4; m = k + run * (tbits[bit >> 3] ? 1 : 8 - (bit & 7)) - (k + o) % run; if (m > N(A_CELLS)) m = N(A_CELLS); uint32_t any = on && m > fb->me.low; for (uint64_t j = k; on && j < m; j++) any |= (uint32_t)(held[j] - fb->me.low) < fb->me.top - fb->me.low; for (uint64_t j = k; any && j < m; j++) if (held[j]) { FW(held[j]); if (fb->me.forwarding == 1) root((H)j); } }   /* a cell that holds is found again by its key's content; a run with no key and no value of the region is passed over, and a page nothing was written to is passed over whole, eight where their marks are one empty byte: a member's cells lie above those of every lane before it */
   for (uint32_t i = 0; i < nreads; i++) { FW(reads[i].name); FW(reads[i].content); } FW(seed_frame_door);   /* the files read, and the walker's door */
 }
 /* With no choice open, settle in place. Only a shared lane can meet equal content and need forwarding. */
@@ -1483,7 +1483,7 @@ static int vouches(H w, uint32_t env) {   /* a writer's (pack code ..) node, in 
 /* ASK_SUSPEND keeps the frame and return address under CHOICE_RESUME. Kind 9 gives one answer.
  * Backtracking supplies RESUMED so ASK_RESUME can restore that frame. A cut leaves it for the next suspension.
  * A root recover can revoke gathered answers on re-entry, just as F_RECOVER restores f.vals. */
-enum { ASK_ROOM_TRAIL = 246, ASK_MKI = 247, ASK_MARKS = 248, ASK_MADE = 249, ASK_SUSPEND = 250, ASK_RESUME = 251, ASK_GIVE = 252, ASK_PEND = 253, LEAF_ARGS = 31, ASIDE_UP = 8, ASIDE_COMPARE = 7, ASIDE_PASS = 4, ASIDE_DURING = 5, ASIDE_HAND = 6, CHOICE_RESUME = 4, CHOICE_PASS = 5, CHOICE_COUNT = 6 };
+enum { ASK_ROOM_TRAIL = 246, ASK_MKI = 247, ASK_MARKS = 248, ASK_MADE = 249, ASK_SUSPEND = 250, ASK_RESUME = 251, ASK_GIVE = 252, ASK_PEND = 253, LEAF_ARGS = 31, ASIDE_UP = 8, ASIDE_COMPARE = 7, ASIDE_PASS = 4, ASIDE_DURING = 5, ASIDE_HAND = 6, CHOICE_RESUME = 4, CHOICE_PASS = 5, CHOICE_COUNT = 6 }; static void reason_noted(void) { if (NOTHING_WHY(W->loose) != S_DECLINED) W->reason = notice(NOTHING_WHY(W->loose)), W->loose = 0; }   /* code passed over a part that came to nothing, and said why (base.loop-aside) */
 /* Where marks stand: the bindings, those made from outside, the room trail, the cells' trail and the rooms. */
 typedef struct { uint32_t bind, out, rtrail, trail, rooms; } Stood;
 typedef struct { H bp; H by; H impl; H leaf; H v; uint32_t cp, given, argn, b, up, cut, since, own, words, pend, kept; uint64_t sees; H a[LEAF_ARGS]; uint32_t path_cell; int64_t told, pc; Stood began; uint32_t gathered; uint32_t preserve, gap, jcow, jpark_cap; uint32_t *jpark; } Suspended;
@@ -1592,7 +1592,7 @@ static Status landed(void *fn, int64_t *arg, H leaf, int own, uint64_t base) {
   fb->me.roots = chain; fb->keep = floor ? (uint32_t)nn : 0;
   if (!coding && !fc && nn > began + 16 && (!r.k || r.k == 1 || r.k == 4) && !declined(r) && ntrail == trailed && nbind + nout == bindings && nafter == held_back) {   /* what the loops put off is settled when the outermost call ends */
     H v = W->v; W->v = r.k == 4 ? (H)r.v : 0; give_since(began, gathering); if (r.k == 4) r.v = W->v; W->v = v; }
-  int failed = r.k == 7 && r.v == 4 && !W->loose; W->loose |= loose; owned = was_owned;
+  reason_noted(); int failed = r.k == 7 && r.v == 4 && !W->loose; W->loose |= loose; owned = was_owned;
   H v = 0; if (fc && ((v = answered(r)) || failed || (r.k == 5 && NOTHING_WHY(r.v) != S_DECLINED) || r.k == 9)) {   /* a call tried keeps its first answer */ if ((tried_more = r.k == 9)) v = suspended_top()->v, unsuspended((suspended - 1) * 8); journal_cow(); room(A_NOTED, (uint64_t)nnoted + 1); noted[nnoted] = nrtrail > stands.rtrail || nbind + nout > bindings || N(A_ROOMS) > rooms_n ? J_HOLD : J_WORDS; tried = v ? seen_as(S_NODE, v) : seen_as(failed ? S_NO_PATH : S_NOTHING, !failed && NOTHING_WHY(r.v) ? notice(NOTHING_WHY(r.v)) : W->reason ? W->reason : notice(S_NO_PATH)); r.k = 3; }
   if (declined(r) || (r.k == 7 && !failed)) {   /* a note stands, so no walk can redo what follows one: code that noted answers more than once only where it has no recipe */
     if (!(fc && tried)) missed(who->b, who->leaf, arg[7], r);
@@ -2118,7 +2118,7 @@ static Ret CK_LEAF_ABI serve(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int
     if (need > rt->peak && (need > rt->cap || !fits_growth(area_extent(rt, rt->peak), area_extent(rt, need)))) return (Ret){ 0, 3 };
     room(A_ROOM_TRAIL, need); return (Ret){ 0, 0 }; }
   if ((op & 255) == ASK_PEND) { if ((a3 & 3) == PEND_POP) { const uint32_t *p = pend + *(uint64_t *)(intptr_t)a0; Stood s = { p[PC_BOUND], p[PC_OUT], (uint32_t)nrtrail, 0, (uint32_t)N(A_ROOMS) }; if (nnoted > p[PC_NOTED]) path_left(p[PC_NOTED], 0, 0); restood(&s); }   /* a call taken up begins where it was put aside, as at a fail: holds and bindings put back, notes standing */ return (Ret){ (int64_t)pend_asked((uint64_t *)(intptr_t)a0, (uint64_t *)(intptr_t)a1, (uint64_t)a2, (uint64_t)a3 & 3), 0 }; }
-  H v = W->v, why = W->reason; Ret r = ask(a0, a1, a2, a3, a4, a5, op, cm); W->v = v;
+  reason_noted(); H v = W->v, why = W->reason; Ret r = ask(a0, a1, a2, a3, a4, a5, op, cm); W->v = v;
   if (!(r.k == 2 || (r.k == 4 && !r.v))) W->reason = why;
   return r;
 }
@@ -2144,18 +2144,18 @@ HOT void tick(void) { W->step++; if (!(W->step & (gap - 1))) under_all(); }   /*
 /* Where the parts of y are that can be had in one step: its own, or those of the choice an all gathers, (all (choice a b ..)):
  * parts that stand neither fail nor act, so no choice is opened for them. 0: y has none. */
 static H quick(H y, long long op) { H x = op == ALL ? (nd[y].n == 1 ? KID(y, 0) : 0) : is(op, K_QUICK) ? y : 0; return x == y || (nd[x].comp && nd[x].bp == E(CHOICE)) ? x : 0; }
-static int stands(H y, int deep) {
+static int standing(H y, int deep) {
   long long op = nd[y].comp ? catn(nd[y].bp) : -1; uint32_t c;
   if (op < 0 ? !nd[y].comp : is(op, K_STANDS)) return 1;
   if (!deep || !(y = quick(y, op)) || !(c = nd[y].n) || c > 6) return 0;
-  for (uint32_t j = 0; j < c; j++) if (!stands(KID(y, j), deep - 1)) return 0;
-  return 1;
-}
+  for (uint32_t j = 0; j < c; j++) if (!standing(KID(y, j), deep - 1)) return 0;
+  return 1; }
+HOT int stands(H y) { uint8_t k = nd[y].stands; if (!k) nd[y].stands = k = standing(y, DEEP) ? 1 : 2; return k == 1; }   /* kept with the node, which never changes: 1 yes, 2 no, 0 not asked */
 /* Stop at trusted nodes and standing arguments. A call is judged by its recipe and the parts the walker steps through. */
 static int foreign_node(H x) {
   if (!nd[x].comp || nd[x].trusted) return 0;
   if (nd[x].bp != E(CALL)) return 1;
-  for (uint64_t i = 0; i < nd[x].n; i++) if (!stands(KID(x, i), DEEP) && foreign_node(KID(x, i))) return 1;
+  for (uint64_t i = 0; i < nd[x].n; i++) if (!stands(KID(x, i)) && foreign_node(KID(x, i))) return 1;
   return 0;
 }
 static int compound_value(H y, H *v, int checked, long long op);
@@ -2168,7 +2168,7 @@ HOT int valued(H y, H *v, int checked) {
   return (*v = op == SELF ? e->recipe : op != QUOTE ? y : nd[y].n == 1 ? KID(y, 0) : 0) != 0; }
 static int compound_value(H y, H *v, int checked, long long op) {
   H b[6], at = W->at, x = quick(y, op); uint32_t c = nd[x].n; Status why;
-  if ((!checked && !stands(y, DEEP)) || ((nbind || nout) && (bound(nd[y].bp, E(STEP), act[W->env].lim) || (x != y && bound(E(CHOICE), E(STEP), act[W->env].lim))))) return 0;
+  if ((!checked && !stands(y)) || ((nbind || nout) && (bound(nd[y].bp, E(STEP), act[W->env].lim) || (x != y && bound(E(CHOICE), E(STEP), act[W->env].lim))))) return 0;
   for (uint32_t j = 0; j < c; j++) if (!valued(KID(x, j), &b[j], 1) || (x != y && !b[j])) return 0;
   W->at = y; if (x != y) W->v = mk(1, E(LIST), b, c, &why); else base(op, b, c, W->env, y);
   if (W->mode == M_FAULT) return 0;
@@ -2310,7 +2310,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
       if (W->mode == M_FAULT) break;                                                  /* those before it. When all after it stand, the frame's */
       f = (Frame){ E(FRAME), 0, lim, F_ARGS, x, c, W->env, W->cut, 0, W->k, 0, 0, {0} };   /* child is the count and one more than its own place: its */
       if (i == c) { W->mode = M_RET; goto given; }                                    /* return is the node's last, and they are valued then */
-    relink: f.vals = 0; uint32_t n = nd[f.node].n, j = i + 1; while (j < n && stands(KID(f.node, j), DEEP)) j++;
+    relink: f.vals = 0; uint32_t n = nd[f.node].n, j = i + 1; while (j < n && stands(KID(f.node, j))) j++;
       for (uint32_t k = 0; k < i; k++) { room(A_LINKS, (uint64_t)nlink + 1); lk[nlink] = (Link){ E(LINK), f.node, a[k], f.vals }; f.vals = nlink++; }
       W->k = push(F_ARGS, f.node, i + 1 + (j == n && i + 1 < n ? n : 0), f.env, f.cut, f.vals, W->k, f.aux); W->x = KID(f.node, i); W->mode = M_EVAL; break;
     }
