@@ -211,6 +211,8 @@ Beside-the-reader text:
 contraction 0.0 per 100 words, 0 phrases to reword
 ```
 
+The browser studio ([`#showcase=7`](https://seeker71.github.io/coherence-seed/#showcase=7)) runs the full 48-sense, 350-surface (`en`/`de`/`fr`/`es`), 77-role-word, 11-operator 2×2 wave-rotation engine ported from `tone/rows.ck` + `tone/read.ck` inside `ck.wasm` — verified `15 / 15` byte-for-byte identical to `make -s tone-feedback` across English, German, French, Spanish, role-bound clauses (`"the test should"` vs. `"you should"`), question rotation, quoted mentions, hazard-attenuated urgency, and linear-time `O(N)` scaling (1,000 words / 400 flags in `2.37 ms`).
+
 ### 5. Calibrated Local Model Router & Self-Reflective Knowledge-Graph Learning (`model/router.ck`, `graph/claims.ck`, `learning/gaps.ck`)
 
 Alongside cross-provider offers, Form routes tasks locally across installed Metal checkpoints (`qwen38-q8`, `qwen38-q4`, `ds41flash`, `llama-q4`) using resumable local exams (`make -s local-exam`, `local-score`, `local-fit`) and reads its own claim graph (`graph/claims.ck`, `ground/claim-lookup.ck`) to rank open gaps against provider offers (`learning/gaps.ck`, `learning/routes.ck`, `ground/gap-routes.ck`):

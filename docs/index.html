@@ -151,6 +151,8 @@
               <button type="button" class="btn primary" id="s2-pl-run">Lower to Lossless NUMS &amp; Verify 6/6 SHA-256</button>
               <button type="button" class="btn" id="s2-pl-bounce">Bounce Current View Back as Source ↺</button>
               <button type="button" class="btn" id="s2-pl-tour">▶ 6-Hop Chain Tour</button>
+              <button type="button" class="btn" id="s2-pl-download-ck" disabled>⬇ Download .ck Binary</button>
+              <button type="button" class="btn" id="s2-share-btn">🔗 Copy Share Link</button>
             </div>
             <div id="s2-tour-log" class="tour-log" aria-live="polite"></div>
             <div id="s2-pl-kpis" class="kv-grid"></div>
@@ -298,7 +300,7 @@
           <article class="card">
             <h2>Two-Cell Sovereign Consent State Machine</h2>
             <p class="lead">
-              Step through Alice's private journal, excerpt selection, dual-signed consent, and Bob's immediate pause. Every roster, permit, and excerpt is content-addressed by <code>ck.wasm</code> SHA-256.
+              Step through Alice's private journal, excerpt selection, dual-signed consent, and Bob's immediate pause. This interactive panel mirrors the <code>satsang/</code> state rules client-side while computing real content-addressed SHA-256 node IDs live in <code>ck.wasm</code>.
             </p>
             <div class="field-group">
               <label for="s5-private">Alice's private line (stays local, never leaves journal)</label>
@@ -319,7 +321,7 @@
 
             <h3 style="margin-top:1.1rem">Crash-Safe Owner Key Recovery (<code>recovery/</code>, <code>spec/key-recovery.md</code>)</h3>
             <p class="lead">
-              Before any key loss, the owner signs a recovery charter naming an independent delegate. Withdraw it anytime with <code>recovery/cancel.ck</code>, or rotate control via dual-signed Delegate + Replacement transfer (<code>recovery/apply.ck</code>) into a fresh 32-byte episode.
+              Before any key loss, the owner signs a recovery charter naming an independent delegate. This walkthrough mirrors the <code>recovery/enroll.ck</code>, <code>recovery/cancel.ck</code>, and <code>recovery/apply.ck</code> state transitions client-side with live <code>ck.wasm</code> SHA-256 charter and successor IDs.
             </p>
             <div class="btn-row">
               <button type="button" class="btn primary" id="s5-rec-enroll">1 · Enroll Charter (Owner)</button>
@@ -378,19 +380,20 @@
             </label>
             <pre id="s6-ice-out" class="out"></pre>
 
-            <h3 style="margin-top:1.1rem">Pure-Form HTTP/HTTPS + PostgreSQL Wire Protocol (<code>make network</code>)</h3>
+            <h3 style="margin-top:1.1rem">Pure-Form SQLite, TLS 1.3 Crypto &amp; Network Stack (<code>sqlite/</code>, <code>crypto/</code>, <code>network/</code>)</h3>
             <p class="lead">
-              Zero Express, zero FastAPI, zero nginx, zero <code>libpq</code>: <code>network/*.ck</code> speaks HTTP/1.1, TLS 1.2+, PostgreSQL's binary wire protocol, and RFC 7677 SCRAM-SHA-256 directly from NUMS nodes (211/211 recorded Python-evaluator parity checks in <code>ground/network-form.ck</code>).
+              Zero libsqlite3, zero OpenSSL, zero Express/nginx/libpq: Form nodes directly drive SQLite B-trees &amp; journals, TLS 1.3 X.509/X25519/AES-GCM hardware leaves, HTTP/1.1, and PostgreSQL SCRAM-SHA-256.
             </p>
             <table class="data">
-              <caption>Verified pure-Form network stack layers (spec/network.md)</caption>
+              <caption>Verified pure-Form systems stack layers</caption>
               <thead>
                 <tr><th scope="col">Layer</th><th scope="col">NUMS Package</th><th scope="col">Verified Capability</th></tr>
               </thead>
               <tbody>
-                <tr><td>Wire &amp; Auth</td><td class="mono">network/wire.ck</td><td>PostgreSQL binary wire + PBKDF2/HMAC SCRAM-SHA-256 (RFC 7677) + TLS 1.2+</td></tr>
-                <tr><td>HTTP &amp; Proxy</td><td class="mono">network/http.ck</td><td>Multi-process workers + 64-way non-blocking upstream proxy + 204 CORS</td></tr>
-                <tr><td>Live Playground</td><td class="mono">network/compile.ck</td><td><code>/substrate/form</code> runs <code>ast</code>, <code>run</code>, and <code>nums</code> (Python/TS/C#/Java/BML)</td></tr>
+                <tr><td>SQLite Engine</td><td class="mono">sqlite/all.ck</td><td>B-trees, pages, journal, WAL, schema &amp; balance (<code>ground/sqlite.ck</code> → 0 failures)</td></tr>
+                <tr><td>TLS 1.3 &amp; X.509</td><td class="mono">crypto/*.ck</td><td>AES-GCM AArch64/x86-64 leaves, ChaCha20, X25519, P-256/P-384, RSA, X.509 chains</td></tr>
+                <tr><td>Unified Queries</td><td class="mono">data/linq.ck</td><td>One query tree over Postgres, SQLite &amp; in-memory lists (<code>ground/queries.ck</code>)</td></tr>
+                <tr><td>HTTP &amp; Postgres</td><td class="mono">network/*.ck</td><td>Multi-process HTTP/TLS + 64-way proxy + PostgreSQL SCRAM-SHA-256 (211 parity checks)</td></tr>
               </tbody>
             </table>
           </article>
@@ -428,27 +431,30 @@
       <div class="panel-inner">
         <div class="grid-2">
           <article class="card">
-            <h2>Live 12-Band Tone Reader (Speak Beside the Reader)</h2>
+            <h2>Live 12-Band Multilingual Wave Tone Engine (<code>tone/rows.ck</code> in <code>ck.wasm</code>)</h2>
             <p class="lead">
-              Type or edit any reply below. The reader scores contraction per 100 words across stance phases (<em>with 0°, over 90°, away 180°, under 270°</em>), respecting quoted mentions and role binding.
+              Runs the real 48-sense, 350-surface (<code>en</code>/<code>de</code>/<code>fr</code>/<code>es</code>), 77-role-word, 11-operator 2×2 wave-rotation engine ported directly from <code>tone/rows.ck</code> + <code>tone/read.ck</code> inside <code>ck.wasm</code> (verified 15/15 byte-for-byte identical to <code>make -s tone-feedback</code>).
             </p>
             <div class="field-group">
-              <label for="s7-tone-in">Draft text to analyze live</label>
+              <label for="s7-tone-in">Draft text to analyze live (English, Deutsch, Français, Español)</label>
               <textarea id="s7-tone-in" class="code-input" style="min-height:84px">You must immediately run this command because obviously our architecture is superior and you clearly need to comply.</textarea>
             </div>
             <div class="btn-row">
-              <button type="button" class="btn primary" id="s7-preset-over">Over-stance sample</button>
-              <button type="button" class="btn" id="s7-preset-with">Beside-the-reader sample</button>
-              <button type="button" class="btn" id="s7-preset-under">Under-stance sample</button>
-              <button type="button" class="btn" id="s7-preset-quoted">Quoted mention (0 contraction)</button>
+              <button type="button" class="btn primary" id="s7-preset-over">Over-stance (EN)</button>
+              <button type="button" class="btn" id="s7-preset-with">Beside-the-reader (0.0)</button>
+              <button type="button" class="btn" id="s7-preset-role">Role: "test should" vs "you should"</button>
+              <button type="button" class="btn" id="s7-preset-hazard">Real Hazard + Urgency</button>
+              <button type="button" class="btn" id="s7-preset-multi">DE / FR / ES Multilingual</button>
+              <button type="button" class="btn" id="s7-preset-under">Under-stance (AI)</button>
+              <button type="button" class="btn" id="s7-preset-quoted">Quoted mention (0.0)</button>
             </div>
             <div id="s7-tone-kpis" class="kv-grid"></div>
             <div class="compass-row">
               <div class="viz-box" style="margin:0;padding:0.4rem">
-                <svg id="s7-compass-svg" viewBox="0 0 160 160" role="img" aria-label="12-band tone phase compass showing with 0 degrees, over 90 degrees, away 180 degrees, and under 270 degrees"></svg>
+                <svg id="s7-compass-svg" viewBox="0 0 180 180" role="img" aria-label="12-band wave spectrum and stance phase compass showing with 0 degrees, over 90 degrees, away 180 degrees, and under 270 degrees"></svg>
               </div>
               <div>
-                <div style="font-size:0.82rem;color:var(--muted);font-weight:600">Detected Stance &amp; Active Bands</div>
+                <div style="font-size:0.82rem;color:var(--muted);font-weight:600">12-Band Wave Spectrum &amp; Applied Rotation Operators</div>
                 <div id="s7-band-pills" class="band-pills"></div>
                 <pre id="s7-tone-out" class="out" style="margin-top:0.55rem"></pre>
               </div>
@@ -499,27 +505,33 @@
             </p>
             <div class="btn-row">
               <button type="button" class="btn primary" data-jit-sample="./samples/recursion.ck">ground/recursion.ck (fib)</button>
-              <button type="button" class="btn" data-jit-preset="sum_tco">TCO Loop: sum_to(1M)</button>
-              <button type="button" class="btn" data-jit-preset="gcd_tco">TCO Loop: gcd(1071, 462)</button>
-              <button type="button" class="btn" data-jit-preset="multifn">Multi-Function (sq + hyp2)</button>
-              <button type="button" class="btn" data-jit-preset="bitwise">Let Shadowing + Bitwise</button>
+              <button type="button" class="btn" data-jit-preset="sum_tco">TCO: sum_to(1M)</button>
+              <button type="button" class="btn" data-jit-preset="collatz">3-Branch TCO: Collatz(837799)</button>
+              <button type="button" class="btn" data-jit-preset="constfold">Constant Fold + Dead Branch</button>
+              <button type="button" class="btn" data-jit-preset="divzero">Soundness: div 10 0 (0 Traps)</button>
+              <button type="button" class="btn" data-jit-preset="overflow">Soundness: INT64_MAX + 1</button>
+              <button type="button" class="btn" data-jit-preset="multifn">Multi-Fn (sq + hyp2)</button>
               <button type="button" class="btn" data-jit-preset="decline">Honest Decline (all/choice)</button>
             </div>
             <div class="field-group">
-              <label for="jit-code">Form Program (compiled live into fresh .wasm bytecode)</label>
+              <label for="jit-code">Form Program (compiled live into fresh .wasm bytecode — Cmd/Ctrl+Enter to compile)</label>
               <textarea id="jit-code" class="code-input" spellcheck="false">(call {n | (if (n &lt; 2) n ((call (self) (n - 1)) + (call (self) (n - 2))))} 10)</textarea>
             </div>
             <div class="btn-row">
-              <button type="button" class="btn primary" id="jit-compile-btn">Compile to Dynamic .wasm &amp; Run</button>
-              <button type="button" class="btn" id="jit-race-btn">🏁 Race: Walker vs Dynamic WASM</button>
-              <button type="button" class="btn" id="jit-download-btn" disabled>Download .wasm Binary</button>
+              <button type="button" class="btn primary" id="jit-compile-btn">Compile &amp; Run</button>
+              <button type="button" class="btn" id="jit-opt-toggle" aria-pressed="true">Opt: O1 (Optimizing)</button>
+              <button type="button" class="btn" id="jit-race-btn">🏁 Race: Walker vs WASM</button>
+              <button type="button" class="btn" id="jit-suite-btn">📊 Benchmark O0 vs O1 Suite</button>
+              <button type="button" class="btn" id="jit-download-btn" disabled>⬇ .wasm</button>
+              <button type="button" class="btn" id="jit-share-btn">🔗 Share</button>
             </div>
             <label class="dropzone" id="jit-dropzone" for="jit-file-input">
               <span><strong>Drop any binary <code>.ck</code> file here</strong> or click to compile it directly to a fresh WebAssembly 1.0 module</span>
               <input id="jit-file-input" type="file" accept=".ck,application/octet-stream">
             </label>
             <div id="jit-race-bars"></div>
-            <pre id="jit-race-out" class="out">Click "Race: Walker vs Dynamic WASM" to benchmark the NUMS tree-walker head-to-head against freshly JIT-compiled WebAssembly 1.0 on the exact same Form program.</pre>
+            <pre id="jit-race-out" class="out">Click "Race: Walker vs WASM" or "Benchmark O0 vs O1 Suite" to measure live WebAssembly 1.0 optimization &amp; parity.</pre>
+            <div id="jit-suite-wrap"></div>
 
             <h3 style="margin-top:1.1rem">Invoke Live JIT-Compiled Export (Zero Recompile)</h3>
             <p class="lead">Call any exported function of the freshly instantiated dynamic WebAssembly module directly with custom <code>i64</code> arguments.</p>
