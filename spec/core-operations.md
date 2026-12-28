@@ -1455,16 +1455,20 @@ generator that can publish permanent notes or native effects still needs the wal
 
 For automatic discovery, store a `form.roots` record of entry IDs in the cell of the
 same name before loading `form/keep.ck`. The compiler follows the normalized calls once
-per ID, including recursive groups. ARM64 prepares a unit at the calls below raw host
-boundaries. The x86_64 backend tries each reachable recipe its emitter accepts. A plain
-list still requests a specific set of attachments. Both backends can read `clock` through
-the same operation as the walker.
+per ID, including recursive groups. ARM64 builds the reachable unit. The x86_64 backend
+tries the requested units first and discovers smaller entries below any that fail to
+compile. A plain list requests specific attachments.
+
+Both targets use the runtime service for raw host calls that fit its argument registers.
+Before a call the runtime reserves space for its original arguments and result. During
+fallback the walker consumes completed effects in order. A mismatch faults. The journal
+also retains bytes read by `peek` after an effect, so reusing a receive buffer cannot
+change an earlier read. A caller that needs an output buffer across a decline must read
+it before reuse. The network worker returns a continuation after polling and again after
+processing a readiness event. Each return commits the effects of that turn.
 
 Prepared units can gather the first success of `outcome`. A fault or absent result returns
-to the original operation so it can preserve the reason. A repeated fallback around a
-native call stays outside the compiled path. The existing effects journal records the
-native result for replay. The x86_64 emitter uses the same runtime service for `native`
-and `peek` as ARM64 when the arguments fit its calling convention.
+to the original operation so it can preserve the reason.
 
 ### Checking a wrapping addition before installation
 

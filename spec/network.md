@@ -233,9 +233,11 @@ again after a second, and all workers end when the first process does.
 
 A data worker avoids pausing for compilation while a client waits. When clients, the database or
 the upstream service use TLS, it loads matching compiled ciphers and curves or builds them before
-taking its first client. A data worker gives `form/keep.ck` the ID of `network.work` in a
-`form.roots` record. Discovery follows the prepared calls on both processors. Calls that
-the compiler cannot take and code that declines still use the walker.
+taking its first client. A data worker gives `form/keep.ck` the IDs of `network.work` and
+`network.polled` in a `form.roots` record. The first prepares the descriptors and waits.
+The second consumes the readiness flags and hands the next wait back to the caller.
+Discovery follows the prepared calls from both entries on both processors. A declined
+unit returns to the walker with its completed effects.
 Loading a second copy of the compiler as outside bindings would trigger the observation
 guard, so TLS startup reuses the loaded bindings.
 

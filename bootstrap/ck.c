@@ -1633,15 +1633,18 @@ static Status execute_code(H leaf, const H *values, uint32_t count, H node, uint
   Suspended bare = { .up = act[from].up, .cut = act[from].cut, .argn = node ? 0 : count }, *outer = who; who = as ? as : &bare; who->leaf = at ? whole : leaf; who->told = args[7]; who->own = (uint32_t)own;
   Status got = landed((uint8_t *)fn + at, args, leaf, own, base); who = outer; return got;
 }
-/* A native code asks for is called here and kept as a row of effects: its leaf, values as the leaf takes them, answer. When that code declines, the walker
- * running its recipe again passes over each row where it meets its native (code meets the next row whatever its leaf), and a row met with other values faults. */
+/* Reserve before entering foreign code. A decline consumes each completed effect in order, checking the original Form arguments. */
+static void reserve_effect(const H *a, uint32_t c, int64_t *arg) { if (!given(a, c, arg, 6)) siglongjmp(*back, 1); arg[6] = (int64_t)(intptr_t)fb; room(A_EFFECTS, N(A_EFFECTS) + 8 * FX); }
+static void completed(H leaf, const int64_t *arg, Ret r) {
+  uint64_t *e = fx + N(A_EFFECTS) / 8; e[0] = leaf; memcpy(e + 1, arg, 64); e[9] = (uint64_t)r.v; e[10] = (uint64_t)r.k; N(A_EFFECTS) += 8 * FX; W->v = answered(r); }
 static int passed(H leaf, const H *a, uint32_t c, int code) { int64_t arg[8] = {0}; uint64_t *e = fx + passing / 8; if (passing >= passend || (!code && e[0] != leaf)) return 0;
   passing += 8 * FX; if (e[0] != leaf || !given(a, c, arg, 6) || (arg[6] = (int64_t)(intptr_t)fb, memcmp(e + 1, arg, 64))) fault(S_IRREVERSIBLE); else W->v = answered((Ret){ (int64_t)e[9], (int64_t)e[10] }); return 1; }
 static void native_asked(const H *a, uint32_t c) {
-  uint64_t at, n = N(A_EFFECTS), *e; H leaf = c ? entered(a[0], &at) : 0; int64_t arg[8] = {0}; void *fn = leaf && local_code(leaf) ? birth(leaf) : NULL;
-  if (!fn || !given(a + 1, c - 1, arg, 6)) { fault(S_KIND); return; } if (passed(a[0], a + 1, c - 1, 1)) return; arg[6] = (int64_t)(intptr_t)fb; Ret r = called((uint8_t *)fn + at, arg, 0, 0);
+  uint64_t at; H leaf = c ? entered(a[0], &at) : 0; int64_t arg[8] = {0}; void *fn = leaf && local_code(leaf) ? birth(leaf) : NULL;
+  if (!fn || !given(a + 1, c - 1, arg, 6)) { fault(S_KIND); return; } if (passed(a[0], a + 1, c - 1, 1)) return;
+  room(A_EFFECTS, N(A_EFFECTS) + 8 * FX); arg[6] = (int64_t)(intptr_t)fb; Ret r = called((uint8_t *)fn + at, arg, 0, 0);
   if (declined(r)) missed(0, a[0], arg[7], r);
-  room(A_EFFECTS, n + 8 * FX); e = fx + n / 8; e[0] = a[0]; memcpy(e + 1, arg, 64); e[9] = (uint64_t)r.v; e[10] = (uint64_t)r.k; N(A_EFFECTS) = n + 8 * FX; W->v = answered(r); }
+  completed(a[0], arg, r); }
 /* What the walker runs a recipe on when binding b of it is applied under lim from activation from. */
 static uint64_t sees_of(uint32_t b, uint64_t lim, uint32_t from) {
   return b > OUT ? (lim & PM) | (uint64_t)out[b-OUT-1].sees << FB_OUTSIDE_SHIFT                         /* bound from outside, it acts from there */
@@ -1904,7 +1907,9 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
       if (!(p = spot(ar, o, w, &far, op == LOAD)) || (op != LOAD && ar >= A_COUNT + S_COUNT)) { nothing_as(S_RANGE); return; }   /* the heads, which place the areas, are only read; */
       if (reading && (op != LOAD || !as_saved((uint64_t)(p - (uint8_t *)fb), (uint64_t)w))) fb->me.taken++;   /* an area's bytes are written as they are, given back by their counts, not the trail */
       if (op == LOAD) { W->v = mki((int64_t)word_load(p, w, far)); return; }
-      if (op == STORE) { word_store(p, w, far, (uint64_t)v); W->v = a[3]; return; }
+      if (op == STORE) { int64_t saved[8] = {0}; if (ar == A_ROOMS && passed(E(STORE), a, c, 0)) return;
+        if (back) reserve_effect(a, c, saved);
+        word_store(p, w, far, (uint64_t)v); if (back) completed(E(STORE), saved, (Ret){v, 0}); else W->v = a[3]; return; }
       W->v = mki((int64_t)word_cas(p, w, (uint64_t)old & mask, (uint64_t)v & mask)); return;
     }
     if (nd[a[0]].comp || nd[a[0]].bp != E(ROOM) || nd[a[0]].n != 8) { fault(S_KIND); return; }
@@ -1938,6 +1943,7 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
     int64_t arg[9] = {0}; uint64_t mark = ntext; int raw = !numeric_io || (c && a[0] && (geti(a[0], arg) || nd[a[0]].bp == E(NAT)));   /* an integer first is the address itself; */
     if (c < 1 || (raw && c > 9)) { fault(S_ARITY); return; }      /* any other leaf goes as the address of its bytes with a zero after; eight registers */
     if (ncp) { fault(S_IRREVERSIBLE); return; }        /* what cannot be undone is refused while a choice is open */
+    if (back && !raw) siglongjmp(*back, 1);
     if (!raw) {
       H *quoted = in_hand(c - 1), target = a[0];
       if (!target || !bound(target, 0, act[env].lim)) { nothing_as(S_UNBOUND); return; }
@@ -1947,6 +1953,7 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
       }
       W->x = mk(1, target, quoted, c - 1, &why); W->mode = M_EVAL; stray(env); return;
     }
+    int64_t saved[8] = {0}; if (passed(E(HOST), a, c, 1)) return; if (back) reserve_effect(a, c, saved);
     for (uint32_t j = 0; j < c && W->mode != M_FAULT; j++) {
       if (!a[j] || nd[a[j]].comp) { fault(S_KIND); return; }
       if (geti(a[j], &arg[j])) continue;
@@ -1960,11 +1967,11 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
     ntext = mark;                     /* given back before the call, since a crash does not return here */
 #ifdef __CYGWIN__
     int64_t block[8] = { (int64_t)(intptr_t)arg };
-    W->v = mki(called(win_dispatch, block, 0, 0).v);
+    int64_t result = called(win_dispatch, block, 0, 0).v;
 #else
-    W->v = mki(called((void *)(intptr_t)arg[0], arg + 1, 0, 0).v);
+    int64_t result = called((void *)(intptr_t)arg[0], arg + 1, 0, 0).v;
 #endif
-    return;
+    if (back) completed(E(HOST), saved, (Ret){ result, 0 }); else W->v = mki(result); return;
   }
   if (op == PEEK || op == HANDLE || op == AT) {   /* the region read by a program in it: its bytes, and where a node is */
     int64_t o = 0, n = 0; uint64_t guard = fb->a[A_STACK].off;
@@ -1975,9 +1982,11 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
     if (op == AT ? !known(o) : (o < 0 || n < 0 || ((uint64_t)o + (uint64_t)n > fb->bytes && ((uint64_t)o < fb->me.share || (uint64_t)o + (uint64_t)n > fb->me.share + sub->bytes))
                                           || ((uint64_t)o < guard && (uint64_t)o + (uint64_t)n > guard - FB_PAGE))) { nothing_as(S_RANGE); return; }
     if (op == AT) { W->v = (H)o; return; }
+    if (passed(E(PEEK), a, c, 0)) return;
     if (reading && !as_saved((uint64_t)o, (uint64_t)n)) fb->me.taken++;   /* only what an image keeps as it was may a start read */
     uint64_t mark = ntext; uint8_t *copy = talloc((size_t)n); memcpy(copy, (uint8_t *)fb + o, (size_t)n);
-    W->v = mk(0, E(BYTES), copy, (uint64_t)n, &why); ntext = mark; return;
+    W->v = mk(0, E(BYTES), copy, (uint64_t)n, &why); ntext = mark;
+    if (back && N(A_EFFECTS) && W->v) { int64_t saved[8] = {0}; reserve_effect(a, c, saved); completed(E(PEEK), saved, (Ret){ W->v, 4 }); } return;
   }
   if (op == NOTHING) {                /* an answer of nothing, and the reason beside it */
     W->v = 0; W->reason = a[0] ? a[0] : notice(S_NOTHING_IN); return;
@@ -2044,18 +2053,9 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
                 : __builtin_mul_overflow(m, n, &r)) { nothing_as(S_RANGE); return; }
   W->v = mki(r);
 }
-/* Code asks the bootstrap for an operation on values in hand, as the bootstrap asks code: an integer
- * as the number it is, any other value as its handle, the eighth register saying how many and which.
- * The seventh is the operation: quote is the value itself, all the list of those that are something,
- * node the node whose id lies at the address given, so that code names a node by what it is and not
- * by where it is in one run, made the node of a blueprint and the parts after it, as join answers of their list with no list
- * made, and any operation on values alone is itself. Answers found one at a
- * time are gathered here: gathered with no value says where the gathering stands, with one it adds
- * that value if it is something, and list with that place makes the list of what was added since.
- * A note code writes is in its cell at once, with what the cell held kept beside it until the code
- * answers: code that declines is run again by the walker, so the cells are put back. With 256 added the answer is
- * asked as a number: k 0, or k 2 for nothing, or k 3 for a node that is no number. Otherwise k 4 and a handle, none for
- * nothing. A fault goes to the walker and does not come back here. */
+/* Generated code passes six values, an operation and a count with bits for node handles.
+ * Bit 8 of the operation requests a number (tags 0, 2 missing, 3 decline), otherwise tag 4 carries a handle.
+ * Gathered saves a cursor or appends an answer. List closes it. A decline restores the cell journal. */
 static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64_t a5, int64_t op, int64_t cm) {
   int64_t v[6] = { a0, a1, a2, a3, a4, a5 }, m; H a[8] = {0}, x; uint32_t c = cm & 255, n = 0; int num = op >> 8 & 1; Status why;
   if (op == (NOTHING | 512)) {   /* A yielded nothing keeps the last ask's reason or the arithmetic reason encoded by the caller. */
@@ -2076,7 +2076,7 @@ static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64
   if (op == (BOUND | 512) && who && (c == 1 || c == 2)) {   /* Code guards the body visible at this call, optionally through a callee. */
     uint64_t lim = who->impl ? who->sees : act[W->env].lim, via = c == 2 && known(a1) ? bound((H)a1, 0, lim) : 0, b = known(a0) && (c == 1 || via) ? bound((H)a0, 0, via ? sees_of(via, lim, W->env) : lim) : 0;
     H f = b ? B(b)->impl : 0; return (Ret){ !b ? 0 : is_recipe(f) ? KID(f, 0) : E(NO), 4 }; }
-  int terminal = op & 512; op &= 255; if ((op == HELD || op == HOLD) && who) who->path_cell = 1; if (c > 6) c = 6;   /* base.op sets bit 9 only where a fault can leave the call */
+  int terminal = op & 512; op &= 255; if ((op == HELD || op == HOLD) && who) who->path_cell = 1; if (c > 6) { if (op == HOST) return (Ret){ 0, 3 }; c = 6; }   /* base.op sets bit 9 only where a fault can leave the call */
   if (op == GATHERED && c < 2) {
     if (!c) return (Ret){ ntk, num ? 0 : 3 };
     H g = cm >> 8 & 1 ? known(a0) : mki(a0);
@@ -2100,9 +2100,9 @@ static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64
   if (op == AT && !num && c == 1 && !(cm >> 8 & 1) && known(v[0])) return (Ret){ v[0], 4 };
   if (x && op == CHILD && c == 2 && !(cm >> 9 & 1) && nd[x].comp && (uint64_t)v[1] < nd[x].n) W->v = KID(x, v[1]);
   else {
-    if ((op == STORE || op == CAS) && c && (cm >> 8 & 1 ? geti(a[0], &m) : (m = v[0], 1)) && (uint64_t)m < A_COUNT + S_COUNT) return (Ret){ 0, num ? 3 : 4 };   /* Only a writable area requires an inline store. */
+    if ((op == STORE || op == CAS) && c && (cm >> 8 & 1 ? geti(a[0], &m) : (m = v[0], 1)) && (uint64_t)m < A_COUNT + S_COUNT && !(op == STORE && m == A_ROOMS)) return (Ret){ 0, num ? 3 : 4 };   /* Only a writable area requires an inline store. */
     for (uint32_t j = 0; j < c; j++) if (!(cm >> (8 + j) & 1)) a[j] = mki(v[j]);   /* (declined before a number is made for it, so asking made nothing) */
-    if (back && (op == HOST || (op == FILE_OP && c >= 2) || (shared && nn > sw && op == HANDLE))) { fault(S_IRREVERSIBLE); faulted(); }   /* what cannot be put back is not done by code the walker may run again, and code holds handles, so a member's walker settles for them */
+    if (back && ((op == FILE_OP && c >= 2) || (shared && nn > sw && op == HANDLE))) { fault(S_IRREVERSIBLE); faulted(); }
     if (op == QUOTE) W->v = c == 1 ? a[0] : 0;   /* asked here, code declines unwritten and the walker writes once */
     else if (op == ALL) { for (uint32_t j = 0; j < c; j++) if (a[j]) a[n++] = a[j]; if (terminal && n != c) { fault(S_NOTHING_IN); faulted(); } W->v = mk(1, E(LIST), a, n, &why); }
     else if (op == ASK_MADE) { if (!c || !(W->v = a[0] ? mk(1, a[0], a + 1, c - 1, &why) : 0)) W->reason = notice(c && a[0] ? why : S_NOTHING_IN); }
