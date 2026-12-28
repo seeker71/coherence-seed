@@ -44,7 +44,7 @@ the service `NETWORK_UPSTREAM` names, so one address answers for both. Without t
 | 400 | a request that breaks HTTP's rules, such as two lengths that differ or no `Host`, or a value the route cannot read |
 | 404 | no route, or no such value in the graph |
 | 413, 414, 431 | a body past 65,536 octets with its head; a first line, or headers, past their limit |
-| 422 | an expression or a mode the playground cannot take; a body a route that writes cannot take, with the place in it and the reason, or a body that is not UTF-8 |
+| 422 | an expression or a mode the playground cannot take; a body a route that writes cannot take, with the place in it and the reason, a body that is not UTF-8, or a text with the character U+0000, which no text column holds |
 | 500 | the database refused a stored value; its code is written to standard error |
 | 501 | a body sent in chunks |
 | 503 | the database or the other service did not answer, or the answer is larger than a worker holds, or as many requests are handed on as a worker watches, or a change could not be kept. When the database is lost while it keeps one, the answer says it is not known whether it was kept |
@@ -293,6 +293,9 @@ worker state. A worker retains one local OPTIONS header for paths up to 4096 byt
 table, path and connection policy. It writes each reply through the current transport session. A socket
 read takes at most the remaining TLS header or record bytes. With no pending output the worker keeps the
 resulting TLS session directly.
+
+A question to the database holds its worker until the answer is there, up to the time limits the link sets, and the
+other clients of that worker wait meanwhile. `NETWORK_WORKERS` is chosen with that in mind.
 
 A worker passes each part of a forwarded answer on as it comes. If a service sends nothing for a minute
 or closes without an answer, the client receives a 503. A client closing its side leaves five
