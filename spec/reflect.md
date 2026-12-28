@@ -2608,3 +2608,22 @@ including that record. A decision's `previous` identifies the preceding
 decision itself. Equal journals establish equal recorded evidence. They
 cannot establish that two processes were the same writer or ran at the
 same time.
+
+### Selecting generated returns
+
+A language file can hold a selection with two lens paths and the exact
+function keys to observe. For example, store this through the lens and
+use the resulting file as the second input line to `nums/write-text.ck`.
+
+```text
+(write.openings "nums/lang-python.ck" "ground/reflect-python.ck" (list reflect.occurrences))
+```
+
+An empty list chooses the plain language before rendering. A nonempty
+list overrides the observation lens's function list. The usual checks
+for shared implementations apply. Select the public function alone
+when only its deliveries are needed. Internal returns then have no
+recorded history. Use the original observation lens for nested evidence.
+For the Go reflection observer include `reflect.return-in` in the list
+because its window projects through that method. Follow each host's
+normal instructions for linking the observation runtime.
