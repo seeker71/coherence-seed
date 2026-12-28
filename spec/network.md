@@ -44,7 +44,7 @@ the service `NETWORK_UPSTREAM` names, so one address answers for both. Without t
 | 400 | a request that breaks HTTP's rules, such as two lengths that differ or no `Host`, or a value the route cannot read |
 | 404 | no route, or no such value in the graph |
 | 413, 414, 431 | a body past 65,536 octets with its head; a first line, or headers, past their limit |
-| 422 | an expression or a mode the playground cannot take; a body a route that writes cannot take, with the place in it and the reason |
+| 422 | an expression or a mode the playground cannot take; a body a route that writes cannot take, with the place in it and the reason, a body that is not UTF-8, or a text with the character U+0000, which no text column holds |
 | 500 | the database refused a stored value; its code is written to standard error |
 | 501 | a body sent in chunks |
 | 503 | the database or the other service did not answer, or the answer is larger than a worker holds, or as many requests are handed on as a worker watches, or a change could not be kept. When the database is lost while it keeps one, the answer says it is not known whether it was kept |
@@ -58,13 +58,16 @@ service has no route for. Each is a row of `network.acts` in [`network/acts.ck`]
 asks the database, what it changes and what it tells. The body is read into an annotated class
 ([`annotations.md`](annotations.md)), and the questions and the changes are typed ([`queries.md`](queries.md)).
 
-The changes of a request are kept together or not at all. Where two requests write the same row, the later one asks again
-and goes on from what the first one left, so no count is lost.
+The changes of a request are kept together or not at all. A view is counted by the database itself, with
+`adding-or-changing`, so a page many open at once loses no count and no request is tried again for it. A visit's facts are
+worked out here: where two requests write the same visit, the later one asks again and goes on from what the first one left,
+40 times at most.
 
 What differs from the Python service:
 
 - A view kept here is not in the list the Python process holds in its memory for its settlement. The rows in the database are the same.
 - A number written as `5.0` or `"5"` where a whole number belongs is refused, and so is a key of spaces only (422, where Python says 400).
+- A concept is counted with its entries in PostgreSQL's order. Where the day's concepts are not an object of numbers, the view is still counted.
 - A `days` out of bounds gets 400, where Python says 422.
 - `GET /api/meetings/anonymous-traces`, the list of all visits, is answered by `NETWORK_UPSTREAM`.
 
@@ -98,7 +101,8 @@ a server that skips the proof while the URL holds a password is refused, and so 
 million rounds of PBKDF2, which would hold a worker too long. A sign-in that asks for an extension by `m=` is
 refused, as RFC 5802 says, and so is a salt that is not written exactly as base64 writes it. The statements are prepared
 together when a connection opens; one whose table was missing then is prepared again when it is asked for. The values of a request travel apart from the SQL. The connection is read-only, so a statement that writes is
-refused by the database; the routes that write have their own, opened with `network.linked-for-changes`. A lost connection is opened once more within the same request; when that does not
+refused by the database; the routes that write have their own, opened with `network.linked-for-changes`. How the
+database folds letters is asked once for each connection. A lost connection is opened once more within the same request; when that does not
 help, the answer is 503, and the worker asks the database again after a second. Opening a connection takes three
 seconds at most once the host's name is looked up. A code the database refuses with is written to standard error
 beside the statement's name.
@@ -221,8 +225,8 @@ NETWORK_SELF_SIGNED='["localhost", "127.0.0.1"]' NETWORK_CERTIFICATE=here.pem NE
 curl --cacert here.pem https://localhost:8010/api/health
 ```
 
-A greeting has ten seconds in all, as the request after it does, and five for each wait. The greeting holds the worker, as
-reading a request does. Request, handshake and retry deadlines use Form’s monotonic clock in milliseconds.
+A greeting has ten seconds in all, as the request after it does, and neither holds the worker: it takes in what a client
+has sent when it is there and serves the others meanwhile. Request, handshake and retry deadlines use Form’s monotonic clock in milliseconds.
 Certificate issuance and trust checks use wall time.
 
 ### Before relying on it
@@ -251,12 +255,14 @@ The first process reserves the public port and starts the workers. The first dat
 preparation, route setup and its initial database connection attempt starts listening. Connections can be
 refused until then. Check `/api/ready` for database readiness. Each worker has its own nodes and database
 connection. Data workers and their replacements share the listening socket. A worker that ends is started
-again after a second, and all workers end when the first process does.
+again after a second, and all workers end when the first process does. The first process ends when the one that started
+it does, so run it under `launchd`, `systemd` or a shell that stays.
 
 A data worker avoids pausing for compilation while a client waits. When clients, the database or
 the upstream service use TLS, it loads matching compiled ciphers and curves or builds them before
 taking its first client. A data worker gives `form/keep.ck` the IDs of `network.work` and
-`network.polled` in a `form.roots` record. The first prepares the descriptors and waits.
+`network.polled` in a `form.roots` record, and of the functions that read and write JSON, SQL values and the frames of
+PostgreSQL, where most of a request goes. The first prepares the descriptors and waits.
 The second consumes the readiness flags and hands the next wait back to the caller.
 Discovery follows the prepared calls from both entries on both processors. A declined
 unit returns to the walker with its completed effects.
@@ -270,11 +276,17 @@ The data workers run `network/worker.ck` and the playground runs `network/playgr
 top level of its program, so they are part of its start and are saved with it, and `network/worker-code.ck` has the code
 prepared for TLS saved the same way. The door to the host opens after the start, once in each process.
 
-Each worker shares 64 slots among idle clients, closing sockets and requests handed on.
+Each worker holds up to 256 clients: those that greet, send a request, take a reply, stay idle or close, and those whose
+request was handed on. When every place is held, a new client takes the place of the one with the least time left, and
+one that waits for another service keeps its place. A request has ten seconds from its first octets, however slowly the
+rest comes. What a client does not take of a reply at once is kept for it and sent when it has room. It has ten seconds
+from each time it took something, and another service is not read further until it has taken all.
 It serves one request per ready client on each pass and carries the resulting worker state to the next client.
 A local HTTP/1.1 reply can keep its connection after a successful write. The request must end exactly at its
 declared boundary and have either no Connection header or one keep-alive value. A worker stops waiting for
-another request after ten seconds, checked when the event loop wakes. Pipelined requests are unsupported.
+another request after ten seconds, checked when the event loop wakes. A client that sends the next request before the
+reply gets the first one answered and the connection closed. Empty lines before a request are passed over, and a target
+may name the whole address.
 An idle connection can retain one validated bodyless request head of at most 4096 bytes together with its
 method, path and query. An exact byte match reuses those fields and the framing. Dispatch uses the current
 worker state. A worker retains one local OPTIONS header for paths up to 4096 bytes, keyed by the route
@@ -282,9 +294,13 @@ table, path and connection policy. It writes each reply through the current tran
 read takes at most the remaining TLS header or record bytes. With no pending output the worker keeps the
 resulting TLS session directly.
 
+A question to the database holds its worker until the answer is there, up to the time limits the link sets, and the
+other clients of that worker wait meanwhile. `NETWORK_WORKERS` is chosen with that in mind.
+
 A worker passes each part of a forwarded answer on as it comes. If a service sends nothing for a minute
 or closes without an answer, the client receives a 503. A client closing its side leaves five
-seconds for the service to finish. When all slots are held, local routes still answer and new handoffs get 503.
+seconds for the service to finish. While 64 or more requests
+wait for other services, local routes still answer and new handoffs get 503.
 On closing after an answer, the worker shuts down its sending side and drains late input for up to a second.
 
 

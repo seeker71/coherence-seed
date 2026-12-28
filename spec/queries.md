@@ -131,6 +131,7 @@ anything is written.
 | `adding-from(table, select)` | adds what a query answers |
 | `changing-rows(select, [becomes(field, value), emptied(field)])` | sets members of the rows a query finds; a value may be worked out from the row |
 | `removing(select)` | removes the rows a query finds |
+| `adding-or-changing(adding, [becomes(field, value)])` | adds one row, or sets members of the row that has its key already |
 | `surely(change)` | the same change, refused as `gone` where it meets no row |
 
 `keep(changes, names, values)` makes a list of changes in one transaction, on `in-postgres(database)`, `in-file(database)`
@@ -140,6 +141,15 @@ Either every change is kept or none is. A rule PostgreSQL judges only at the end
 no table. Anything else that goes wrong is a fault, and nothing is kept. When a PostgreSQL link is lost while the end is
 being written, the fault says that it is not known whether the changes were kept. `kept-there`, for PostgreSQL alone,
 answers `BrokenOff` with that reason in place of the fault, so a service can go on.
+
+`adding-or-changing` is one step of the database (`INSERT ... ON CONFLICT ... DO UPDATE`), so many who count on one row
+wait for each other and none has to ask again. The new values are worked out from the row as it is by then. Its statement is
+written once where every member of the key is asked by name. A row without its whole key is refused. For JSON,
+`with-entry(object, key, value)` is an object with one entry more, or in place of the one with that name, and missing
+where the value is not an object; `number-document` makes a JSON value of a number and `document-text` writes one out.
+
+Changes that only add rows, or add or change one, go to PostgreSQL in one message, which it runs as one transaction. When
+it refuses them they are sent again one by one, to say which change it was.
 
 A PostgreSQL link is read-only unless it is opened with `linked-for-changes`; the HTTP service opens one of those only for its routes that write ([`network.md`](network.md)). A
 member kept as something else, such as a time as whole seconds or a list as JSON text, is written the way it is read
