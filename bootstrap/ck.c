@@ -1869,18 +1869,14 @@ static uint64_t word_cas(uint8_t *p, int64_t w, uint64_t old, uint64_t v) {   /*
 #define SWAPPED(T) { T e = (T)old; CAS(*(T *)p, &e, (T)v); return e; }
   if (w == 1) SWAPPED(uint8_t) else if (w == 2) SWAPPED(uint16_t) else if (w == 4) SWAPPED(uint32_t) else SWAPPED(uint64_t)
 }
-static const uint8_t parts_of[FAST + 1][2] = { [QUOTE] = {1, 1}, [ALL] = {1, 1}, [NEED] = {1, 1}, [LAYER] = {1, 1}, [OUTSIDE] = {1, 1}, [FAIL] = {0, 1}, [CUT] = {0, 1}, [OUTCOME] = {0, 3}, [FAULT] = {1, 1}, [ENCODE] = {1, 1}, [DECODE] = {1, 1},
-  [NOTHING] = {1, 1}, [UNBIND] = {1, 1}, [AT] = {1, 1}, [PEEK] = {2, 2}, [HELD] = {1, 1}, [NOTE] = {2, 2}, [HOLD] = {2, 2}, [HANDLE] = {1, 1}, [FAST] = {1, 2}, [BOUND] = {1, 2} };   /* the fewest and most parts an operation takes, where they are a row */
-static int misfit(long long op, uint32_t c) { return (uint64_t)op <= FAST && parts_of[op][1] && (c < parts_of[op][0] || c > parts_of[op][1]); }
+static const uint8_t parts_of[HAS_TARGET + 1][2] = { [QUOTE] = {1, 1}, [ALL] = {1, 1}, [NEED] = {1, 1}, [LAYER] = {1, 1}, [OUTSIDE] = {1, 1}, [FAIL] = {0, 1}, [CUT] = {0, 1}, [OUTCOME] = {0, 3}, [FAULT] = {1, 1}, [ENCODE] = {1, 1}, [DECODE] = {1, 1},
+  [NOTHING] = {1, 1}, [UNBIND] = {1, 1}, [AT] = {1, 1}, [PEEK] = {2, 2}, [HELD] = {1, 1}, [NOTE] = {2, 2}, [HOLD] = {2, 2}, [HANDLE] = {1, 1}, [FAST] = {1, 2}, [BOUND] = {1, 2}, [HAS_TARGET] = {1, 1} };   /* the fewest and most parts an operation takes, where they are a row */
+static int misfit(long long op, uint32_t c) { return (uint64_t)op <= HAS_TARGET && parts_of[op][1] && (c < parts_of[op][0] || c > parts_of[op][1]); }
 static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
   if (misfit(op, c)) { fault(S_ARITY); return; }
   Status why; int64_t m, n, r = 0;
   if (op == CLOCK || op == HOST_TARGET) { if (c) fault(S_ARITY); else if (op == HOST_TARGET) W->v = catalogue(HOST_ABI ? HOST_ABI : NO); else { fb->me.taken += reading; W->v = mki(host.clock(0)); } return; }
-  if (op == HAS_TARGET) {
-    if (c != 1) fault(S_ARITY);
-    else { long long target = catn(a[0]); W->v = truth(target > 0 && (uint64_t)target == HOST_ABI); }
-    return;
-  }
+  if (op == HAS_TARGET) { long long target = catn(a[0]); W->v = truth(target > 0 && (uint64_t)target == HOST_ABI); return; }
   if (op == CLOSE) {                  /* a recipe and values: the recipe closed over them, a node that can be called */
     if (!recipe_of(a[0])) { fault(S_NOT_A_RECIPE); return; }
     for (uint32_t j = 1; j < c; j++) if (!a[j]) a[0] = 0;
@@ -2145,10 +2141,13 @@ COLD void under_all(void) {
 HOT void tick(void) { W->step++; if (!(W->step & (gap - 1))) under_all(); }   /* Count the run here. Charge the binding once we know which expression runs. */
 /* Only compound operations need a preflight. Check all children before the first can fault. */
 #define DEEP 4
+/* Where the parts of y are that can be had in one step: its own, or those of the choice an all gathers, (all (choice a b ..)):
+ * parts that stand neither fail nor act, so no choice is opened for them. 0: y has none. */
+static H quick(H y, long long op) { H x = op == ALL ? (nd[y].n == 1 ? KID(y, 0) : 0) : is(op, K_QUICK) ? y : 0; return x == y || (nd[x].comp && nd[x].bp == E(CHOICE)) ? x : 0; }
 static int stands(H y, int deep) {
-  long long op = nd[y].comp ? catn(nd[y].bp) : -1; uint32_t c = nd[y].n;
+  long long op = nd[y].comp ? catn(nd[y].bp) : -1; uint32_t c;
   if (op < 0 ? !nd[y].comp : is(op, K_STANDS)) return 1;
-  if (!deep || !is(op, K_QUICK) || !c || c > 6) return 0;
+  if (!deep || !(y = quick(y, op)) || !(c = nd[y].n) || c > 6) return 0;
   for (uint32_t j = 0; j < c; j++) if (!stands(KID(y, j), deep - 1)) return 0;
   return 1;
 }
@@ -2161,17 +2160,18 @@ static int foreign_node(H x) {
 }
 static int compound_value(H y, H *v, int checked, long long op);
 HOT int valued(H y, H *v, int checked) {
-  long long op = nd[y].comp ? catn(nd[y].bp) : -1; if (is(op, K_QUICK)) return compound_value(y, v, checked, op);
+  long long op = nd[y].comp ? catn(nd[y].bp) : -1; if (is(op, K_QUICK) || op == ALL) return compound_value(y, v, checked, op);
   const Activation *e = &act[W->env];
   if (!checked && (op < 0 ? nd[y].comp : !is(op, K_STANDS))) return 0;
   if ((nbind || nout) && bound(nd[y].comp && (op >= QUOTE || op < 0) ? nd[y].bp : 0, E(STEP), e->lim)) return 0;
   if (op == ARG) { long long j = argn(y); return j >= 0 && j < e->n && (*v = ARGS(e->off)[j].v) != 0; }
   return (*v = op == SELF ? e->recipe : op != QUOTE ? y : nd[y].n == 1 ? KID(y, 0) : 0) != 0; }
 static int compound_value(H y, H *v, int checked, long long op) {
-  H b[6], at = W->at; uint32_t c = nd[y].n;
-  if ((!checked && !stands(y, DEEP)) || ((nbind || nout) && bound(nd[y].bp, E(STEP), act[W->env].lim))) return 0;
-  for (uint32_t j = 0; j < c; j++) if (!valued(KID(y, j), &b[j], 1)) return 0;
-  W->at = y; base(op, b, c, W->env, y); if (W->mode == M_FAULT) return 0;
+  H b[6], at = W->at, x = quick(y, op); uint32_t c = nd[x].n; Status why;
+  if ((!checked && !stands(y, DEEP)) || ((nbind || nout) && (bound(nd[y].bp, E(STEP), act[W->env].lim) || (x != y && bound(E(CHOICE), E(STEP), act[W->env].lim))))) return 0;
+  for (uint32_t j = 0; j < c; j++) if (!valued(KID(x, j), &b[j], 1) || (x != y && !b[j])) return 0;
+  W->at = y; if (x != y) W->v = mk(1, E(LIST), b, c, &why); else base(op, b, c, W->env, y);
+  if (W->mode == M_FAULT) return 0;
   W->at = at; *v = W->v; return 1; }
 /* A part of a seq done where it stands: a value (0), the need of one (1), the cut of such a need (2); t is the node valued. -1: it is walked. */
 static int part(H s, H *t) {

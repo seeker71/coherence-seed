@@ -578,8 +578,11 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   `region/index.ck` reads and writes a process's settled index by content in Form, by the
   bootstrap's hash and probe: `index.find` answers the handle at a node's place, `index.enter`,
   `index.forget` and `index.plant` write a place, and `index.lost` names the nodes of a list that
-  are not found as themselves. `region/rest.ck` saves no start whose rows of bindings name an
-  entry that is not (`index.refuse`).
+  are not found as themselves. `index.stands?` asks the runtime's own store the same of every bound
+  name: it writes the names as the records of a stored file and reads them back, and each comes
+  back as itself where the index finds it. `region/rest.ck` saves no start whose rows of bindings
+  name an entry that is not found (`index.refuse`); it asks the store first, and `index.unfound`
+  walks the names only when the store's answer is no.
 
 ## Rules
 
