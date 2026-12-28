@@ -2234,6 +2234,14 @@ Replay lowers the requested function again and keeps its own declaration
 and final lowering step. The package still supplies the owner, method,
 path and edition. Calls and return values are never memoized here.
 A fresh process reconstructs these plans from the authorized source.
+
+Within checked eager lowering, `nums.emit-subscript` shares the emitted
+child operation for a parameter or local read. Its key includes the exact
+subscript tree and the full slot layout. The compiler checks the current
+subscript rule first. It publishes a fragment only when lowering the
+operands recorded no further rule reads. Reuse requires local approval of
+both key and code. Each use still executes the read. Replay visits each
+occurrence separately, including two uses in the same function.
 The standalone timing operation keeps its own temporary index so a
 previous installation cannot warm a first build.
 
@@ -3699,6 +3707,13 @@ field follows body-site order and holds the site, complete function,
 executable key and emitted recipe IDs, separated by colons. Group by
 executable key within one compilation environment. Keep the package and
 site beside every reference. The digest alone cannot authorize a recipe.
+
+`make -s expression-bindings` reports approved fragments in replay order.
+After each package path, a field gives the zero-based body position,
+zero-based replay step, fragment key ID and emitted code ID, separated by
+colons. Join the body position to the corresponding field in plan-bindings.
+Count distinct executable and step pairs to exclude whole-plan reuse.
+This is a census of bindings. It does not time individual cache hits.
 
 Run `make -s plan-sharing` to see package-local pairs of declarations
 that lower to the same plan. Each line gives the path, first and later
