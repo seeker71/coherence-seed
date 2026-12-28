@@ -322,9 +322,11 @@ top level of its program, so they are part of its start and are saved with it, a
 prepared for TLS saved the same way. The door to the host opens after the start, once in each process.
 The worker then resolves the socket and parent process calls once. Their addresses
 stay in process-local cells. Calls without a resolved address still use the symbol name.
-After preparation the data worker parks the periodic compiler check. Both branches
-of that check already return immediately while the worker is busy. Readiness events
-and queued work still run.
+After preparation the data worker keeps one part of the periodic compiler check and leaves the
+other out. It never compiles while it serves, since that would stop it for seconds. It does let go
+of code that has given its calls back to the walker more than 32 times: such a call is made twice,
+and the walker then tries no code beneath it. `saved("declined")` over the worker's region says
+which recipes gave back and why.
 
 Each worker holds up to 256 clients: those that greet, send a request, take a reply, stay idle or close, and those whose
 request was handed on. When every place is held, a new client takes the place of the one with the least time left, and
