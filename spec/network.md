@@ -14,7 +14,17 @@ Then open `http://127.0.0.1:8010/substrate/form`.
 | --- | --- |
 | `GET /api/ideas`, `/api/ideas/{idea_id}`, `/api/ideas/resonance` | ideas ranked and paged, one idea, the ideas active in a window of hours |
 | `GET /api/graph/nodes`, `/api/graph/nodes/{node_id}`, `/api/graph/nodes/count` | nodes by type, phase, words and workspace; one node by id or slug; counts by type |
-| `GET /api/workspaces/{workspace_id}/vitality` | the vitality of a workspace |
+| `GET /api/ideas/{idea_id}/children`, `/api/ideas/{idea_id}/activity`, `/api/ideas/{idea_id}/specs` | what belongs to an idea: the ideas under it, what happened to it, its specs |
+| `GET /api/edges`, `/api/edges/{edge_id}`, `/api/graph/nodes/{node_id}/edges`, `/api/concepts/{concept_id}/edges` | edges by type and end, one edge, the edges at a node, each with a few words of the nodes it joins |
+| `GET /api/concepts/{concept_id}`, `/api/concepts/domain/{domain}` | one concept with its story, the concepts of a domain |
+| `GET /api/concepts/{concept_id}/voices`, `/api/concepts/voices/recent` | what people said of a concept |
+| `GET /api/concepts/{concept_id}/carried-by`, `/api/presences/{presence_id}/resonances`, `/api/presences/{presence_id}/places` | who resonates with a concept, what a presence resonates with and where it is rooted |
+| `GET /api/reactions/recent`, `/api/reactions/{entity_type}/{entity_id}`, with `/summary` or `/threads` | reactions, counted or as conversations |
+| `GET /api/inspired-by`, `/api/contributions`, `/api/proposals/by-idea/{idea_id}` | who inspires a contributor, contributions, the proposal an idea came from |
+| `GET /api/translations/{entity_type}/{entity_id}?lang=..` | the wordings of a thing, all current ones or the history of one language |
+| `GET /api/substrate/equivalent/{domain}/{name}` | the cells with the shape of one |
+| `GET /api/federation/nodes/count` | how many nodes are known |
+| `GET /api/workspaces`, `/api/workspaces/{workspace_id}`, `/api/workspaces/{workspace_id}/vitality` | the workspaces, one of them, its vitality |
 | `GET /api/health`, `/api/native/health`, `/api/health/pulse`, `/api/ready` | whether the database answers and holds the graph tables; `/api/ready` answers 503 until it does |
 | `GET /api/health/persistence`, `/api/health/db-contention` | the tables the service rests on; the oldest transaction and the waiters on locks |
 | `GET /api/pulse/self`, `/api/pulse/now`, `/api/pulse/peers` | the breath of this instance and the last one held of each peer |
@@ -30,7 +40,8 @@ Then open `http://127.0.0.1:8010/substrate/form`.
 
 A list takes a `limit` from 1 to 500 (50 without one) and an `offset`, and `/api/ideas/resonance` a `window_hours` from 1
 to 87600. The `selection_weight` of an idea is its share among all the ideas that match the request, not only those
-of one page; for one idea asked for by itself it is 1. The members of an answer come in an order of their own. A stored value that is no number, date or yes-or-no counts as absent.
+of one page; for one idea asked for by itself it is 1. A page of
+contributions has 100 rows without a `limit` and 1000 at most. The members of an answer come in an order of their own. A stored value that is no number, date or yes-or-no counts as absent.
 
 For local routes, `OPTIONS` returns 204 with the allowed methods and no body. Browser preflights
 allow any origin and the headers these routes read, such as `X-Contributor-Id`. They require no query or evaluation.
@@ -41,15 +52,35 @@ the service `NETWORK_UPSTREAM` names, so one address answers for both. Without t
 
 | Status | Its reason |
 | --- | --- |
-| 400 | a request that breaks HTTP's rules, such as two lengths that differ or no `Host`, or a value the route cannot read |
+| 400 | a request that breaks HTTP's rules, such as two lengths that differ or no `Host` |
 | 404 | no route, or no such value in the graph |
 | 413, 414, 431 | a body past 65,536 octets with its head; a first line, or headers, past their limit |
-| 422 | an expression or a mode the playground cannot take; a body a route that writes cannot take, with the place in it and the reason, a body that is not UTF-8, or a text with the character U+0000, which no text column holds |
+| 422 | a value the route cannot read, such as a `limit` out of bounds; an expression or a mode the playground cannot take; a body a route that writes cannot take, with the place in it and the reason, a body that is not UTF-8, or a text with the character U+0000, which no text column holds |
 | 500 | the database refused a stored value; its code is written to standard error |
 | 501 | a body sent in chunks |
 | 503 | the database or the other service did not answer, or the answer is larger than a worker holds, or as many requests are handed on as a worker watches, or a change could not be kept. When the database is lost while it keeps one, the answer says it is not known whether it was kept |
 
 What is still to come is in `make ask Q='saved("open-gaps")'`.
+
+### Where the answers differ from the Python service
+
+- A name written in another language is that service's own work: a request with `lang` or `Accept-Language` for one goes to
+  `NETWORK_UPSTREAM`.
+- `/api/graph/nodes/{node_id}/edges` takes an old name of a node as well as its present one. The Python service looks for old names
+  too, in a way that finds none in PostgreSQL.
+- Where two nodes are joined by more than one edge, `/api/concepts/{concept_id}/edges` tells the oldest. The Python service
+  tells the first its database gives, which has no order.
+- Where the Python service sets no order, there is one here: the cells of one shape come by id, and the current wordings of a
+  thing with the newest first.
+- The edges of a node of a private kind are an empty list, as for a node that is not there. Python says 403, which tells that
+  there is one.
+- An idea nobody stored is known here where a spec or a lineage link names it, or where it is one the service has of itself.
+  Python also finds ideas in what its process saw lately, in commit evidence and in contributions.
+- An idea with a number that is none or out of bounds, or with no name, is told here. Python leaves it out.
+- Without `NETWORK_UPSTREAM`, a request for another language is answered in English, also for one the network does not have.
+- The name of a domain comes back with its ASCII letters small; Python makes all letters small. Both find the same concepts.
+- A time stored without a zone is told in UTC, and a contribution without an id has null for it, where Python makes one up.
+- A refused value is answered 422 with one sentence, where Python tells it as a list of errors.
 
 ### Routes that write
 
@@ -70,7 +101,6 @@ What differs from the Python service:
 - A view kept here is not in the list the Python process holds in its memory for its settlement. The rows in the database are the same.
 - A number written as `5.0` or `"5"` where a whole number belongs is refused, and so is a key of spaces only (422, where Python says 400).
 - A concept is counted with its entries in PostgreSQL's order. Where the day's concepts are not an object of numbers, the view is still counted.
-- A `days` out of bounds gets 400, where Python says 422.
 - `GET /api/meetings/anonymous-traces`, the list of all visits, is answered by `NETWORK_UPSTREAM`.
 
 ## The settings
@@ -109,8 +139,8 @@ help, the answer is 503, and the worker asks the database again after a second. 
 seconds at most once the host's name is looked up. A code the database refuses with is written to standard error
 beside the statement's name.
 
-PostgreSQL 16 or later answers every statement. On an older one the peers and the lattice counts are answered 503,
-since they read a stored text only where it is sound JSON.
+PostgreSQL 16 or later answers every statement. On an older one the peers, the lattice counts and what happened
+to an idea are answered 503, since they read a stored text only where it is sound JSON.
 
 What a route asks for is read in one transaction, so a page and its count speak of the same rows.
 
@@ -179,8 +209,7 @@ sound, so only its two ends are looked at here. A time in the usual spelling is 
 other by the strict reader, and a run of values with nothing to quote is written at once. Both answer what the strict
 way does, which `ground/network-form.ck` compares.
 
-The routes join only by the inner join. Whether what an expression works
-out may be null is what its column says, and is seen when an answer is read, not before. A time comes in UTC.
+Whether what an expression works out may be null is what its column says, and is seen when an answer is read, not before. A time comes in UTC.
 
 ## HTTPS and TLS 1.3
 
@@ -251,6 +280,14 @@ at a time and refused; the version in the head of an open record is the one thin
 Every kind of message is offered in every state, under the right keys, and only the awaited ones pass. The
 rest are fragments, padding, an empty list of protocols, limits, wrong hosts, roots, times and signatures, and a suite that was not offered or is another than the question named.
 
+### How the routes are held
+
+`ground/queries.ck` asks the routes above for a small invented garden, `ground/network-garden.ck`, through the same path,
+query, class and JSON as a request. The queries run there over lists in memory. An answer is kept there only once the Python
+routers of Coherence Network, asked over the same rows in PostgreSQL, had answered with the same values; the differences
+named above are left out. The garden has the rows that are easy to get wrong: a wording that was replaced later than the one
+that stands, tags in a table of their own, scores that tie or are null, words outside their list.
+
 ## The workers
 
 The first process reserves the public port and starts the workers. The first data worker to finish TLS
@@ -264,7 +301,8 @@ A data worker avoids pausing for compilation while a client waits. When clients,
 the upstream service use TLS, it loads matching compiled ciphers and curves or builds them before
 taking its first client. A data worker gives `form/keep.ck` the IDs of `network.work` and
 `network.polled` in a `form.roots` record, and of the functions that read and write JSON, SQL values and the frames of
-PostgreSQL, where most of a request goes. The first prepares the descriptors and waits.
+PostgreSQL, where most of a request goes. The kinds of columns are rows of `emit.call-rows`, so the code that reads a
+column branches to the reader of its kind and stays compiled. The first prepares the descriptors and waits.
 The second consumes the readiness flags and hands the next wait back to the caller.
 Discovery follows the prepared calls from both entries on both processors. A declined
 unit returns to the walker with its completed effects.

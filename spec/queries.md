@@ -185,6 +185,8 @@ The meaning is PostgreSQL's, and it is said in the query and not left to a serve
   side are a page, whichever is written first: the offset is passed over, then the rows are counted.
 - A `where` after a `limit` keeps the order of the limited rows, and an `order-by` there gives a new one. An order by a value
   counted beside the rows is not kept, since that value would be counted over other rows.
+- `holds-text(document, key, text)` asks for a text under a key of a JSON column, and `lists-text` for one in a list there. PostgreSQL
+  gets them as containment, `document @> ..`, which an index on the column answers; equality with `text-at` reads every row.
 - `contains` and `listed` look past capitals beyond ASCII too. A PostgreSQL database that does not, one of the locale `C` for
   example, refuses the two. `postgres.database-at` asks the server which it is.
 - The words of `listed` are cut at commas, and the blanks around them are those of ASCII. A wide blank stays part of its word.
