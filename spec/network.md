@@ -44,7 +44,7 @@ the service `NETWORK_UPSTREAM` names, so one address answers for both. Without t
 | 400 | a request that breaks HTTP's rules, such as two lengths that differ or no `Host`, or a value the route cannot read |
 | 404 | no route, or no such value in the graph |
 | 413, 414, 431 | a body past 65,536 octets with its head; a first line, or headers, past their limit |
-| 422 | an expression or a mode the playground cannot take; a body a route that writes cannot take, with the place in it and the reason |
+| 422 | an expression or a mode the playground cannot take; a body a route that writes cannot take, with the place in it and the reason, or a body that is not UTF-8 |
 | 500 | the database refused a stored value; its code is written to standard error |
 | 501 | a body sent in chunks |
 | 503 | the database or the other service did not answer, or the answer is larger than a worker holds, or as many requests are handed on as a worker watches, or a change could not be kept. When the database is lost while it keeps one, the answer says it is not known whether it was kept |
@@ -279,7 +279,9 @@ Each worker shares 64 slots among idle clients, closing sockets and requests han
 It serves one request per ready client on each pass and carries the resulting worker state to the next client.
 A local HTTP/1.1 reply can keep its connection after a successful write. The request must end exactly at its
 declared boundary and have either no Connection header or one keep-alive value. A worker stops waiting for
-another request after ten seconds, checked when the event loop wakes. Pipelined requests are unsupported.
+another request after ten seconds, checked when the event loop wakes. A client that sends the next request before the
+reply gets the first one answered and the connection closed. Empty lines before a request are passed over, and a target
+may name the whole address.
 An idle connection can retain one validated bodyless request head of at most 4096 bytes together with its
 method, path and query. An exact byte match reuses those fields and the framing. Dispatch uses the current
 worker state. A worker retains one local OPTIONS header for paths up to 4096 bytes, keyed by the route
