@@ -967,6 +967,12 @@ bench-installations: ck
 	@{ printf '+'; git ls-files '*.ck'; } | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-incremental-measure.ck
 .PHONY: bench-provenance bench-revision-control
 .PHONY: bench-invocations
+.PHONY: bench-shared plan-bindings
+bench-shared plan-bindings: ck
+	@{ printf "%s" "$(if $(filter plan-bindings,$@),|,;)"; git ls-files "*.ck"; } | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-package-measure.ck
+.PHONY: bench-receipts plan-census plan-sharing
+bench-receipts plan-census plan-sharing: ck
+	@{ printf '%s' '$(if $(filter plan-census,$@),#,$(if $(filter plan-sharing,$@),^,:))'; git ls-files '*.ck'; } | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-package-measure.ck
 bench-invocations: ck
 	@{ printf '%s' '$(if $(NORMAL_FIRST),&,%)'; git ls-files '*.ck'; } | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-package-measure.ck
 bench-provenance: ck
@@ -1442,7 +1448,7 @@ check-live: ck
 	  none=$$(printf '%s\n' 'region("/ck.none") area("asks") {.ticket}' | CK_IMAGES="$$work/first" ./ck text nums/ask.ck 2>&1); \
 	  case "$$none" in *'[#2 6e6f2d726567696f6e]'*) echo "query: after a long query saved its image, a query of a region that is not there named no-region";; *) echo "query: after a long query saved its image, a query of a region that is not there answered '$$none'"; exit 1;; esac; \
 	  if [ "$$(uname -m)" = arm64 ] || [ "$$(uname -m)" = x86_64 ]; then \
-	    printf '%s' '(let sizes (list 0 1 55 56 63 64 65 119 120 127 128 129 1000 4159) messages (all (let n (child sizes (range 0 (count sizes))) (pack bytes (all (band ((range 0 n) * 7) 255))))) vector-ids (all (id (child messages (range 0 (count messages))) bytes)) form-leaf (if ((host-target) = amd64-sysv) (seq (step (read (file "form/floor-x86.ck"))) (note emit.walker-behind (tuple)) (x64.floor digest.main 5)) (emit.floor (op.spread {entry body sees | body} (bound digest.main)))) placed (hold id form-leaf) form-ids (all (id (child messages (range 0 (count messages))) bytes)) (tuple (all (let k (range 0 (count sizes)) (when (not ((child vector-ids k) = (child form-ids k))) (child sizes k)))) (count sizes)))' | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/agree.ck"; \
+	    printf '%s' '(let recipes (step (read (file "form/digest-recipes.ck"))) sizes (list 0 1 55 56 63 64 65 119 120 127 128 129 1000 4159) messages (all (let n (child sizes (range 0 (count sizes))) (pack bytes (all (band ((range 0 n) * 7) 255))))) vector-ids (all (id (child messages (range 0 (count messages))) bytes)) form-leaf (if ((host-target) = amd64-sysv) (seq (step (read (file "form/floor-x86.ck"))) (note emit.walker-behind (tuple)) (x64.floor digest.main 5)) (emit.floor (op.spread {entry body sees | body} (bound digest.main)))) placed (hold id form-leaf) form-ids (all (id (child messages (range 0 (count messages))) bytes)) (tuple (all (let k (range 0 (count sizes)) (when (not ((child vector-ids k) = (child form-ids k))) (child sizes k)))) (count sizes)))' | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/agree.ck"; \
 	    got=$$(./ck run "$$work/agree.ck" 2>&1); [ "$$got" = 'node (#16 (#16) [#4 0e])' ] || { echo "digest: the leaf of the SHA-256 instructions and the form compiler's leaf of digest.main differ at the sizes '$$got'"; exit 1; }; \
 	    head -c 16777216 /dev/urandom >"$$work/large"; printf '(id "%s" file)' "$$work/large" | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/large.ck"; \
 	    [ "$$(./ck run "$$work/large.ck")" = "node [#1 $$(shasum -a 256 "$$work/large" | cut -c1-64)]" ] || { echo "digest: a file of 16 MiB answered other than shasum"; exit 1; }; fi; \
@@ -1905,7 +1911,8 @@ check-header: ck
 	  cp -R .ck-header-stage "$$d/images"; for n in 2 3 4; do printf '(seq)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/lib$$n.ck"; done; \
 	  run() { env CK_MEMORY_BYTES=$(STAGE_BYTES) CK_IMAGES="$$d/images" CK_DIGESTS="$$d/digests" CK_FB=/ck.kept.$$$$ ./ck text lens/to-words.ck lens/all.ck "$$@" <lens/rows.ck | shasum -a 256; }; \
 	  share() { $(MAKE) -s ask Q="region(\"/ck.kept.$$$$\") saved(\"walked-share\")" | awk -F'\t' '{print $$1, ($$7 >= $$1 ? $$3 : 0)}'; $(call fb,drop /ck.kept.$$$$) > /dev/null 2>&1 || true; }; \
-	  r1=$$(run); s1=$$(share); f=$$(ls "$$d"/digests-code/*-lens); [ "$$(ls "$$d"/digests-code/*-lens | wc -l | tr -d ' ')" = 1 ] || { echo "header: the lens's code was not kept as one file by what it was made from"; exit 1; }; \
+	  r1=$$(run); s1=$$(share); f=$$(ls "$$d"/digests-code/*-lens 2> /dev/null || true); as=as; [ "$$r1" = "$$want" ] || as="otherwise than"; \
+	  [ "$$(printf '%s\n' "$$f" | grep -c .)" = 1 ] || { echo "header: the lens's code was not kept as one file by what it was made from: the run answered $$as the walker, steps walked and uses by code $$s1; its code folder and starts: $$(ls "$$d/digests-code" "$$d/images/coherence-seed-images" 2>&1 | tr '\n' ' ')"; exit 1; }; \
 	  cp "$$f" "$$d/kept"; touch -t 202001010000 "$$f"; touch -t 202001010001 "$$d/then"; \
 	  r2=$$(run "$$d/lib2.ck"); s2=$$(share); r2b=$$(run "$$d/lib2.ck"); s2b=$$(share); \
 	  hit=1; [ "$$f" -nt "$$d/then" ] && cmp -s "$$f" "$$d/kept" || hit=0; \
@@ -3044,6 +3051,7 @@ define native_cpus
       CK_SHARE_BYTES=$$sb CK_SHARE=$$r86.l "$$runner" run "$$work/lane-joiner.ck" $(MEMBER) > /dev/null 2>&1 || true; cat ground/lane-read.ck >&7; exec 7>&-; wait $$l86 || true; $(call fb,drop $$r86.l) 2>/dev/null || :; \
       [ "$$(cat "$$work/lane-read.$$cpu")" = 'node (#16)' ] || { echo "native: $$cpu code x64.floor writes answers otherwise than the walker: $$(cat "$$work/lane-read.$$cpu")"; exit 1; }; fi; \
     case "$$host" in Darwin|Linux) said=$$("$$runner" run ground/sqlite.ck </dev/null 2>&1) || :; [ "$$said" = 'node (#16 [#4 19] [#4 0a] [#4 a000] (#16))' ] || { echo "native: $$cpu: the SQLite files read, written and taken back in ground/sqlite.ck differ from what sqlite3 holds: $$said"; exit 1; }; \
+      said=$$("$$runner" run ground/formats.ck </dev/null 2>&1) || :; case "$$said" in 'node (#16 #33 '*) ;; *) echo "native: $$cpu: the JSON, XML and tables of ground/formats.ck differ from what is expected: $$said"; exit 1;; esac; \
       said=$$("$$runner" run ground/queries.ck </dev/null 2>&1) || { echo "native: $$cpu: ground/queries.ck failed: $$said"; exit 1; }; \
       compared=$$(printf '%s\n' "$$said" | sed -n 's/^node //p' | ./ck text lens/show-canonical.ck lens/all.ck); \
       printf '%s\n' "$$compared" | grep -Eqx '\(list [1-9][0-9]* [1-9][0-9]* \(list\)\)' || { echo "native: $$cpu: query cases, checks and differences against PostgreSQL 14: $$compared"; exit 1; }; \
@@ -3594,7 +3602,7 @@ flow-walker: ck seed-run $(KINDS)
 	  set -- ground/recursion.ck ground/cut-through.ck ground/recover-through-all.ck ground/choice-reentered.ck ground/exhausted.ck ground/need-moves-on.ck "$$d/restores.ck"; \
 	  { printf '%s\nice/seed.ck\n' "$$1"; shift; printf '%s\n' "$$@"; } | "$$runner" text region/leaves.ck >"$$d/comparisons.$$cpu" || { cat "$$d/comparisons.$$cpu"; exit 1; }; \
 	  for p in ground/recursion.ck "$$@"; do grep -F "$$p: " "$$d/comparisons.$$cpu" | grep -Eq ": [1-9][0-9]* states, [0-9]+ skipped, walk.ret [1-9][0-9]*, walk.restore [1-9][0-9]*, walked [1-9][0-9]*, none differing$$" || { cat "$$d/comparisons.$$cpu"; exit 1; }; done; \
-	  printf '%s\n' '(seq (if ((host-target) = amd64-sysv) (step (read (file "form/floor-x86.ck"))) (step (read (file "form/compile.aarch64.ck")))) (layer (seq (bind walk.uncell {t m | 0}) (bind walk.restore (child (bound walk.restore) 1 binding)))) (note form.took 0) (note form.fell 0) (note emit.walker-behind (tuple)) (note "leaves.planted-restore" (if ((host-target) = amd64-sysv) (x64.floor walk.restore 1) (emit.floor (op.spread {entry body sees | body} (bound walk.restore))))) (step (read (file "region/leaves.ck"))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/restore-planted.ck"; \
+	  printf '%s\n' '(seq (if ((host-target) = amd64-sysv) (step (read (file "form/floor-x86.ck"))) (step (read (file "form/compile.aarch64.ck")))) (step (read (file "form/walk-eval.ck"))) (layer (seq (bind walk.uncell {t m | 0}) (bind walk.restore (child (bound walk.restore) 1 binding)))) (note form.took 0) (note form.fell 0) (note emit.walker-behind (tuple)) (note "leaves.planted-restore" (if ((host-target) = amd64-sysv) (x64.floor walk.restore 1) (emit.floor (op.spread {entry body sees | body} (bound walk.restore))))) (step (read (file "region/leaves.ck"))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/restore-planted.ck"; \
 	  rc=0; printf '%s\nice/seed.ck\n' "$$d/restores.ck" | "$$runner" text "$$d/restore-planted.ck" >"$$d/restore-planted.out" 2>&1 || rc=$$?; \
 	  { [ "$$rc" != 0 ] && grep -q 77616c6b65642d726573746f7265 "$$d/restore-planted.out"; } || { echo "walker: a restore compiled with walk.uncell doing nothing, on both compiled sides, was not named by the walked walk.restore: $$(head -c 300 "$$d/restore-planted.out")"; exit 1; }; \
 	  ref="$$d/plant-$$cpu"; mkdir "$$ref"; cp -R form region lens ice nums bmf "$$ref"/; cp ck "$$ref"/; \
