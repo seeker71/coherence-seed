@@ -204,6 +204,9 @@ Names are written in quotes, whatever they hold; one past PostgreSQL's 63 octets
 `postgres.objects-in` compares the columns an answer declares by number, name, type and form, and reads each value
 strictly. A null where none may be, a length that does not fit, text that is not UTF-8 or a number that does not read
 makes the whole answer lost, and the route answers 503.
+The worker compiles the readers in `postgres.column-types` with positive protocol type
+numbers. Dispatch uses reader identity because different readers can share a type number.
+Other readers retain the ordinary dynamic call.
 
 `data/json.ck` writes objects as JSON when the answer leaves. The database has judged a stored JSON value
 sound, so only its two ends are looked at here. A time in the usual spelling is judged eight octets at a time and any
