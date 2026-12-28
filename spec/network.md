@@ -101,7 +101,8 @@ a server that skips the proof while the URL holds a password is refused, and so 
 million rounds of PBKDF2, which would hold a worker too long. A sign-in that asks for an extension by `m=` is
 refused, as RFC 5802 says, and so is a salt that is not written exactly as base64 writes it. The statements are prepared
 together when a connection opens; one whose table was missing then is prepared again when it is asked for. The values of a request travel apart from the SQL. The connection is read-only, so a statement that writes is
-refused by the database; the routes that write have their own, opened with `network.linked-for-changes`. A lost connection is opened once more within the same request; when that does not
+refused by the database; the routes that write have their own, opened with `network.linked-for-changes`. How the
+database folds letters is asked once for each connection. A lost connection is opened once more within the same request; when that does not
 help, the answer is 503, and the worker asks the database again after a second. Opening a connection takes three
 seconds at most once the host's name is looked up. A code the database refuses with is written to standard error
 beside the statement's name.
