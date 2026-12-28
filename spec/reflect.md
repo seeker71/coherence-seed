@@ -203,7 +203,19 @@ earlier window cannot publish into a later one.
 
 ### Recording a generated call
 
-The Python runtime can record selected package functions as they run.
+The observation lenses record selected functions during ordinary calls.
+Generate the Python view with `ground/reflect-python.ck` in place of
+`nums/lang-python.ck`. For a thread's completed work use `form.drain()`
+in Python, `CallWindow.drain()` in Java, `CallWindow.Drain()` in C#
+or `observe::drain()` in Rust. TypeScript's `drain()` covers its module
+instance. A drain takes the accumulated window and starts another. Each
+retains up to 4096 entries and 4096 deliveries, with counts for omissions.
+Finish iterators before draining. Use explicit windows to separate
+interleaved work. Plain language views have no observation hooks.
+These windows may include private arguments' identifiers and actual
+return values. The caller chooses where to save them.
+
+The Python runtime also supports explicit selection.
 Generate `form.py` and `reflect.py` as described below. With both modules
 on the import path, a consumer can save the returns as numeric nodes.
 
@@ -298,7 +310,21 @@ Call `w := WordArithmetic.NewCallWindow(512)`, then
 `w.WrappingAdd(1, 2)`. Save `form.NodeRecords(w.Finish())` for replay with
 `./ck run nums/check-returns.ck`. The window belongs to one caller. Parallel
 readers use separate receivers. The runtime assigns serials across packages
-within one process. Ordinary package calls run without a receiver window.
+within one process. Each ordinary observed Go call owns its receiver
+until it publishes the completed window for its package. `TakeLastCall()`
+claims this slot once and returns nil when empty. Concurrent completions
+can replace it. Only a displaced, unclaimed window can supply storage
+for another call. The runtime clears its private values before reuse.
+
+The Go lens uses `(write.binders "form.Detached(" write.name ")")` to
+copy each input at the public boundary. Nested calls share private Form
+values. Each delivery keeps its value and the immediate call edge.
+The public result is a separate copy, so changing a returned slice
+cannot change the recorded result or the input. This relies on immutable
+Form values inside the observed call. Shared slices within a copied
+value remain shared, and cycles fault. `Finish()` constructs identifiers
+and reports. Explicit receivers still check retained results for
+mutation when closed.
 A selected body calls other selected functions through its receiver.
 An unselected helper ends that chain. A compiled loop records one entry,
 even when the source uses tail recursion. For a function returning several
@@ -799,7 +825,17 @@ with its old pin.
 ### Recording Form evaluation
 
 Load `nums/reflect.ck`, `nums/evaluate.ck` and `nums/evaluation-trace.ck`
-through `part.load`. Given an evaluator machine from `eval.start`, call
+through `part.load`. Ordinary `eval.run` returns the stopped machine
+without keeping a transition history. To record one walk, use
+`(eval.drive machine (list))` in its place. Keep the returned chain or
+serialize it with `bin.write`. Use `(eval.recorded-run chain)` to project
+the events and terminal machine without stepping again. The chain belongs
+to the caller and survives other evaluations. Storage grows with the
+walk. This records the independent NUMS interpreter. Validate a saved
+history with `eval.matches?` before relying on it. The
+[package selector](nums.md) can request this walk at a compiled call site.
+
+For bounded execution, given an evaluator machine from `eval.start`, call
 `(eval.capture machine limit)` to execute up to that many transitions.
 A zero limit preserves the machine. A negative limit faults. Done, broken
 and parked states stop the walk, including a request for an external
