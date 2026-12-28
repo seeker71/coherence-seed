@@ -1905,7 +1905,8 @@ check-header: ck
 	  cp -R .ck-header-stage "$$d/images"; for n in 2 3 4; do printf '(seq)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/lib$$n.ck"; done; \
 	  run() { env CK_MEMORY_BYTES=$(STAGE_BYTES) CK_IMAGES="$$d/images" CK_DIGESTS="$$d/digests" CK_FB=/ck.kept.$$$$ ./ck text lens/to-words.ck lens/all.ck "$$@" <lens/rows.ck | shasum -a 256; }; \
 	  share() { $(MAKE) -s ask Q="region(\"/ck.kept.$$$$\") saved(\"walked-share\")" | awk -F'\t' '{print $$1, ($$7 >= $$1 ? $$3 : 0)}'; $(call fb,drop /ck.kept.$$$$) > /dev/null 2>&1 || true; }; \
-	  r1=$$(run); s1=$$(share); f=$$(ls "$$d"/digests-code/*-lens); [ "$$(ls "$$d"/digests-code/*-lens | wc -l | tr -d ' ')" = 1 ] || { echo "header: the lens's code was not kept as one file by what it was made from"; exit 1; }; \
+	  r1=$$(run); s1=$$(share); f=$$(ls "$$d"/digests-code/*-lens 2> /dev/null || true); as=as; [ "$$r1" = "$$want" ] || as="otherwise than"; \
+	  [ "$$(printf '%s\n' "$$f" | grep -c .)" = 1 ] || { echo "header: the lens's code was not kept as one file by what it was made from: the run answered $$as the walker, steps walked and uses by code $$s1; its code folder and starts: $$(ls "$$d/digests-code" "$$d/images/coherence-seed-images" 2>&1 | tr '\n' ' ')"; exit 1; }; \
 	  cp "$$f" "$$d/kept"; touch -t 202001010000 "$$f"; touch -t 202001010001 "$$d/then"; \
 	  r2=$$(run "$$d/lib2.ck"); s2=$$(share); r2b=$$(run "$$d/lib2.ck"); s2b=$$(share); \
 	  hit=1; [ "$$f" -nt "$$d/then" ] && cmp -s "$$f" "$$d/kept" || hit=0; \
