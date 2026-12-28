@@ -3,13 +3,32 @@ const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'modu
 let nextReqId = 1;
 const pending = new Map();
 
+function rejectAllPending(reason) {
+  for (const [, p] of pending) {
+    p.reject(new Error(reason));
+  }
+  pending.clear();
+  const pill = document.getElementById('wasm-status');
+  if (pill) {
+    pill.textContent = `Worker error: ${reason}`;
+    pill.classList.remove('ok');
+    pill.classList.add('err');
+  }
+}
+
 worker.addEventListener('message', (ev) => {
-  const { id, ...rest } = ev.data;
+  const { id, ...rest } = ev.data || {};
   const p = pending.get(id);
   if (!p) return;
   pending.delete(id);
   if (rest.ok) p.resolve(rest);
   else p.reject(new Error(rest.error || 'WASM error'));
+});
+worker.addEventListener('error', (ev) => {
+  rejectAllPending(ev.message || 'Web Worker crashed');
+});
+worker.addEventListener('messageerror', () => {
+  rejectAllPending('Worker message deserialization failed');
 });
 
 function callWasm(payload) {
@@ -25,12 +44,168 @@ function announce(msg) {
   if (el) el.textContent = msg;
 }
 
+function escapeFormStr(s) {
+  return String(s ?? '')
+    .replace(/\\/g, '\\\\')
+    .replace(/"/g, '\\"')
+    .replace(/\r/g, '\\r')
+    .replace(/\n/g, '\\n')
+    .replace(/\t/g, '\\t');
+}
+
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  }[c]));
+}
+
+function renderKvGrid(el, pairs) {
+  if (!el) return;
+  const frag = document.createDocumentFragment();
+  for (const [k, v] of pairs) {
+    const kv = document.createElement('div');
+    kv.className = 'kv';
+    const kd = document.createElement('div');
+    kd.className = 'k';
+    kd.textContent = String(k);
+    const vd = document.createElement('div');
+    vd.className = 'v mono';
+    vd.textContent = String(v);
+    kv.append(kd, vd);
+    frag.append(kv);
+  }
+  el.replaceChildren(frag);
+}
+
+function renderBars(el, rows) {
+  if (!el) return;
+  const frag = document.createDocumentFragment();
+  for (const [name, val, max, cls, label, monoName = true] of rows) {
+    const row = document.createElement('div');
+    row.className = 'bar-row';
+    const nSpan = document.createElement('span');
+    if (monoName) nSpan.className = 'mono';
+    nSpan.textContent = String(name);
+    const track = document.createElement('div');
+    track.className = 'bar-track';
+    const fill = document.createElement('div');
+    fill.className = cls ? `bar-fill ${cls}` : 'bar-fill';
+    const pct = Math.max(2, Math.min(100, Math.round((val / Math.max(max, 1e-9)) * 100)));
+    fill.style.width = `${pct}%`;
+    track.append(fill);
+    const lSpan = document.createElement('span');
+    lSpan.className = 'mono';
+    lSpan.textContent = String(label);
+    row.append(nSpan, track, lSpan);
+    frag.append(row);
+  }
+  el.replaceChildren(frag);
+}
+
+function renderSelectOptions(selEl, items) {
+  if (!selEl) return;
+  const frag = document.createDocumentFragment();
+  for (const it of items) {
+    const opt = new Option(it.label, it.value);
+    if (it.params !== undefined) opt.dataset.params = String(it.params);
+    if (it.retType !== undefined) opt.dataset.retType = String(it.retType);
+    frag.append(opt);
+  }
+  selEl.replaceChildren(frag);
+}
+
+function safeAsync(fn, errOutId) {
+  return async (...args) => {
+    try {
+      return await fn(...args);
+    } catch (err) {
+      const msg = `Error: ${err?.message || err}`;
+      if (errOutId) {
+        const el = document.getElementById(errOutId);
+        if (el) el.textContent = msg;
+      }
+      announce(msg);
+      return null;
+    }
+  };
+}
+
+// Per-panel sequence counters to discard stale out-of-order worker responses
+const reqSeq = {
+  s1Token: 0, s1Sanskrit: 0, s1Ab: 0, s1Router: 0,
+  s2: 0, s3: 0, s4: 0, s6: 0, tone: 0, field: 0, jit: 0, jitRace: 0,
+};
+
 // ============================================================================
 // Accessible Tabs (supports focusgroup + keyboard fallback + #showcase=N hash)
 // ============================================================================
 const tablist = document.getElementById('showcase-tablist');
 const tabs = [...tablist.querySelectorAll('[role="tab"]')];
 const panels = tabs.map((t) => document.getElementById(t.dataset.panel));
+let wasmBootReady = false;
+const initializedTabs = new Set();
+
+function findTabByShowcase(sc) {
+  if (!sc) return null;
+  return tabs.find((t) => t.dataset.showcase === String(sc)) || null;
+}
+
+function getActiveShowcase() {
+  const active = tabs.find((t) => t.getAttribute('aria-selected') === 'true');
+  return active ? active.dataset.showcase : '1';
+}
+
+function ensureTabInitialized(sc) {
+  if (!wasmBootReady || !sc || initializedTabs.has(sc)) return Promise.resolve();
+  initializedTabs.add(sc);
+  switch (sc) {
+    case '1':
+      return Promise.all([
+        safeAsync(runTokenDispatch, 's1-token-out')(),
+        safeAsync(runSanskritRecipe, 's1-sanskrit-out')(),
+        safeAsync(() => runAbTrial('fast'), 's1-ab-out')(),
+        safeAsync(runLocalRouter, 's1-router-out')(),
+      ]);
+    case '2':
+      return safeAsync(runS2Pl, 's2-pl-rt')();
+    case '3':
+      return safeAsync(async () => {
+        const seq = ++reqSeq.s3;
+        const { elapsedMs, result } = await callWasm({ op: 'evalSample', samplePath: './samples/recursion.ck' });
+        if (seq !== reqSeq.s3) return;
+        loadS3Result('ground/recursion.ck', elapsedMs, result);
+      }, 's3-result')();
+    case '4':
+      return safeAsync(runS4, 's4-out')();
+    case '5':
+      return Promise.all([
+        safeAsync(() => updateCircle('reset'), 's5-circle-out')(),
+        safeAsync(() => updateRecovery('reset'), 's5-rec-out')(),
+      ]);
+    case '6':
+      return safeAsync(() => inspectIceSample('./samples/add.ck'), 's6-ice-out')();
+    case '7':
+      return Promise.all([
+        safeAsync(runLiveTone, 's7-tone-out')(),
+        safeAsync(() => runFieldPush(false), 's7-field-out')(),
+      ]);
+    case 'jit':
+      return safeAsync(async () => {
+        if (pendingSharedState?.showcase === 'jit' && pendingSharedState.code) {
+          await runJitCompile({ label: 'shared permalink', runWalker: true });
+        } else {
+          await runJitCompile({ samplePath: './samples/recursion.ck', defaultExport: 'recipe0', defaultArgs: '30', runWalker: true });
+          await runJitRace();
+        }
+      }, 'jit-wat-out')();
+    default:
+      return Promise.resolve();
+  }
+}
 
 function selectTab(tab, updateHash = true) {
   for (let i = 0; i < tabs.length; i++) {
@@ -49,6 +224,9 @@ function selectTab(tab, updateHash = true) {
   tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   if (updateHash && tab.dataset.showcase) {
     history.replaceState(null, '', `#showcase=${tab.dataset.showcase}`);
+  }
+  if (tab.dataset.showcase) {
+    ensureTabInitialized(tab.dataset.showcase);
   }
 }
 
@@ -73,29 +251,104 @@ panels.forEach((panel, idx) => {
   panel.addEventListener('beforematch', () => selectTab(tabs[idx]));
 });
 
+function encodeB64Url(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function decodeB64Url(b64) {
+  try {
+    const pad = b64.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((b64.length + 3) % 4);
+    const bin = atob(pad);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  } catch {
+    return null;
+  }
+}
+
+function bindCmdEnter(elId, fn) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  el.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey)) {
+      if (ev.isComposing || ev.keyCode === 229) return;
+      ev.preventDefault();
+      fn();
+    }
+  });
+}
+
+async function copyShareLink(hashStr, btnEl) {
+  const full = `${location.origin}${location.pathname}#${hashStr}`;
+  history.replaceState(null, '', `#${hashStr}`);
+  try {
+    await navigator.clipboard.writeText(full);
+    const orig = btnEl.textContent;
+    btnEl.textContent = '✓ Copied Link';
+    setTimeout(() => { btnEl.textContent = orig; }, 1600);
+  } catch {
+    announce(`Updated URL hash: #${hashStr}`);
+  }
+}
+
+let pendingSharedState = null;
+
 function syncFromHash() {
-  const m = location.hash.match(/showcase=([1-7]|jit)/);
-  if (m) {
-    const target = m[1] === 'jit' ? tabs[7] : tabs[Number(m[1]) - 1];
+  const raw = location.hash.replace(/^#/, '');
+  const params = new URLSearchParams(raw);
+  const sc = params.get('showcase');
+  const codeB64 = params.get('code');
+  if (codeB64) {
+    const decoded = decodeB64Url(codeB64);
+    if (decoded !== null) {
+      pendingSharedState = { showcase: sc, lang: params.get('lang'), code: decoded };
+      if (sc === '2') {
+        document.getElementById('s2-pl-src').value = decoded;
+        if (params.get('lang')) setS2SrcButtons(params.get('lang'));
+        if (wasmBootReady) safeAsync(runS2Pl, 's2-pl-rt')();
+      } else if (sc === 'jit') {
+        document.getElementById('jit-code').value = decoded;
+        if (wasmBootReady) safeAsync(() => runJitCompile({ label: 'shared permalink', runWalker: true }), 'jit-wat-out')();
+      }
+    }
+  }
+  if (sc) {
+    const target = findTabByShowcase(sc);
     if (target) selectTab(target, false);
   }
 }
 window.addEventListener('hashchange', syncFromHash);
-syncFromHash();
 
 // ============================================================================
 // Showcase 1: Executable Tokens, Sanskrit Word Recipes & Live A/B Swap
 // ============================================================================
 async function runTokenDispatch() {
-  const a = parseInt(document.getElementById('s1-a').value || '25', 10);
-  const b = parseInt(document.getElementById('s1-b').value || '5', 10);
+  const seq = ++reqSeq.s1Token;
+  const rawA = document.getElementById('s1-a').value.trim();
+  const rawB = document.getElementById('s1-b').value.trim();
+  const a = Number(rawA === '' ? '25' : rawA);
+  const b = Number(rawB === '' ? '5' : rawB);
+  const outEl = document.getElementById('s1-token-out');
+  if (!Number.isSafeInteger(a) || !Number.isSafeInteger(b)) {
+    outEl.textContent = 'Operands A and B must be safe integers.';
+    return;
+  }
   const code = `(call {x y | (x - y)} ${a} ${b})`;
   const { elapsedMs, result } = await callWasm({ op: 'evalWords', code });
+  if (seq !== reqSeq.s1Token) return;
+  if (!result.ok) {
+    outEl.textContent = `Evaluation error: ${result.error}`;
+    return;
+  }
   const val = result.output.words;
   let metalNote = 'Custom operand pair — Form recipe result feeds into next input frame.';
   if (a === 25 && b === 5) metalNote = 'Observed 8-lane Llama 3.2 3B Metal next token: 14 (matches greedy llama.cpp)';
   if (a === 25 && b === 3) metalNote = 'Observed 8-lane Llama 3.2 3B Metal next token: 56012 (matches greedy llama.cpp)';
-  document.getElementById('s1-token-out').textContent =
+  outEl.textContent =
     `Triggered token:    128006 -> Form recipe ${code}\n` +
     `WASM outcome:       ${result.kind} ${val}  (${elapsedMs} ms, ${result.fb.steps} steps)\n` +
     `Canonical print:    ${result.output.canonical}\n` +
@@ -104,20 +357,36 @@ async function runTokenDispatch() {
 }
 
 async function runSanskritRecipe() {
-  const sp = document.getElementById('s1-speaker').value.replace(/"/g, '\\"');
-  const pl = document.getElementById('s1-place').value.replace(/"/g, '\\"');
-  const day = parseInt(document.getElementById('s1-day').value || '100', 10);
+  const seq = ++reqSeq.s1Sanskrit;
+  const rawSp = document.getElementById('s1-speaker').value;
+  const rawPl = document.getElementById('s1-place').value;
+  const rawDay = document.getElementById('s1-day').value.trim();
+  const day = Number(rawDay === '' ? '100' : rawDay);
+  const outEl = document.getElementById('s1-sanskrit-out');
+  if (!Number.isSafeInteger(day)) {
+    outEl.textContent = 'Day must be a safe integer.';
+    return;
+  }
+  const sp = escapeFormStr(rawSp);
+  const pl = escapeFormStr(rawPl);
   const code = `(tuple "${sp}" "${pl}" (${day} + 1))`;
   const { elapsedMs, result } = await callWasm({ op: 'evalWords', code });
-  document.getElementById('s1-sanskrit-out').textContent =
+  if (seq !== reqSeq.s1Sanskrit) return;
+  if (!result.ok) {
+    outEl.textContent = `Evaluation error: ${result.error}`;
+    return;
+  }
+  outEl.textContent =
     `Utterance:     अहम् अत्र। श्वः।  (I here. Tomorrow.)\n` +
     `Context node:  (sa.context "${sp}" "Ravi" "${pl}" ${day})\n` +
     `WASM resolved: ${result.output.words}  (${elapsedMs} ms)\n` +
-    `Gloss output:  ${sp} ${pl}। ${day + 1}।\n` +
+    `Gloss output:  ${rawSp} ${rawPl}। ${day + 1}।\n` +
     `Content ID:    ${result.output.sha256}`;
 }
 
 async function runAbTrial(mode) {
+  const seq = ++reqSeq.s1Ab;
+  const outEl = document.getElementById('s1-ab-out');
   const samples = [5, 10, 15, 20, 25, 30, 35, 40];
   let lines = [];
   let mismatches = [];
@@ -134,6 +403,11 @@ async function runAbTrial(mode) {
       callWasm({ op: 'evalWords', code: baseCode }),
       callWasm({ op: 'evalWords', code: candCode }),
     ]);
+    if (seq !== reqSeq.s1Ab) return;
+    if (!bRes.result.ok || !cRes.result.ok) {
+      outEl.textContent = `A/B eval error: ${bRes.result.error || cRes.result.error}`;
+      return;
+    }
     incSteps += bRes.result.fb.steps;
     candSteps += cRes.result.fb.steps;
     const same = bRes.result.output.sha256 === cRes.result.output.sha256;
@@ -145,26 +419,26 @@ async function runAbTrial(mode) {
   }
   const decision = mismatches.length > 0 ? 'dropped (first mismatch)' : candSteps < incSteps ? 'kept (faster + 0 mismatches)' : 'dropped (slower than incumbent)';
   const idLabel = mode === 'fast' ? '#1200' : mode === 'slow' ? '#1201' : '#1202';
-  document.getElementById('s1-ab-out').textContent =
+  outEl.textContent =
     `Live A/B Trial ${idLabel} — executed in ck.wasm:\n` +
     lines.join('\n') + '\n' +
     `Verdict: ${decision} | total steps: incumbent=${incSteps}, candidate=${candSteps}`;
 }
 
-document.getElementById('s1-run-token').addEventListener('click', runTokenDispatch);
-document.getElementById('s1-preset-20').addEventListener('click', () => {
+document.getElementById('s1-run-token').addEventListener('click', safeAsync(runTokenDispatch, 's1-token-out'));
+document.getElementById('s1-preset-20').addEventListener('click', safeAsync(async () => {
   document.getElementById('s1-a').value = 25;
   document.getElementById('s1-b').value = 5;
-  runTokenDispatch();
-});
-document.getElementById('s1-preset-22').addEventListener('click', () => {
+  await runTokenDispatch();
+}, 's1-token-out'));
+document.getElementById('s1-preset-22').addEventListener('click', safeAsync(async () => {
   document.getElementById('s1-a').value = 25;
   document.getElementById('s1-b').value = 3;
-  runTokenDispatch();
-});
-document.getElementById('s1-run-sanskrit').addEventListener('click', runSanskritRecipe);
+  await runTokenDispatch();
+}, 's1-token-out'));
+document.getElementById('s1-run-sanskrit').addEventListener('click', safeAsync(runSanskritRecipe, 's1-sanskrit-out'));
 for (const btn of document.querySelectorAll('[data-ab]')) {
-  btn.addEventListener('click', () => runAbTrial(btn.dataset.ab));
+  btn.addEventListener('click', safeAsync(() => runAbTrial(btn.dataset.ab), 's1-ab-out'));
 }
 
 // Live Form Arithmetic Short-Circuit & 4-Model Local Router (model/calculate.ck + model/router.ck)
@@ -207,6 +481,7 @@ function infixMathToForm(expr) {
 }
 
 async function runLocalRouter() {
+  const seq = ++reqSeq.s1Router;
   const prompt = (document.getElementById('s1-router-prompt').value || '').trim();
   const barsEl = document.getElementById('s1-router-bars');
   const outEl = document.getElementById('s1-router-out');
@@ -216,47 +491,47 @@ async function runLocalRouter() {
     try { formCode = infixMathToForm(m[1]); } catch { formCode = null; }
     if (formCode) {
       const { elapsedMs, result } = await callWasm({ op: 'evalWords', code: formCode });
-      barsEl.innerHTML = [
-        ['Form (native)', 39, 44431, 'ok', '39 ms · 100%'],
-        ['qwen38-q8', 15150, 44431, '', '15,150 ms · 4/5'],
-        ['ds41flash', 22465, 44431, '', '22,465 ms · 4/5'],
-        ['qwen38-q4', 22962, 44431, 'warn', '22,962 ms · 4/5'],
-        ['llama-q4', 44431, 44431, 'err', '44,431 ms · 1/5'],
-      ].map(([name, val, max, cls, lbl]) => {
-        const pct = Math.max(2, Math.round((val / max) * 100));
-        return `<div class="bar-row"><span class="mono">${name}</span><div class="bar-track"><div class="bar-fill ${cls}" style="width:${pct}%"></div></div><span class="mono">${lbl}</span></div>`;
-      }).join('');
+      if (seq !== reqSeq.s1Router) return;
+      if (!result.ok) {
+        outEl.textContent = `Form evaluation error: ${result.error}`;
+        return;
+      }
+      renderBars(barsEl, [
+        ['Form (native)', 39, 44431, 'ok', '39 ms · 100% (recorded)'],
+        ['qwen38-q8', 15150, 44431, '', '15,150 ms · 4/5 (recorded)'],
+        ['ds41flash', 22465, 44431, '', '22,465 ms · 4/5 (recorded)'],
+        ['qwen38-q4', 22962, 44431, 'warn', '22,962 ms · 4/5 (recorded)'],
+        ['llama-q4', 44431, 44431, 'err', '44,431 ms · 1/5 (recorded)'],
+      ]);
       outEl.textContent =
-        `{"model":"Form","source":"computed","status":"stop","text":"${result.output.words}","wasm_ms":${elapsedMs},"native_local_ask_ms":39}\n` +
-        `Form expression:  ${formCode}\n` +
+        `{"model":"Form","source":"computed","status":"stop","text":${JSON.stringify(result.output.words)},"wasm_ms":${elapsedMs},"native_local_ask_ms":39}\n` +
+        `Form expression:  ${formCode}  (evaluated live in ck.wasm)\n` +
         `Content SHA-256:  ${result.output.sha256}\n` +
-        `Zero neural weights loaded — 388× faster than qwen38-q8 (15,150 ms) with exact integer certainty.`;
+        `Comparison bars show recorded Apple Silicon Metal exam runs (388× faster than qwen38-q8's 15,150 ms).`;
       return;
     }
   }
   const isCode = /\b(rust|python|function|parse|code|sql|compile|algorithm)\b/i.test(prompt);
   const task = isCode ? 'code' : prompt.length > 140 ? 'summary' : 'knowledge';
   const chosen = prompt.length > 140 ? 'ds41flash' : 'qwen38-q8';
-  barsEl.innerHTML = [
+  renderBars(barsEl, [
     ['qwen38-q8', 80, 100, chosen === 'qwen38-q8' ? 'ok' : '', 'chat·learn·lens'],
     ['qwen38-q4', 75, 100, '', 'chat·learn·lens'],
     ['ds41flash', 85, 100, chosen === 'ds41flash' ? 'ok' : '', 'long·messages'],
     ['llama-q4', 40, 100, 'warn', 'chat·learn'],
-  ].map(([name, val, max, cls, lbl]) =>
-    `<div class="bar-row"><span class="mono">${name}</span><div class="bar-track"><div class="bar-fill ${cls}" style="width:${val}%"></div></div><span class="mono">${lbl}</span></div>`
-  ).join('');
+  ]);
   outEl.textContent =
-    `{"task":"${task}","model":"${chosen}","placement":"cold","router":"Form"}\n` +
+    `{"task":"${task}","model":"${chosen}","placement":"cold","router":"client-mirror"}\n` +
     `Eligible native Metal models: qwen38-q8 (27B Q8), qwen38-q4 (27B Q4), ds41flash (DeepSeek), llama-q4 (3B).\n` +
-    `Run locally via: printf '{"prompt":"${prompt.replace(/"/g, '\\"')}","max_tokens":96}\\n' | make -s local-route`;
+    `Run locally via: printf '{"prompt":${JSON.stringify(prompt)},"max_tokens":96}\\n' | make -s local-route`;
 }
 
-document.getElementById('s1-router-run').addEventListener('click', runLocalRouter);
+document.getElementById('s1-router-run').addEventListener('click', safeAsync(runLocalRouter, 's1-router-out'));
 for (const btn of document.querySelectorAll('[data-router-preset]')) {
-  btn.addEventListener('click', () => {
+  btn.addEventListener('click', safeAsync(async () => {
     document.getElementById('s1-router-prompt').value = btn.dataset.routerPreset;
-    runLocalRouter();
-  });
+    await runLocalRouter();
+  }, 's1-router-out'));
 }
 
 // ============================================================================
@@ -369,7 +644,12 @@ def euclid_gcd(a: int, b: int) -> int:
 let currentS2SrcLang = 'python';
 let currentS2Target = 'csharp';
 let lastS2PlResult = null;
-let tourRunning = false;
+let currentPlModuleId = 0;
+let tourToken = 0;
+
+function cancelTour() {
+  tourToken++;
+}
 
 function setS2SrcButtons(lang) {
   currentS2SrcLang = lang;
@@ -404,8 +684,10 @@ function renderS2TargetView() {
 }
 
 async function runS2Pl() {
+  const seq = ++reqSeq.s2;
   const src = document.getElementById('s2-pl-src').value;
   const { elapsedMs, result } = await callWasm({ op: 'plToNums', lang: currentS2SrcLang, code: src });
+  if (seq !== reqSeq.s2) return;
   lastS2PlResult = result;
   const kpisEl = document.getElementById('s2-pl-kpis');
   const rtEl = document.getElementById('s2-pl-rt');
@@ -414,24 +696,28 @@ async function runS2Pl() {
   const execOut = document.getElementById('s2-wasm-out');
 
   if (!result.ok) {
-    kpisEl.innerHTML = '';
+    currentPlModuleId = 0;
+    kpisEl.replaceChildren();
     rtEl.textContent = `Parse error (${currentS2SrcLang}): ${result.error}`;
     document.getElementById('s2-pl-view').textContent = '';
+    selEl.replaceChildren();
     execBtn.disabled = true;
+    const dlCkBtn = document.getElementById('s2-pl-download-ck');
+    if (dlCkBtn) dlCkBtn.disabled = true;
     return;
   }
 
   const st = result.structure;
   const exactCount = (result.roundTrip || []).filter((x) => x.exactMatch).length;
   const totalRt = (result.roundTrip || []).length;
-  kpisEl.innerHTML = [
+  renderKvGrid(kpisEl, [
     ['NUMS Nodes', result.nums.nodes],
     ['CKNODES', `${result.nums.cknodesBytes} B`],
     ['Structure', `${st.interfaces}I · ${st.classes}C · ${st.fields}F · ${st.methods}M · ${st.functions}Fn`],
     ['Docs Kept', st.docs],
     ['Round-Trip', `${exactCount}/${totalRt} EXACT`],
     ['Elapsed', `${elapsedMs} ms`],
-  ].map(([k, v]) => `<div class="kv"><div class="k">${k}</div><div class="v mono">${v}</div></div>`).join('');
+  ]);
 
   const rtLines = (result.roundTrip || []).map((x) =>
     `  ${x.lang.padEnd(11)} -> ${(x.sha256 || '').slice(0, 32)}… [${x.exactMatch ? 'EXACT MATCH' : `DIFF: ${x.error || 'mismatch'}`}]`
@@ -445,9 +731,16 @@ async function runS2Pl() {
   renderS2TargetView();
 
   if (result.wasm && result.wasm.compiled && result.wasm.exports.length > 0) {
-    selEl.innerHTML = result.wasm.exports
-      .map((e) => `<option value="${e.wasmName}" data-params="${e.params.length}">${e.displayName}(${e.params.join(', ')})</option>`)
-      .join('');
+    currentPlModuleId = result.wasm.moduleId || 0;
+    renderSelectOptions(
+      selEl,
+      result.wasm.exports.map((e) => ({
+        value: e.wasmName,
+        label: `${e.displayName}(${e.params.join(', ')}) -> ${e.retType || 'int'}`,
+        params: e.params.length,
+        retType: e.retType || 'int',
+      }))
+    );
     execBtn.disabled = false;
     const first = result.wasm.exports[0];
     document.getElementById('s2-wasm-args').value =
@@ -458,17 +751,22 @@ async function runS2Pl() {
       `Compiled ${result.wasm.exports.length} export(s) to ${result.wasm.bytes} B live WebAssembly 1.0 directly from ${result.sourceLang} -> NUMS.\n` +
       `Click "Execute in Live Dynamic WASM" to run natively in the browser.`;
   } else {
-    selEl.innerHTML = '';
+    currentPlModuleId = 0;
+    selEl.replaceChildren();
     execBtn.disabled = true;
     execOut.textContent = 'No pure i64/bool exports compiled.';
   }
+  const dlCkBtn = document.getElementById('s2-pl-download-ck');
+  if (dlCkBtn) dlCkBtn.disabled = !result.nums?.cknodesHex;
   announce(`Lowered ${result.sourceLang} package to ${result.nums.nodes} NUMS nodes with ${exactCount}/${totalRt} round-trip invariance`);
 }
 
 document.getElementById('s2-pl-src').value = S2_DEFAULT_PY;
+document.getElementById('s2-pl-src').addEventListener('input', cancelTour);
 
 for (const btn of document.querySelectorAll('[data-s2-preset]')) {
-  btn.addEventListener('click', () => {
+  btn.addEventListener('click', safeAsync(async () => {
+    cancelTour();
     const key = btn.dataset.s2Preset;
     for (const b of document.querySelectorAll('[data-s2-preset]')) {
       b.setAttribute('aria-pressed', String(b === btn));
@@ -476,18 +774,22 @@ for (const btn of document.querySelectorAll('[data-s2-preset]')) {
     document.getElementById('s2-pl-src').value = S2_PRESETS[key];
     setS2SrcButtons('python');
     document.getElementById('s2-tour-log').textContent = '';
-    runS2Pl();
-  });
+    await runS2Pl();
+  }, 's2-pl-rt'));
 }
 
 async function runS2ChainTour() {
-  if (tourRunning || !lastS2PlResult || !lastS2PlResult.ok) return;
-  tourRunning = true;
+  if (!lastS2PlResult || !lastS2PlResult.ok) {
+    await runS2Pl();
+    if (!lastS2PlResult || !lastS2PlResult.ok) return;
+  }
+  const myToken = ++tourToken;
   const logEl = document.getElementById('s2-tour-log');
   const chain = ['python', 'csharp', 'java', 'typescript', 'rust', 'go'];
   const baselineSha = lastS2PlResult.nums.sha256;
   let hops = [];
   for (let i = 0; i < chain.length; i++) {
+    if (myToken !== tourToken) return;
     const lang = chain[i];
     const nextTgt = chain[(i + 1) % chain.length];
     if (lastS2PlResult.views[lang]) {
@@ -496,24 +798,25 @@ async function runS2ChainTour() {
     setS2SrcButtons(lang);
     setS2TargetButtons(nextTgt);
     await runS2Pl();
+    if (myToken !== tourToken) return;
     const ok = lastS2PlResult.ok && lastS2PlResult.nums.sha256 === baselineSha;
     hops.push(`${lang.toUpperCase()}${ok ? '✓' : '✗'}`);
     logEl.textContent = `6-Hop Chain: ${hops.join(' → ')} | Unbroken NUMS SHA-256: ${baselineSha.slice(0, 20)}…`;
     await new Promise((r) => setTimeout(r, 220));
   }
-  tourRunning = false;
 }
-document.getElementById('s2-pl-tour').addEventListener('click', runS2ChainTour);
+document.getElementById('s2-pl-tour').addEventListener('click', safeAsync(runS2ChainTour, 's2-pl-rt'));
 
 for (const btn of document.querySelectorAll('[data-s2-src]')) {
-  btn.addEventListener('click', () => {
+  btn.addEventListener('click', safeAsync(async () => {
+    cancelTour();
     const newLang = btn.dataset.s2Src;
     if (lastS2PlResult && lastS2PlResult.ok && lastS2PlResult.views[newLang]) {
       document.getElementById('s2-pl-src').value = lastS2PlResult.views[newLang];
     }
     setS2SrcButtons(newLang);
-    runS2Pl();
-  });
+    await runS2Pl();
+  }, 's2-pl-rt'));
 }
 
 for (const btn of document.querySelectorAll('[data-s2-tgt]')) {
@@ -523,8 +826,33 @@ for (const btn of document.querySelectorAll('[data-s2-tgt]')) {
   });
 }
 
-document.getElementById('s2-pl-run').addEventListener('click', runS2Pl);
-document.getElementById('s2-pl-bounce').addEventListener('click', () => {
+document.getElementById('s2-pl-run').addEventListener('click', safeAsync(() => {
+  cancelTour();
+  return runS2Pl();
+}, 's2-pl-rt'));
+bindCmdEnter('s2-pl-src', safeAsync(() => {
+  cancelTour();
+  return runS2Pl();
+}, 's2-pl-rt'));
+document.getElementById('s2-pl-download-ck').addEventListener('click', () => {
+  const hex = lastS2PlResult?.nums?.cknodesHex;
+  if (!hex) return;
+  const bytes = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  const blob = new Blob([bytes], { type: 'application/octet-stream' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${(lastS2PlResult.packageName || 'package').replace(/[^a-zA-Z0-9_-]+/g, '_')}.ck`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+document.getElementById('s2-share-btn').addEventListener('click', (e) => {
+  const code = document.getElementById('s2-pl-src').value;
+  copyShareLink(`showcase=2&lang=${encodeURIComponent(currentS2SrcLang)}&code=${encodeB64Url(code)}`, e.currentTarget);
+});
+document.getElementById('s2-pl-bounce').addEventListener('click', safeAsync(async () => {
+  cancelTour();
   const plLangs = ['python', 'csharp', 'java', 'typescript', 'rust', 'go'];
   if (!lastS2PlResult || !lastS2PlResult.ok) return;
   const nextSrc = plLangs.includes(currentS2Target) ? currentS2Target : 'rust';
@@ -532,8 +860,8 @@ document.getElementById('s2-pl-bounce').addEventListener('click', () => {
   setS2SrcButtons(nextSrc);
   const nextTgt = plLangs[(plLangs.indexOf(nextSrc) + 1) % plLangs.length];
   setS2TargetButtons(nextTgt);
-  runS2Pl();
-});
+  await runS2Pl();
+}, 's2-pl-rt'));
 
 document.getElementById('s2-wasm-export').addEventListener('change', () => {
   const sel = document.getElementById('s2-wasm-export');
@@ -555,7 +883,7 @@ document.getElementById('s2-wasm-exec').addEventListener('click', async () => {
     return;
   }
   try {
-    const { result } = await callWasm({ op: 'invokePlWasm', exportName, args });
+    const { result } = await callWasm({ op: 'invokePlWasm', exportName, args, moduleId: currentPlModuleId });
     document.getElementById('s2-wasm-out').textContent =
       `Source PL (${currentS2SrcLang}) -> NUMS -> Dynamic WASM (${result.wasmBytes} B):\n` +
       `${label} with (${result.args.join(', ')}) => ${result.value}  (${result.runMs} ms)`;
@@ -607,26 +935,22 @@ function renderS3Frame(idx) {
   slider.value = String(i);
   document.getElementById('s3-frame-label').textContent = `${i + 1} / ${s3Frames.length}`;
   renderS3Sparkline(i);
-  document.getElementById('s3-kpis').innerHTML = [
+  renderKvGrid(document.getElementById('s3-kpis'), [
     ['Step', f.step],
     ['Mode', f.mode],
     ['Nodes', f.nodes],
     ['Frames', f.frames],
     ['Choices', f.choices],
     ['Trail', f.trail],
-  ].map(([k, v]) => `<div class="kv"><div class="k">${k}</div><div class="v mono">${v}</div></div>`).join('');
+  ]);
 
-  const bars = [
-    ['nodes', f.nodes, Math.max(s3Peak.nodes, 1), ''],
-    ['leaf-bytes', f.leafBytes, Math.max(s3Peak.leafBytes, 1), 'ok'],
-    ['children', f.children, Math.max(s3Peak.children, 1), ''],
-    ['call frames', f.frames, Math.max(s3Peak.frames, 1), 'warn'],
-    ['choice-points', f.choices, Math.max(s3Peak.choices, 1), 'err'],
-  ];
-  document.getElementById('s3-bars').innerHTML = bars.map(([name, val, max, cls]) => {
-    const pct = Math.min(100, Math.round((val / max) * 100));
-    return `<div class="bar-row"><span class="mono">${name}</span><div class="bar-track"><div class="bar-fill ${cls}" style="width:${pct}%"></div></div><span class="mono">${val}</span></div>`;
-  }).join('');
+  renderBars(document.getElementById('s3-bars'), [
+    ['nodes', f.nodes, Math.max(s3Peak.nodes, 1), '', f.nodes],
+    ['leaf-bytes', f.leafBytes, Math.max(s3Peak.leafBytes, 1), 'ok', f.leafBytes],
+    ['children', f.children, Math.max(s3Peak.children, 1), '', f.children],
+    ['call frames', f.frames, Math.max(s3Peak.frames, 1), 'warn', f.frames],
+    ['choice-points', f.choices, Math.max(s3Peak.choices, 1), 'err', f.choices],
+  ]);
   document.getElementById('s3-expr').textContent =
     `at:   ${f.expr}\n` +
     `note: ${f.note || '(stepping)'} | cells=${f.cells} | bindings=${f.bindings} | after-queue=${f.afterQ}`;
@@ -659,22 +983,28 @@ function loadS3Result(label, elapsedMs, result) {
 }
 
 for (const btn of document.querySelectorAll('[data-s3-sample]')) {
-  btn.addEventListener('click', async () => {
+  btn.addEventListener('click', safeAsync(async () => {
+    const seq = ++reqSeq.s3;
     const path = btn.dataset.s3Sample;
     const { elapsedMs, result } = await callWasm({ op: 'evalSample', samplePath: path });
+    if (seq !== reqSeq.s3) return;
     loadS3Result(path.replace('./samples/', 'ground/'), elapsedMs, result);
-  });
+  }, 's3-result'));
 }
-document.getElementById('s3-run-custom').addEventListener('click', async () => {
+document.getElementById('s3-run-custom').addEventListener('click', safeAsync(async () => {
+  const seq = ++reqSeq.s3;
   const code = document.getElementById('s3-code').value;
   const { elapsedMs, result } = await callWasm({ op: 'evalWords', code });
+  if (seq !== reqSeq.s3) return;
   loadS3Result('custom Form expression', elapsedMs, result);
-});
+}, 's3-result'));
+bindCmdEnter('s3-code', () => document.getElementById('s3-run-custom').click());
 document.getElementById('s3-slider').addEventListener('input', (e) => renderS3Frame(Number(e.target.value)));
 document.getElementById('s3-prev').addEventListener('click', () => renderS3Frame(Number(document.getElementById('s3-slider').value) - 1));
 document.getElementById('s3-next').addEventListener('click', () => renderS3Frame(Number(document.getElementById('s3-slider').value) + 1));
 document.getElementById('s3-play').addEventListener('click', () => {
   if (s3Timer) { clearInterval(s3Timer); s3Timer = null; return; }
+  if (!s3Frames.length) return;
   let i = 0;
   renderS3Frame(0);
   s3Timer = setInterval(() => {
@@ -703,7 +1033,7 @@ function renderS4FlowSvg(result) {
   const cuts = fb.cuts || 0;
   const af = fb.afterFired || 0;
   const ad = fb.afterDropped || 0;
-  const ans = String(result.output?.words || '').replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c])).slice(0, 26);
+  const ans = escapeHtml(String(result.output?.words || '').slice(0, 26));
   const outcomeColor = result.kind === 'node' ? '#3fb97a' : result.kind === 'nothing' ? '#f0b44c' : '#f47067';
   const branchTopLabel = cuts > 0 && rb > 0
     ? `cut ×${cuts} · fail ×${rb}${ad > 0 ? ` · drop ×${ad}` : ''}`
@@ -718,34 +1048,37 @@ function renderS4FlowSvg(result) {
     `<defs><marker id="s4arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#94a3b8"/></marker></defs>` +
     `<rect x="10" y="48" width="84" height="36" rx="7" fill="#1e293b" stroke="#58a6ff" stroke-width="1.5"/>` +
     `<text x="52" y="64" text-anchor="middle" fill="#e2e8f0" font-size="10.5" font-weight="700">Offer</text>` +
-    `<text x="52" y="77" text-anchor="middle" fill="#94a3b8" font-size="9">steps=${fb.steps || 0}</text>` +
+    `<text x="52" y="77" text-anchor="middle" fill="#94a3b8" font-size="9">steps=${Number(fb.steps || 0)}</text>` +
     `<path d="M94,58 C120,30 142,24 166,24" fill="none" stroke="${branchTopStroke}" stroke-width="1.8" stroke-dasharray="${rb > 0 || cuts > 0 ? '4,3' : ''}" marker-end="url(#s4arr)"/>` +
     `<rect x="168" y="8" width="136" height="32" rx="7" fill="#171923" stroke="${branchTopStroke}" stroke-width="1.4"/>` +
-    `<text x="236" y="28" text-anchor="middle" fill="${branchTopStroke}" font-size="9.5" font-weight="600">${branchTopLabel}</text>` +
+    `<text x="236" y="28" text-anchor="middle" fill="${branchTopStroke}" font-size="9.5" font-weight="600">${escapeHtml(branchTopLabel)}</text>` +
     `<path d="M94,74 C122,96 142,102 166,102" fill="none" stroke="#3fb97a" stroke-width="1.8" marker-end="url(#s4arr)"/>` +
     `<rect x="168" y="86" width="136" height="32" rx="7" fill="#11241c" stroke="#3fb97a" stroke-width="1.5"/>` +
-    `<text x="236" y="106" text-anchor="middle" fill="#86efac" font-size="9.5" font-weight="600">Settled (${settleLabel})</text>` +
+    `<text x="236" y="106" text-anchor="middle" fill="#86efac" font-size="9.5" font-weight="600">Settled (${escapeHtml(settleLabel)})</text>` +
     `<path d="M304,102 C322,102 326,66 342,66" fill="none" stroke="${outcomeColor}" stroke-width="1.8" marker-end="url(#s4arr)"/>` +
     `<rect x="344" y="42" width="108" height="48" rx="8" fill="#0f172a" stroke="${outcomeColor}" stroke-width="1.8"/>` +
-    `<text x="398" y="60" text-anchor="middle" fill="${outcomeColor}" font-size="10" font-weight="700">${result.kind.toUpperCase()}</text>` +
+    `<text x="398" y="60" text-anchor="middle" fill="${outcomeColor}" font-size="10" font-weight="700">${escapeHtml(String(result.kind || '').toUpperCase())}</text>` +
     `<text x="398" y="76" text-anchor="middle" fill="#f8fafc" font-size="9.5" font-family="ui-monospace,monospace">${ans}</text>`;
 }
 
 async function runS4() {
+  const seq = ++reqSeq.s4;
   const code = document.getElementById('s4-code').value;
   const { elapsedMs, result } = await callWasm({ op: 'evalWords', code });
+  if (seq !== reqSeq.s4) return;
   if (!result.ok) {
+    document.getElementById('s4-kpis').replaceChildren();
     document.getElementById('s4-out').textContent = `Parse error: ${result.error}`;
     return;
   }
-  document.getElementById('s4-kpis').innerHTML = [
+  renderKvGrid(document.getElementById('s4-kpis'), [
     ['Outcome', result.kind],
     ['Steps', result.fb.steps],
     ['Rollbacks', result.fb.rollbacks],
     ['Cuts', result.fb.cuts],
     ['After Fired', result.fb.afterFired],
     ['After Dropped', result.fb.afterDropped],
-  ].map(([k, v]) => `<div class="kv"><div class="k">${k}</div><div class="v mono">${v}</div></div>`).join('');
+  ]);
   renderS4FlowSvg(result);
   document.getElementById('s4-out').textContent =
     `Answer (${elapsedMs} ms): ${result.output.words}\n` +
@@ -754,12 +1087,13 @@ async function runS4() {
 }
 
 for (const btn of document.querySelectorAll('[data-s4]')) {
-  btn.addEventListener('click', () => {
+  btn.addEventListener('click', safeAsync(async () => {
     document.getElementById('s4-code').value = S4_PRESETS[btn.dataset.s4];
-    runS4();
-  });
+    await runS4();
+  }, 's4-out'));
 }
-document.getElementById('s4-run').addEventListener('click', runS4);
+document.getElementById('s4-run').addEventListener('click', safeAsync(runS4, 's4-out'));
+bindCmdEnter('s4-code', safeAsync(runS4, 's4-out'));
 
 // ============================================================================
 // Showcase 5: Sovereign Consent State Machine & Rank Adapter Bars
@@ -768,14 +1102,19 @@ const circleState = { shared: false, listening: false, paused: false, log: [] };
 
 async function updateCircle(action) {
   const priv = document.getElementById('s5-private').value;
-  const ex = document.getElementById('s5-excerpt').value.replace(/"/g, '\\"');
+  const rawEx = document.getElementById('s5-excerpt').value;
+  const ex = escapeFormStr(rawEx);
   const { result } = await callWasm({ op: 'evalWords', code: `"${ex}"` });
+  if (!result.ok) {
+    document.getElementById('s5-circle-out').textContent = `WASM hash error: ${result.error}`;
+    return;
+  }
   const excerptId = result.output.sha256.slice(0, 24);
   if (action === 'reset') {
     circleState.shared = false;
     circleState.listening = false;
     circleState.paused = false;
-    circleState.log = ['Circle established (Alice + Bob Ed25519 peer.roster). Private journal stays local.'];
+    circleState.log = ['Circle established (client-side mirror of satsang/ rules; SHA-256 IDs computed live in ck.wasm).'];
   } else if (action === 'grant') {
     circleState.shared = true;
     circleState.log.push(`Alice signed ACTION=share for excerpt SHA-256 ${excerptId}… (private line never included).`);
@@ -793,7 +1132,7 @@ async function updateCircle(action) {
     } else if (circleState.paused || !circleState.listening) {
       circleState.log.push('Broker circle-read -> REFUSED: fault inbox.paused (#1801439850948198464).');
     } else {
-      circleState.log.push(`Broker circle-read -> DELIVERED: Alice (first-person account): "${document.getElementById('s5-excerpt').value}"`);
+      circleState.log.push(`Broker circle-read -> DELIVERED: Alice (first-person account): "${rawEx}"`);
     }
   }
   document.getElementById('s5-circle-out').textContent =
@@ -803,13 +1142,13 @@ async function updateCircle(action) {
     circleState.log.join('\n');
 }
 
-document.getElementById('s5-grant').addEventListener('click', () => updateCircle('grant'));
-document.getElementById('s5-listen').addEventListener('click', () => updateCircle('listen'));
-document.getElementById('s5-read').addEventListener('click', () => updateCircle('read'));
-document.getElementById('s5-pause').addEventListener('click', () => updateCircle('pause'));
-document.getElementById('s5-reset').addEventListener('click', () => updateCircle('reset'));
+document.getElementById('s5-grant').addEventListener('click', safeAsync(() => updateCircle('grant'), 's5-circle-out'));
+document.getElementById('s5-listen').addEventListener('click', safeAsync(() => updateCircle('listen'), 's5-circle-out'));
+document.getElementById('s5-read').addEventListener('click', safeAsync(() => updateCircle('read'), 's5-circle-out'));
+document.getElementById('s5-pause').addEventListener('click', safeAsync(() => updateCircle('pause'), 's5-circle-out'));
+document.getElementById('s5-reset').addEventListener('click', safeAsync(() => updateCircle('reset'), 's5-circle-out'));
 
-// Owner Key Recovery simulator (spec/key-recovery.md)
+// Owner Key Recovery simulator (client-side mirror of spec/key-recovery.md + live ck.wasm SHA-256)
 const recState = { enrolled: false, cancelled: false, rotated: false, charterId: '', successorId: '', log: [] };
 
 async function updateRecovery(action) {
@@ -819,9 +1158,13 @@ async function updateRecovery(action) {
     recState.rotated = false;
     recState.charterId = '';
     recState.successorId = '';
-    recState.log = ['Episode 0 pristine: owner, listener, and independent delegate hold 3 distinct Ed25519 keys.'];
+    recState.log = ['Episode 0 pristine (client-side mirror of recovery/ rules; charter/successor SHA-256 computed in ck.wasm).'];
   } else if (action === 'enroll') {
     const { result } = await callWasm({ op: 'evalWords', code: '(tuple "rekey.charter" "Alice" "satsang-demo" "delegate-pub-1")' });
+    if (!result.ok) {
+      document.getElementById('s5-rec-out').textContent = `WASM error: ${result.error}`;
+      return;
+    }
     recState.enrolled = true;
     recState.cancelled = false;
     recState.charterId = result.output.sha256;
@@ -844,9 +1187,13 @@ async function updateRecovery(action) {
       recState.log.push(`recovery/apply.ck -> Idempotent: successor roster ${recState.successorId.slice(0, 20)}… already active.`);
     } else {
       const { result } = await callWasm({ op: 'evalWords', code: '(tuple "peer.roster" "episode-1-fresh" "Alice-new-key" "Bob-listener")' });
+      if (!result.ok) {
+        document.getElementById('s5-rec-out').textContent = `WASM error: ${result.error}`;
+        return;
+      }
       recState.rotated = true;
       recState.successorId = result.output.sha256;
-      recState.log.push(`recovery/apply.ck -> VERIFIED dual signatures (delegate + replacement key). Retired episode 0 archived.`);
+      recState.log.push('recovery/apply.ck -> VERIFIED dual signatures (delegate + replacement key). Retired episode 0 archived.');
       recState.log.push(`Successor Roster ID: ${recState.successorId}`);
     }
   }
@@ -858,19 +1205,17 @@ async function updateRecovery(action) {
     `\n` + recState.log.join('\n');
 }
 
-document.getElementById('s5-rec-enroll').addEventListener('click', () => updateRecovery('enroll'));
-document.getElementById('s5-rec-cancel').addEventListener('click', () => updateRecovery('cancel'));
-document.getElementById('s5-rec-apply').addEventListener('click', () => updateRecovery('apply'));
-document.getElementById('s5-rec-reset').addEventListener('click', () => updateRecovery('reset'));
+document.getElementById('s5-rec-enroll').addEventListener('click', safeAsync(() => updateRecovery('enroll'), 's5-rec-out'));
+document.getElementById('s5-rec-cancel').addEventListener('click', safeAsync(() => updateRecovery('cancel'), 's5-rec-out'));
+document.getElementById('s5-rec-apply').addEventListener('click', safeAsync(() => updateRecovery('apply'), 's5-rec-out'));
+document.getElementById('s5-rec-reset').addEventListener('click', safeAsync(() => updateRecovery('reset'), 's5-rec-out'));
 
-document.getElementById('s5-rank-bars').innerHTML = [
-  ['Frozen parent', 16, 22, ''],
-  ['Raw factors', 13, 22, 'err'],
-  ['Dynamic scope', 17, 22, 'warn'],
-  ['Caller-bound', 22, 22, 'ok'],
-].map(([name, val, max, cls]) =>
-  `<div class="bar-row"><span>${name}</span><div class="bar-track"><div class="bar-fill ${cls}" style="width:${Math.round((val / max) * 100)}%"></div></div><span class="mono">${val}/22</span></div>`
-).join('');
+renderBars(document.getElementById('s5-rank-bars'), [
+  ['Frozen parent', 16, 22, '', '16/22', false],
+  ['Raw factors', 13, 22, 'err', '13/22', false],
+  ['Dynamic scope', 17, 22, 'warn', '17/22', false],
+  ['Caller-bound', 22, 22, 'ok', '22/22', false],
+]);
 
 // ============================================================================
 // Showcase 6: Ice, Water, Gas Inspector, .ck Dropzone & Metal Queue Bars
@@ -896,15 +1241,19 @@ function renderIceResult(label, elapsedMs, result) {
 }
 
 async function inspectIceSample(path) {
+  const seq = ++reqSeq.s6;
   lastIceLoaded = { label: path.replace('./samples/', 'ground/'), samplePath: path, rawBytes: null };
   const { elapsedMs, result } = await callWasm({ op: 'evalSample', samplePath: path });
+  if (seq !== reqSeq.s6) return;
   renderIceResult(lastIceLoaded.label, elapsedMs, result);
 }
 
 async function inspectIceFile(file) {
+  const seq = ++reqSeq.s6;
   const bytes = new Uint8Array(await file.arrayBuffer());
   lastIceLoaded = { label: file.name, samplePath: null, rawBytes: bytes };
   const { elapsedMs, result } = await callWasm({ op: 'evalSample', rawBytes: bytes });
+  if (seq !== reqSeq.s6) return;
   renderIceResult(file.name, elapsedMs, result);
 }
 
@@ -927,147 +1276,168 @@ function bindCkDropzone(zoneId, inputId, onFile) {
 }
 
 for (const btn of document.querySelectorAll('[data-s6-sample]')) {
-  btn.addEventListener('click', () => inspectIceSample(btn.dataset.s6Sample));
+  btn.addEventListener('click', safeAsync(() => inspectIceSample(btn.dataset.s6Sample), 's6-ice-out'));
 }
-bindCkDropzone('s6-dropzone', 's6-file-input', inspectIceFile);
-document.getElementById('s6-send-jit').addEventListener('click', () => {
-  selectTab(tabs[7]);
-  if (lastIceLoaded.rawBytes) {
-    runJitCompile({ label: lastIceLoaded.label, rawBytes: lastIceLoaded.rawBytes, runWalker: true });
-  } else {
-    runJitCompile({ samplePath: lastIceLoaded.samplePath, runWalker: true });
+bindCkDropzone('s6-dropzone', 's6-file-input', safeAsync(inspectIceFile, 's6-ice-out'));
+document.getElementById('s6-send-jit').addEventListener('click', safeAsync(async () => {
+  const jitTab = findTabByShowcase('jit');
+  if (jitTab) {
+    initializedTabs.add('jit');
+    selectTab(jitTab);
   }
-});
+  if (lastIceLoaded.rawBytes) {
+    await runJitCompile({ label: lastIceLoaded.label, rawBytes: lastIceLoaded.rawBytes, runWalker: true });
+  } else {
+    await runJitCompile({ samplePath: lastIceLoaded.samplePath, runWalker: true });
+  }
+}, 'jit-wat-out'));
 
-document.getElementById('s6-metal-bars').innerHTML = [
-  ['4 Separate', 86.9, 90, 'warn'],
-  ['1 Batched', 18.4, 90, 'ok'],
-].map(([name, val, max, cls]) =>
-  `<div class="bar-row"><span>${name}</span><div class="bar-track"><div class="bar-fill ${cls}" style="width:${Math.round((val / max) * 100)}%"></div></div><span class="mono">${val} ms</span></div>`
-).join('');
+renderBars(document.getElementById('s6-metal-bars'), [
+  ['4 Separate', 86.9, 90, 'warn', '86.9 ms', false],
+  ['1 Batched', 18.4, 90, 'ok', '18.4 ms', false],
+]);
 
 // ============================================================================
-// Showcase 7: Live 12-Band Tone Reader & CK_SHARE Push-Ringing Field
+// Showcase 7: Authentic 12-Band Multilingual Wave Tone Engine (tone/rows.ck in ck.wasm)
 // ============================================================================
-const TONE_RULES = [
-  { re: /\bmust\b/gi, band: 'will', stance: 'over', amp: 1400, dir: 'Offer the step as an option the reader holds, with the reason that makes it worth taking.' },
-  { re: /\bneed to\b/gi, band: 'will', stance: 'over', amp: 700, dir: 'Offer the step as an option the reader holds, with the reason that makes it worth taking.' },
-  { re: /\bshould\b/gi, band: 'will', stance: 'over', amp: 800, dir: 'Offer the step as an option the reader holds, with the reason that makes it worth taking.' },
-  { re: /\bimmediately\b/gi, band: 'enough', stance: 'over', amp: 900, dir: 'If the time is real, say when and what rests on it, plainly; if it is not, let the hurry go.' },
-  { re: /\bobviously\b/gi, band: 'worth', stance: 'over', amp: 700, dir: 'Speak as an equal: give the reason or the evidence instead of the rank.' },
-  { re: /\bclearly\b/gi, band: 'worth', stance: 'over', amp: 700, dir: 'Speak as an equal: give the reason or the evidence instead of the rank.' },
-  { re: /\bseamlessly\b/gi, band: 'voice', stance: 'over', amp: 800, dir: 'Describe what the thing does, with a measure, instead of praising it.' },
-  { re: /\bI have to\b/gi, band: 'will', stance: 'under', amp: 350, dir: 'Say what you choose and why, rather than what binds you.' },
-  { re: /\bsorry\b/gi, band: 'worth', stance: 'under', amp: 450, dir: 'Name what happened and what changes next, without diminishing yourself.' },
-];
-
-function renderS7Compass(hits) {
+function renderS7Compass(res) {
   const svg = document.getElementById('s7-compass-svg');
   const pillsEl = document.getElementById('s7-band-pills');
-  if (!svg || !pillsEl) return;
-  let overAmp = 0, underAmp = 0;
-  for (const h of hits) {
-    if (h.stance === 'over') overAmp += h.amp;
-    else if (h.stance === 'under') underAmp += h.amp;
+  if (!svg || !pillsEl || !res?.ok) return;
+
+  const stanceColors = { with: '#3fb97a', over: '#f47067', under: '#a78bfa', away: '#94a3b8' };
+  const color = stanceColors[res.netStance] || '#3fb97a';
+  const cx = 90, cy = 90, rOuter = 48;
+  // Phase orientation: 0° = North (WITH), 90° = East (OVER), 180° = South (AWAY), 270° = West (UNDER)
+  const rad = ((res.netPhaseDeg - 90) * Math.PI) / 180;
+  const nx = cx + Math.cos(rad) * 36;
+  const ny = cy + Math.sin(rad) * 36;
+
+  // Draw 12-band radial spokes inside the compass ring (clear of OVER/UNDER labels)
+  let spokes = '';
+  const maxAmp = Math.max(...(res.bands || []).map((b) => b.amplitude), 600);
+  for (const b of (res.bands || [])) {
+    const a = ((b.index * 30) - 90) * Math.PI / 180;
+    const len = b.amplitude > 0 ? 10 + Math.min(34, (b.amplitude / maxAmp) * 34) : 5;
+    const x2 = cx + Math.cos(a) * len;
+    const y2 = cy + Math.sin(a) * len;
+    const bc = b.amplitude > 0 ? (stanceColors[b.stance] || '#58a6ff') : '#1e293b';
+    const sw = b.amplitude > 0 ? 3.0 : 1;
+    spokes += `<line x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${bc}" stroke-width="${sw}" stroke-linecap="round" opacity="${b.amplitude > 0 ? 0.65 : 0.4}"><title>${escapeHtml(b.name)}: ${escapeHtml(b.stance)} (amp=${Number(b.amplitude)})</title></line>`;
   }
-  let deg = 0, stanceLabel = 'WITH (0°)', color = '#3fb97a';
-  if (overAmp > 0 && overAmp >= underAmp) {
-    deg = 90; stanceLabel = 'OVER (90°)'; color = '#f47067';
-  } else if (underAmp > 0) {
-    deg = 270; stanceLabel = 'UNDER (270°)'; color = '#a78bfa';
-  }
-  const rad = ((deg - 90) * Math.PI) / 180;
-  const cx = 80, cy = 80, r = 54;
-  const nx = cx + Math.cos(rad) * 44;
-  const ny = cy + Math.sin(rad) * 44;
+
+  const label = `${String(res.netStance || 'with').toUpperCase()} (${Number(res.netPhaseDeg || 0)}°)`;
   svg.innerHTML =
-    `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#334155" stroke-width="1.5"/>` +
-    `<circle cx="${cx}" cy="${cy}" r="28" fill="none" stroke="#1e293b" stroke-width="1" stroke-dasharray="2,3"/>` +
-    `<line x1="${cx}" y1="${cy - r}" x2="${cx}" y2="${cy + r}" stroke="#1e293b" stroke-width="1"/>` +
-    `<line x1="${cx - r}" y1="${cy}" x2="${cx + r}" y2="${cy}" stroke="#1e293b" stroke-width="1"/>` +
-    `<text x="${cx}" y="17" text-anchor="middle" fill="${deg === 0 ? '#3fb97a' : '#94a3b8'}" font-size="9.5" font-weight="700">WITH 0°</text>` +
-    `<text x="148" y="83" text-anchor="end" fill="${deg === 90 ? '#f47067' : '#94a3b8'}" font-size="9" font-weight="700">OVER</text>` +
-    `<text x="${cx}" y="152" text-anchor="middle" fill="#64748b" font-size="9" font-weight="600">AWAY 180°</text>` +
-    `<text x="12" y="83" text-anchor="start" fill="${deg === 270 ? '#a78bfa' : '#94a3b8'}" font-size="9" font-weight="700">UNDER</text>` +
+    `<circle cx="${cx}" cy="${cy}" r="${rOuter}" fill="none" stroke="#334155" stroke-width="1.5"/>` +
+    `<circle cx="${cx}" cy="${cy}" r="24" fill="none" stroke="#1e293b" stroke-width="1" stroke-dasharray="2,3"/>` +
+    spokes +
+    `<text x="${cx}" y="24" text-anchor="middle" fill="${res.netStance === 'with' ? '#3fb97a' : '#94a3b8'}" font-size="9.5" font-weight="700">WITH 0°</text>` +
+    `<text x="176" y="93" text-anchor="end" fill="${res.netStance === 'over' ? '#f47067' : '#94a3b8'}" font-size="9" font-weight="700">OVER</text>` +
+    `<text x="${cx}" y="172" text-anchor="middle" fill="${res.netStance === 'away' ? '#e2e8f0' : '#64748b'}" font-size="9" font-weight="600">AWAY 180°</text>` +
+    `<text x="4" y="93" text-anchor="start" fill="${res.netStance === 'under' ? '#a78bfa' : '#94a3b8'}" font-size="9" font-weight="700">UNDER</text>` +
     `<line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="${color}" stroke-width="3" stroke-linecap="round"/>` +
-    `<circle cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" r="5" fill="${color}"/>` +
-    `<circle cx="${cx}" cy="${cy}" r="4" fill="#f8fafc"/>` +
-    `<text x="${cx}" y="132" text-anchor="middle" fill="${color}" font-size="9.5" font-weight="700">${stanceLabel}</text>`;
+    `<circle cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" r="4.5" fill="${color}"/>` +
+    `<circle cx="${cx}" cy="${cy}" r="3.5" fill="#f8fafc"/>` +
+    `<text x="${cx}" y="156" text-anchor="middle" fill="${color}" font-size="9.5" font-weight="700">${escapeHtml(label)}</text>`;
 
-  if (hits.length === 0) {
-    pillsEl.innerHTML = `<span class="band-pill with">with · 0° · balanced</span>`;
-  } else {
-    const byBand = new Map();
-    for (const h of hits) {
-      const prev = byBand.get(h.band) || { stance: h.stance, amp: 0 };
-      prev.amp += h.amp;
-      byBand.set(h.band, prev);
-    }
-    pillsEl.innerHTML = [...byBand.entries()]
-      .map(([band, info]) => `<span class="band-pill ${info.stance}">${band} · ${info.stance} ${info.amp}</span>`)
-      .join('');
+  const activeBands = (res.bands || []).filter((b) => b.amplitude > 0);
+  const opsSet = new Set();
+  for (const r of (res.readings || [])) {
+    for (const op of (r.ops || [])) opsSet.add(op);
   }
-}
-
-function runLiveTone() {
-  const raw = document.getElementById('s7-tone-in').value;
-  // Strip double-quoted mentions (per spec/tone.md: a phrase between quotes is mentioned, not used)
-  const unquoted = raw.replace(/"[^"]*"/g, ' ');
-  const words = unquoted.trim() ? unquoted.trim().split(/\s+/).length : 0;
-  const hits = [];
-  let sumAmp = 0;
-  for (const rule of TONE_RULES) {
-    const matches = unquoted.match(rule.re);
-    if (matches) {
-      for (const m of matches) {
-        hits.push({ phrase: m, ...rule });
-        sumAmp += rule.amp;
-      }
+  const frag = document.createDocumentFragment();
+  if (activeBands.length === 0) {
+    const sp = document.createElement('span');
+    sp.className = 'band-pill with';
+    sp.textContent = 'with · 0° · balanced';
+    frag.append(sp);
+  } else {
+    for (const b of activeBands) {
+      const sp = document.createElement('span');
+      const stanceCls = ['with', 'over', 'under', 'away'].includes(b.stance) ? b.stance : 'with';
+      sp.className = `band-pill ${stanceCls}`;
+      sp.textContent = `${b.name} · ${b.stance} ${b.amplitude}`;
+      frag.append(sp);
     }
   }
-  const per100 = words > 0 ? ((sumAmp / 1000) * (100 / Math.max(words, 1))).toFixed(1) : '0.0';
-  document.getElementById('s7-tone-kpis').innerHTML = [
-    ['Contraction / 100w', per100],
-    ['Flagged Phrases', hits.length],
-    ['Words Read', words],
-  ].map(([k, v]) => `<div class="kv"><div class="k">${k}</div><div class="v mono">${v}</div></div>`).join('');
-  renderS7Compass(hits);
-  if (hits.length === 0) {
-    document.getElementById('s7-tone-out').textContent = `contraction 0.0 per 100 words, 0 phrases to reword`;
-  } else {
-    document.getElementById('s7-tone-out').textContent =
-      `contraction ${per100} per 100 words, ${hits.length} phrases to reword\n` +
-      hits.map((h) => `- "${h.phrase}": ${h.band}, ${h.stance} ${h.amp}. ${h.dir}`).join('\n');
+  for (const op of opsSet) {
+    const sp = document.createElement('span');
+    sp.className = 'band-pill';
+    sp.textContent = `op:${op}`;
+    frag.append(sp);
   }
+  pillsEl.replaceChildren(frag);
 }
 
-document.getElementById('s7-tone-in').addEventListener('input', runLiveTone);
+let toneDebounceTimer = null;
+async function runLiveTone() {
+  const seq = ++reqSeq.tone;
+  const text = document.getElementById('s7-tone-in').value;
+  const { elapsedMs, result } = await callWasm({ op: 'toneRead', text });
+  if (seq !== reqSeq.tone) return;
+  if (!result.ok) {
+    document.getElementById('s7-tone-out').textContent = `Tone error: ${result.error}`;
+    return;
+  }
+  renderKvGrid(document.getElementById('s7-tone-kpis'), [
+    ['Contraction / 100w', result.per100],
+    ['Openness', result.openness],
+    ['Flagged Phrases', result.flags],
+    ['Words Read', `${result.words} (${elapsedMs}ms)`],
+  ]);
+  renderS7Compass(result);
+  document.getElementById('s7-tone-out').textContent = result.feedback;
+}
+
+function setTonePreset(text) {
+  clearTimeout(toneDebounceTimer);
+  document.getElementById('s7-tone-in').value = text;
+  safeAsync(runLiveTone, 's7-tone-out')();
+}
+
+document.getElementById('s7-tone-in').addEventListener('input', () => {
+  clearTimeout(toneDebounceTimer);
+  toneDebounceTimer = setTimeout(safeAsync(runLiveTone, 's7-tone-out'), 80);
+});
 document.getElementById('s7-preset-over').addEventListener('click', () => {
-  document.getElementById('s7-tone-in').value = 'You must immediately run this command because obviously our architecture is superior and you clearly need to comply.';
-  runLiveTone();
+  setTonePreset('You must immediately run this command because obviously our architecture is superior and you clearly need to comply.');
 });
 document.getElementById('s7-preset-with').addEventListener('click', () => {
-  document.getElementById('s7-tone-in').value = 'We run the command and read what the runtime answers from the framebuffer.';
-  runLiveTone();
+  setTonePreset('I checked the log and I wonder if you could explore one option together.');
+});
+document.getElementById('s7-preset-role').addEventListener('click', () => {
+  setTonePreset('The test should pass before release. Compare: You should run it now.');
+});
+document.getElementById('s7-preset-hazard').addEventListener('click', () => {
+  setTonePreset('There is a security breach; rotate keys immediately.');
+});
+document.getElementById('s7-preset-multi').addEventListener('click', () => {
+  setTonePreset('Du musst sofort arbeiten. Vous devez immédiatement agir. Debes obviamente actuar.');
 });
 document.getElementById('s7-preset-under').addEventListener('click', () => {
-  document.getElementById('s7-tone-in').value = 'Sorry, I have to ask if this is okay.';
-  runLiveTone();
+  setTonePreset("I'm sorry, I'm just an AI, happy to help!");
 });
 document.getElementById('s7-preset-quoted').addEventListener('click', () => {
-  document.getElementById('s7-tone-in').value = 'The tone reader treats quoted phrases like "you must immediately" as mentions, not commands.';
-  runLiveTone();
+  setTonePreset('The tone reader treats quoted phrases like "you must immediately" as mentions, not commands.');
 });
 
 async function runFieldPush(abortBranch) {
-  const topic = document.getElementById('s7-topic').value.replace(/"/g, '\\"');
-  const cost = document.getElementById('s7-cost').value.replace(/"/g, '\\"');
+  const seq = ++reqSeq.field;
+  const rawTopic = document.getElementById('s7-topic').value;
+  const rawCost = document.getElementById('s7-cost').value;
+  const topic = escapeFormStr(rawTopic);
+  const cost = escapeFormStr(rawCost);
   const code = abortBranch
     ? `(seq (note "bell.lark" "silent") (first (choice (seq (after {e | (note "bell.lark" e)} (tuple "qwen" "${topic}" "${cost}")) (fail)) 0)) (held "bell.lark"))`
     : `(seq (note "bell.lark" "silent") (after {e | (note "bell.lark" e)} (tuple "qwen" "${topic}" "${cost}")) (held "bell.lark"))`;
   const { elapsedMs, result } = await callWasm({ op: 'evalWords', code });
-  const larkWelcomes = topic.startsWith('model.') && cost === 'gpu-ms';
-  const quietWelcomes = topic === 'weather';
+  if (seq !== reqSeq.field) return;
+  if (!result.ok) {
+    document.getElementById('s7-field-out').textContent = `Field error: ${result.error}`;
+    return;
+  }
+  const larkWelcomes = rawTopic.startsWith('model.') && rawCost === 'gpu-ms';
+  const quietWelcomes = rawTopic === 'weather';
   document.getElementById('s7-field-out').textContent =
     `Executed in ck.wasm (${elapsedMs} ms) — afterFired=${result.fb.afterFired}, afterDropped=${result.fb.afterDropped}, rollbacks=${result.fb.rollbacks}\n` +
     `Event node SHA-256: ${result.output.sha256}\n` +
@@ -1075,36 +1445,48 @@ async function runFieldPush(abortBranch) {
     `Quiet (lane 1, wants "weather"):                    ${abortBranch ? 'SILENT (rolled back)' : quietWelcomes ? 'RUNG ONCE by handle' : 'SILENT (nothing "empty")'}`;
 }
 
-document.getElementById('s7-emit-commit').addEventListener('click', () => runFieldPush(false));
-document.getElementById('s7-emit-abort').addEventListener('click', () => runFieldPush(true));
+document.getElementById('s7-emit-commit').addEventListener('click', safeAsync(() => runFieldPush(false), 's7-field-out'));
+document.getElementById('s7-emit-abort').addEventListener('click', safeAsync(() => runFieldPush(true), 's7-field-out'));
 
 // ============================================================================
 // Panel 8: Dynamic Runtime NUMS -> WebAssembly 1.0 JIT Compiler
 // ============================================================================
 const JIT_PRESETS = {
   sum_tco: {
-    code: '(call {n acc | (if (n = 0) acc (call (self) (n - 1) (acc + n)))} 1000000 0)',
+    code: '(call {n acc | (if (n = 0) acc (call (self) (wsub n 1) (wadd acc n)))} 1000000 0)',
     runWalker: false,
     defaultExport: 'recipe0',
     defaultArgs: '10000000, 0',
   },
-  gcd_tco: {
-    code: '(call {a b | (if (b = 0) a (call (self) b (mod a b)))} 1071 462)',
-    runWalker: true,
+  collatz: {
+    code: '(call {n s | (if (n = 1) s ((mod n 2) = 0) (call (self) (div n 2) (s + 1)) (call (self) ((n * 3) + 1) (s + 1)))} 837799 0)',
+    runWalker: false,
     defaultExport: 'recipe0',
-    defaultArgs: '270, 192',
+    defaultArgs: '27, 0',
+  },
+  constfold: {
+    code: '(let a (add (mul 12 15) 7) (let b (if (1 < 2) (sub (mul a 10) 0) (div 1 0)) (add (mul b 1) 0)))',
+    runWalker: true,
+    defaultExport: 'run',
+    defaultArgs: '',
+  },
+  divzero: {
+    code: '(div 10 0)',
+    runWalker: true,
+    defaultExport: 'run',
+    defaultArgs: '',
+  },
+  overflow: {
+    code: '(add 9223372036854775807 1)',
+    runWalker: true,
+    defaultExport: 'run',
+    defaultArgs: '',
   },
   multifn: {
     code: '(seq (bind sq {x | (x * x)}) (bind hyp2 {a b | ((sq a) + (sq b))}) (hyp2 3 4))',
     runWalker: true,
     defaultExport: 'fn1',
     defaultArgs: '5, 12',
-  },
-  bitwise: {
-    code: '(let x -100000 (let y (x + 100042) (let x 1 (bxor (shl y x) 4))))',
-    runWalker: true,
-    defaultExport: 'run',
-    defaultArgs: '',
   },
   decline: {
     code: '(all (choice 10 20 30))',
@@ -1114,8 +1496,11 @@ const JIT_PRESETS = {
   },
 };
 
+let jitOptLevel = 1;
 let lastCompiledWasmHex = '';
 let lastCompiledLabel = 'nums_jit';
+let currentDynModuleId = 0;
+let lastJitMeta = { label: 'custom Form expression', runWalker: true };
 
 function formatHexGroups(hex) {
   const bytes = hex.match(/.{1,2}/g) || [];
@@ -1138,25 +1523,28 @@ function renderJitResult(label, result, opts = {}) {
   const callOut = document.getElementById('jit-call-out');
 
   if (!result.ok) {
-    kpisEl.innerHTML = '';
+    currentDynModuleId = 0;
+    kpisEl.replaceChildren();
     watEl.textContent = `Parse error: ${result.error}`;
     hexEl.textContent = '';
+    selEl.replaceChildren();
     callBtn.disabled = true;
     dlBtn.disabled = true;
     return;
   }
 
   if (!result.compiled) {
+    currentDynModuleId = 0;
     lastCompiledWasmHex = '';
     dlBtn.disabled = true;
     callBtn.disabled = true;
-    selEl.innerHTML = '';
-    kpisEl.innerHTML = [
+    selEl.replaceChildren();
+    renderKvGrid(kpisEl, [
       ['Status', 'DECLINED'],
       ['Op', result.declinedOp],
       ['Walker', result.walker.words],
       ['Steps', result.walker.steps],
-    ].map(([k, v]) => `<div class="kv"><div class="k">${k}</div><div class="v mono">${v}</div></div>`).join('');
+    ]);
     watEl.textContent =
       `;; Honest compiler decline (never guesses on unsupported ops)\n` +
       `;; Declined op: ${result.declinedOp}\n` +
@@ -1170,21 +1558,24 @@ function renderJitResult(label, result, opts = {}) {
     return;
   }
 
+  currentDynModuleId = result.dyn?.moduleId || 0;
   lastCompiledWasmHex = result.wasm.hex;
   lastCompiledLabel = label.replace(/[^a-zA-Z0-9_-]+/g, '_');
   dlBtn.disabled = false;
   callBtn.disabled = false;
 
   const tcoCount = (result.wasm.functions || []).filter((f) => f.tcoLoop).length;
+  const totalOps = (result.wasm.functions || []).reduce((a, f) => a + (f.opcodes || 0), 0);
+  const st = result.wasm.optStats || {};
   const totalMs = ((result.timings.compileMs || 0) + (result.timings.instantiateMs || 0)).toFixed(2);
-  kpisEl.innerHTML = [
-    ['WASM Size', `${result.wasm.bytes} B`],
+  renderKvGrid(kpisEl, [
+    ['Opt / Size', `O${st.optLevel ?? jitOptLevel} · ${result.wasm.bytes} B`],
+    ['Opcodes', `${totalOps} (${tcoCount} TCO)`],
     ['Validates', result.dyn?.valid ? 'YES' : 'NO'],
-    ['Functions', result.wasm.functions.length],
-    ['TCO Loops', tcoCount],
+    ['Opt Passes', `fold:${st.constantsFolded || 0} elide:${st.guardsElided || 0}`],
     ['Compile+Inst', `${totalMs} ms`],
     ['Parity', result.dyn?.parity || 'READY'],
-  ].map(([k, v]) => `<div class="kv"><div class="k">${k}</div><div class="v mono">${v}</div></div>`).join('');
+  ]);
 
   watEl.textContent = result.wasm.wat;
 
@@ -1200,10 +1591,15 @@ function renderJitResult(label, result, opts = {}) {
     `Walker answer:  ${result.walker.kind === 'skipped' ? 'skipped (large TCO benchmark)' : `${result.walker.kind} ${result.walker.words} (${result.walker.steps} steps)`}\n\n` +
     formatHexGroups(result.wasm.hex);
 
-  // Populate live export selector
-  selEl.innerHTML = (result.wasm.exports || [])
-    .map((e) => `<option value="${e.name}" data-params="${e.params}">${e.name}(${Array.from({ length: e.params }, (_, i) => `p${i}:i64`).join(', ')})</option>`)
-    .join('');
+  renderSelectOptions(
+    selEl,
+    (result.wasm.exports || []).map((e) => ({
+      value: e.name,
+      label: `${e.name}(${Array.from({ length: e.params }, (_, i) => `p${i}:i64`).join(', ')}) -> ${e.retType || 'int'}`,
+      params: e.params,
+      retType: e.retType || 'int',
+    }))
+  );
 
   const preferred = opts.defaultExport || (result.wasm.exports.find((e) => e.params > 0)?.name || 'run');
   if ([...selEl.options].some((o) => o.value === preferred)) {
@@ -1227,85 +1623,178 @@ function renderJitResult(label, result, opts = {}) {
 }
 
 async function runJitCompile(opts = {}) {
+  const seq = ++reqSeq.jit;
+  lastJitMeta = {
+    label: opts.label || (opts.samplePath ? opts.samplePath.replace('./samples/', 'ground/') : 'custom Form expression'),
+    runWalker: opts.runWalker !== false,
+    defaultExport: opts.defaultExport,
+    defaultArgs: opts.defaultArgs,
+    samplePath: opts.samplePath || null,
+    rawBytes: opts.rawBytes || null,
+  };
   const payload = opts.rawBytes
-    ? { op: 'compileAndRun', rawBytes: opts.rawBytes, runWalker: opts.runWalker !== false }
+    ? { op: 'compileAndRun', rawBytes: opts.rawBytes, runWalker: lastJitMeta.runWalker, optLevel: jitOptLevel }
     : opts.samplePath
-      ? { op: 'compileAndRun', samplePath: opts.samplePath, runWalker: opts.runWalker !== false }
-      : { op: 'compileAndRun', code: document.getElementById('jit-code').value, runWalker: opts.runWalker !== false };
+      ? { op: 'compileAndRun', samplePath: opts.samplePath, runWalker: lastJitMeta.runWalker, optLevel: jitOptLevel }
+      : { op: 'compileAndRun', code: document.getElementById('jit-code').value, runWalker: lastJitMeta.runWalker, optLevel: jitOptLevel };
   const { result } = await callWasm(payload);
+  if (seq !== reqSeq.jit) return;
   if ((opts.samplePath || opts.rawBytes) && result.ok && result.source) {
     document.getElementById('jit-code').value = result.source.words;
   }
-  renderJitResult(opts.label || (opts.samplePath ? opts.samplePath.replace('./samples/', 'ground/') : 'custom Form expression'), result, opts);
+  renderJitResult(lastJitMeta.label, result, opts);
 }
 
-bindCkDropzone('jit-dropzone', 'jit-file-input', async (file) => {
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  runJitCompile({ label: file.name, rawBytes: bytes, runWalker: true });
+document.getElementById('jit-code').addEventListener('input', () => {
+  lastJitMeta = { label: 'custom Form expression', runWalker: true };
 });
 
+document.getElementById('jit-opt-toggle').addEventListener('click', safeAsync(async (e) => {
+  jitOptLevel = jitOptLevel === 1 ? 0 : 1;
+  e.currentTarget.setAttribute('aria-pressed', String(jitOptLevel === 1));
+  e.currentTarget.textContent = jitOptLevel === 1 ? 'Opt: O1 (Optimizing)' : 'Opt: O0 (Baseline Sound)';
+  await runJitCompile({ ...lastJitMeta });
+}, 'jit-wat-out'));
+
+document.getElementById('jit-share-btn').addEventListener('click', (e) => {
+  const code = document.getElementById('jit-code').value;
+  copyShareLink(`showcase=jit&code=${encodeB64Url(code)}`, e.currentTarget);
+});
+
+bindCmdEnter('jit-code', safeAsync(() => runJitCompile({ label: 'custom Form expression', runWalker: true }), 'jit-wat-out'));
+
+document.getElementById('jit-suite-btn').addEventListener('click', safeAsync(async () => {
+  const wrap = document.getElementById('jit-suite-wrap');
+  const statusP = document.createElement('p');
+  statusP.className = 'status-line';
+  statusP.textContent = 'Running 6-workload batched O0 vs O1 WebAssembly 1.0 benchmark suite (≥10 ms/sample + warmup)…';
+  wrap.replaceChildren(statusP);
+
+  const { elapsedMs, result } = await callWasm({ op: 'benchSuite' });
+  const table = document.createElement('table');
+  table.className = 'data';
+  const cap = document.createElement('caption');
+  cap.textContent = `Live Browser O0 vs O1 WASM 1.0 Batched Benchmark Suite (${elapsedMs} ms total)`;
+  table.append(cap);
+
+  const thead = document.createElement('thead');
+  const hr = document.createElement('tr');
+  for (const h of ['Workload', 'O0 Size/Ops', 'O1 Size/Ops', 'O0 p50', 'O1 p50', 'Reduction & Speedup', 'Parity']) {
+    const th = document.createElement('th');
+    th.scope = 'col';
+    th.textContent = h;
+    hr.append(th);
+  }
+  thead.append(hr);
+  table.append(thead);
+
+  const tbody = document.createElement('tbody');
+  for (const r of (result.rows || [])) {
+    const tr = document.createElement('tr');
+    const cells = [
+      { text: r.name, mono: false },
+      { text: `${r.o0.bytes}B / ${r.o0.ops}`, mono: true },
+      { text: `${r.o1.bytes}B / ${r.o1.ops}`, mono: true },
+      { text: `${r.o0.p50Us} µs`, mono: true },
+      { text: `${r.o1.p50Us} µs`, mono: true, strong: true },
+      { text: `${r.sizeRatio}× B · ${r.opRatio}× ops${r.speedup ? ` · ${r.speedup}×` : ''}`, mono: true },
+      { text: r.parity, mono: true },
+    ];
+    for (const c of cells) {
+      const td = document.createElement('td');
+      if (c.mono) td.className = 'mono';
+      if (c.strong) {
+        const s = document.createElement('strong');
+        s.textContent = c.text;
+        td.append(s);
+      } else {
+        td.textContent = c.text;
+      }
+      tr.append(td);
+    }
+    tbody.append(tr);
+  }
+  table.append(tbody);
+  wrap.replaceChildren(table);
+  announce(`Completed 6-workload O0 vs O1 benchmark suite in ${elapsedMs} ms`);
+}, 'jit-race-out'));
+
+bindCkDropzone('jit-dropzone', 'jit-file-input', safeAsync(async (file) => {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  await runJitCompile({ label: file.name, rawBytes: bytes, runWalker: true });
+}, 'jit-wat-out'));
+
 for (const btn of document.querySelectorAll('[data-jit-sample]')) {
-  btn.addEventListener('click', () => {
-    runJitCompile({ samplePath: btn.dataset.jitSample, defaultExport: 'recipe0', defaultArgs: '30' });
-  });
+  btn.addEventListener('click', safeAsync(() => {
+    return runJitCompile({ samplePath: btn.dataset.jitSample, defaultExport: 'recipe0', defaultArgs: '30', runWalker: true });
+  }, 'jit-wat-out'));
 }
 for (const btn of document.querySelectorAll('[data-jit-preset]')) {
-  btn.addEventListener('click', () => {
+  btn.addEventListener('click', safeAsync(() => {
     const key = btn.dataset.jitPreset;
     const p = JIT_PRESETS[key];
     document.getElementById('jit-code').value = p.code;
-    runJitCompile({ label: `preset:${key}`, runWalker: p.runWalker, defaultExport: p.defaultExport, defaultArgs: p.defaultArgs });
-  });
+    return runJitCompile({ label: `preset:${key}`, runWalker: p.runWalker, defaultExport: p.defaultExport, defaultArgs: p.defaultArgs });
+  }, 'jit-wat-out'));
 }
-document.getElementById('jit-compile-btn').addEventListener('click', () => {
-  runJitCompile({ label: 'custom Form expression', runWalker: true });
-});
+document.getElementById('jit-compile-btn').addEventListener('click', safeAsync(() => {
+  return runJitCompile({ label: 'custom Form expression', runWalker: true });
+}, 'jit-wat-out'));
 
 async function runJitRace() {
+  const seq = ++reqSeq.jitRace;
   const code = document.getElementById('jit-code').value;
   const barsEl = document.getElementById('jit-race-bars');
   const outEl = document.getElementById('jit-race-out');
-  outEl.textContent = 'Racing NUMS tree-walker vs freshly JIT-compiled WebAssembly 1.0…';
-  const { result } = await callWasm({ op: 'raceJit', code });
+  outEl.textContent = 'Racing NUMS tree-walker vs freshly JIT-compiled WebAssembly 1.0 (batched ≥10 ms)…';
+  const { result } = await callWasm({ op: 'raceJit', code, optLevel: jitOptLevel });
+  if (seq !== reqSeq.jitRace) return;
+  if (!result.ok) {
+    barsEl.replaceChildren();
+    outEl.textContent = `Race error: ${result.error}`;
+    return;
+  }
   if (!result.compiled) {
-    barsEl.innerHTML = '';
+    barsEl.replaceChildren();
     outEl.textContent = `Race declined: ${result.declineReason || 'unsupported op'} — walker answered ${result.walkValue} in ${result.walkMs} ms (${result.walkSteps} steps).`;
     return;
   }
-  const ratio = result.wasmMs > 0 ? Math.max(1, Math.round(result.walkMs / result.wasmMs)) : 1000;
-  const maxMs = Math.max(result.walkMs, result.wasmMs, 0.01);
-  barsEl.innerHTML = [
-    ['NUMS Walker', result.walkMs, maxMs, 'warn', `${result.walkMs} ms (${result.walkSteps} steps)`],
-    ['Dynamic WASM', result.wasmMs, maxMs, 'ok', `${result.wasmMs} ms (${ratio}× faster)`],
-  ].map(([name, val, max, cls, lbl]) => {
-    const pct = Math.max(2, Math.round((val / max) * 100));
-    return `<div class="bar-row"><span class="mono">${name}</span><div class="bar-track"><div class="bar-fill ${cls}" style="width:${pct}%"></div></div><span class="mono">${lbl}</span></div>`;
-  }).join('');
+  const hasRatio = result.wasmP50Us > 0.0001 && result.walkUs > 0;
+  const ratioText = hasRatio ? `${Math.round(result.walkUs / result.wasmP50Us)}× faster` : 'sub-µs';
+  const maxUs = Math.max(result.walkUs, result.wasmP50Us, 0.01);
+  renderBars(barsEl, [
+    ['NUMS Walker', result.walkUs, maxUs, 'warn', `${result.walkMs} ms (${result.walkSteps} steps)`],
+    ['Dynamic WASM', result.wasmP50Us, maxUs, 'ok', `${result.wasmP50Us} µs warm (${ratioText})`],
+  ]);
   outEl.textContent =
     `Head-to-Head Parity: ${result.parity}  (walker=${result.walkValue} vs dynamic WASM=${result.wasmValue})\n` +
-    `NUMS Tree-Walker:    ${result.walkMs} ms (${result.walkSteps} steps)\n` +
-    `Dynamic WASM (${result.wasmBytes} B): ${result.wasmMs} ms/call (avg over ${result.iters} run${result.iters > 1 ? 's' : ''}, compiled in ${result.compileMs} ms) -> ~${ratio}× faster`;
+    `NUMS Tree-Walker:    ${result.walkMs} ms/call (${result.walkSteps} steps)\n` +
+    `Dynamic WASM (${result.wasmBytes} B, O${result.optLevel}): warm p50=${result.wasmP50Us} µs, p95=${result.wasmP95Us} µs (batch=${result.batch}, cold 1st=${result.wasmColdMs} ms, compile=${result.compileMs} ms) -> ${ratioText}`;
 }
-document.getElementById('jit-race-btn').addEventListener('click', runJitRace);
+document.getElementById('jit-race-btn').addEventListener('click', safeAsync(runJitRace, 'jit-race-out'));
 
 // Quick-launch signature demo pills in header
 for (const pill of document.querySelectorAll('[data-jump]')) {
-  pill.addEventListener('click', async () => {
+  pill.addEventListener('click', safeAsync(async () => {
     const target = pill.dataset.jump;
-    const tab = target === 'jit' ? tabs[7] : tabs[Number(target) - 1];
-    if (tab) selectTab(tab);
+    const tab = findTabByShowcase(target);
+    if (tab) {
+      selectTab(tab);
+      await ensureTabInitialized(tab.dataset.showcase);
+    }
     const act = pill.dataset.action;
-    if (act === 'tour') runS2ChainTour();
+    if (act === 'tour') await runS2ChainTour();
     else if (act === 'shortcircuit') {
       document.getElementById('s1-router-prompt').value = 'Calculate 12 * 15 + 7';
-      runLocalRouter();
+      await runLocalRouter();
     } else if (act === 'playfb') {
       document.getElementById('s3-play').click();
     } else if (act === 'race') {
-      runJitRace();
+      await runJitRace();
     }
-  });
+  }));
 }
+
 document.getElementById('jit-call-btn').addEventListener('click', async () => {
   const selEl = document.getElementById('jit-export-sel');
   const exportName = selEl.value;
@@ -1317,14 +1806,15 @@ document.getElementById('jit-call-btn').addEventListener('click', async () => {
     return;
   }
   try {
-    const { result } = await callWasm({ op: 'invokeDyn', exportName, args });
+    const { result } = await callWasm({ op: 'invokeDyn', exportName, args, moduleId: currentDynModuleId });
     document.getElementById('jit-call-out').textContent =
-      `Dynamic WASM call: ${result.exportName}(${result.args.join(', ')}) => ${result.value}\n` +
+      `Dynamic WASM call: ${result.exportName}(${result.args.join(', ')}) => ${result.value} (${result.retType})\n` +
       `Execution time:    ${result.runMs} ms (native browser WASM JIT on ${result.wasmBytes} B dynamically generated module)`;
   } catch (err) {
     document.getElementById('jit-call-out').textContent = `Invocation error: ${err.message}`;
   }
 });
+
 document.getElementById('jit-download-btn').addEventListener('click', () => {
   if (!lastCompiledWasmHex) return;
   const bytes = new Uint8Array(lastCompiledWasmHex.length / 2);
@@ -1338,30 +1828,21 @@ document.getElementById('jit-download-btn').addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 
+// Sync initial hash after DOM handlers are attached
+syncFromHash();
+
 // ============================================================================
-// Boot WASM Worker & initialize default views
+// Boot WASM Worker & lazily initialize active tab first (INP-friendly)
 // ============================================================================
 (async function boot() {
   const pill = document.getElementById('wasm-status');
   try {
-    await callWasm({ op: 'init' });
-    pill.textContent = 'ck.wasm ready · 301 KB · 6-PL ↔ NUMS + WASM JIT';
+    const initRes = await callWasm({ op: 'init' });
+    const sizeLabel = initRes.wasmBytes ? `${Math.round(initRes.wasmBytes / 1024)} KiB` : 'ck.wasm';
+    pill.textContent = `ck.wasm ready · ${sizeLabel} · 6-PL ↔ NUMS + Sound O1 JIT + 12-Band Tone`;
     pill.classList.add('ok');
-    runLiveTone();
-    await Promise.all([
-      runTokenDispatch(),
-      runSanskritRecipe(),
-      runAbTrial('fast'),
-      runLocalRouter(),
-      runS2Pl(),
-      callWasm({ op: 'evalSample', samplePath: './samples/recursion.ck' }).then(({ elapsedMs, result }) => loadS3Result('ground/recursion.ck', elapsedMs, result)),
-      runS4(),
-      updateCircle('reset'),
-      updateRecovery('reset'),
-      inspectIceSample('./samples/add.ck'),
-      runFieldPush(false),
-      runJitCompile({ samplePath: './samples/recursion.ck', defaultExport: 'recipe0', defaultArgs: '30' }).then(() => runJitRace()),
-    ]);
+    wasmBootReady = true;
+    await ensureTabInitialized(getActiveShowcase());
   } catch (err) {
     pill.textContent = `WASM failed: ${err.message}`;
     pill.classList.add('err');

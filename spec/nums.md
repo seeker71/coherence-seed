@@ -2333,6 +2333,65 @@ call against the original invocation. Compare `raw_ns` and `routed_ns`.
 `route_setup_delta_ns` measures the extra one-time preparation. Reverse
 the order with `NORMAL_FIRST=1`.
 
+`make -s bench-recording` compares fresh invocations with an active batch
+on the same fixtures. The clock stops before projecting the receipts.
+Each indexed receipt must match the corresponding delivery. The check
+also compares zero-capacity recording and a route prepared for a different
+width against the original call, then returns to ordinary execution.
+Use `NORMAL_FIRST=1` to reverse the measurement order.
+
+`make -s bench-route-coverage` builds a route for every compiled body.
+It supplies distinct argument values at the declared width and requests
+zero repetitions. The retained invocation must match a call built
+independently from the plan and quoted arguments. The `checked_routes`
+column measures construction. The `fixtures` column counts execution
+cases and `fixture_sites` counts distinct bodies invoked by those cases.
+
+For remaining sites the check recognizes simple returns built from
+leaves, literals, parameters and fixed record constructors. It computes
+the expected value from the source with distinct argument markers, then
+compares ordinary and recorded execution with that value. The
+`generated_sites` column counts these additional bodies. These probes
+exercise argument placement and construction with synthetic data.
+Other bodies receive only the construction check. Packages without
+bodies still pass through resolution, compilation and reuse.
+
+`make -s bench-body-execution` retains those two checks and directly
+invokes every remaining body. Each row names a package and its local
+site index. Compare the site and plan digests before comparing rows
+across changes. The site digest includes the position in this edition.
+Packages without bodies appear in `bench-route-coverage` only.
+
+The Form recipe in `nums/plan-probe.ck` builds arguments from declarations.
+For each probe it checks the invocation operands and entry into the
+recipe body, then compares the compiled plan, delayed lowering and a
+recorded route. It checks equality of the bounded outcome and the ordered
+calls to modeled dependencies, including evaluated arguments. It also
+checks that the recording retains the original invocation and capacity.
+The two lowerings share compiler code. Agreement alone cannot establish
+that the source program meets its specification.
+
+Run this target on trusted repository packages in its own process.
+The step binding delegates known operations, supplies deterministic
+values at dependency boundaries and keeps probe state in process-local
+cells. It provides test instrumentation. It cannot isolate
+untrusted code. A modeled result says nothing about the actual service.
+The target checks interception and rollback and rejects planted changes
+to a call, argument, missing effect and result. Probe exhaustion, missing
+entry and disagreement fault the run.
+
+`fixture` and `generated` select the earlier checks. For the remaining
+sites, `first` reports the initial outcome. A fault also runs a second
+input with a record or list example and a third with populated collections,
+bytes and text. The report retains both retry statuses and a digest of
+the complete comparisons. The selected columns prefer an answer and then
+an empty search. An unresolved fault retains the first observation.
+`steps` counts instrumented steps in that compiled call. `isolated`
+means the selected call completed without a modeled callback. `model`
+means it used one. `full` checks only a bounded prefix. Keep faults, empty
+searches, bounded prefixes and answers separate when reporting coverage.
+Use `bench-shared` and `bench-invocations` for ordinary execution timings.
+
 `make bench-revision-control` runs each edited plan twice and checks the
 answers for agreement. It times the unrecorded control first (a leading
 `-`). Set `RECORDED_FIRST=1` to reverse the order (`=`). Compare

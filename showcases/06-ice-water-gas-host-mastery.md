@@ -154,6 +154,14 @@ make network NETWORK_PORT=8010
 
 Observed live check on this checkout (`./ck run ground/network-form.ck`): verified **211 (`0xd3`)** recorded Python-evaluator parity expressions, RFC 7677 SCRAM-SHA-256 client/server proofs, read-only PostgreSQL wire framing, malformed/cut-short HTTP handling, and live `nums` engine parity in one run.
 
+### 4. Pure-Form SQLite Engine, TLS 1.3 Cryptography & Unified Multi-Backend LINQ (`sqlite/`, `crypto/`, `data/`)
+
+The same zero-library NUMS discipline extends to on-disk databases, TLS 1.3 cryptography, and typed relational queries — all verified live on this checkout (`1f3ea5364`):
+
+- **Pure-Form SQLite engine (`sqlite/all.ck`, `sqlite/quick.ck`, `spec/sqlite.md`):** Reads and writes real SQLite `.db` files interoperable with `sqlite3` — B-trees, page cache, journal/WAL rollback, schema parsing through the BMF cursor, and page balancing, with AArch64 hot-step compilation in `sqlite/quick.ck` (`./ck run ground/sqlite.ck` → `node (list 25 10 160 (list))`, `0` failures).
+- **Pure-Form TLS 1.3 cryptography & X.509 (`crypto/cipher.ck`, `crypto/curve.ck`, `crypto/certificate.ck`, `spec/cipher.md`, `spec/curve.md`, `spec/certificates.md`):** SHA-256/384/512, HMAC, HKDF, PBKDF2, ChaCha20-Poly1305, hardware-accelerated AES-GCM leaves (`form/gcm.aarch64.ck`, `form/gcm.x86-64.ck`), X25519, ECDSA P-256/P-384, RSA PKCS#1/PSS, and X.509 DER/PEM chain verification (`ground/cipher.ck`, `ground/curve.ck`, and `ground/certificate.ck` all returned `node (list)`, `0` failures).
+- **Unified multi-backend LINQ & query planner (`data/linq.ck`, `data/table.ck`, `data/postgres.ck`, `sqlite/questions.ck`, `data/answers.ck`, `spec/linq.md`, `spec/queries.md`):** One typed query tree executes over `postgres.database`, `sqlite.database`, or in-memory `answer.lists` (`ground/linq.ck` verified `45` LINQ checks and `ground/queries.ck` returned `node (list 65 62 (list))`, `0` failures).
+
 ---
 
 ## Relevant Files
