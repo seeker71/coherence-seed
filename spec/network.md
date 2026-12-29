@@ -147,6 +147,8 @@ What is still to come is in `make ask Q='saved("open-gaps")'`.
 
 - `/api/federation/nodes` is answered here while no task is stored. What each machine did for the tasks is in the memory of the Python
   process, so with tasks the request goes to `NETWORK_UPSTREAM`. The machines come in the order they were first known.
+- `limit` counts the unread messages of a machine, so poll after poll reaches the oldest. Python takes the newest `limit` first and leaves out
+  the read ones after, so an unread message behind them is never shown.
 - Writing a message, `POST /api/federation/nodes/{node_id}/messages`, stays with `NETWORK_UPSTREAM`: its id comes from a recipe and an index on that service's disk,
   and those who listen there are told at once. A message is read here by its row. `since` compares moments by their octets,
   so one a part of a second later is later; Python leaves that to the rules of the database.
