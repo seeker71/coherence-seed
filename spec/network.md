@@ -163,6 +163,7 @@ They are read from the environment. A wrong one ends the start with its name, an
 | `NETWORK_SELF_SIGNED` | the names of a certificate to write into those two files when neither is there, as a JSON list | nothing is written |
 | `NETWORK_UPSTREAM` | `http://host:port` or `https://host:port` of the service that answers the other routes | they are answered 404 |
 | `NETWORK_UPSTREAM_ROOTS` | a PEM file with the roots that service is trusted by | the machine's own: `/etc/ssl/cert.pem`, on Linux `/etc/ssl/certs/ca-certificates.crt` |
+| `NETWORK_RESOLVER` | a file like `/etc/resolv.conf` with the name servers to ask, with `port` for one that listens elsewhere | the ones the machine uses |
 | `NETWORK_FRONTS` | the proxies in front whose `X-Forwarded-` headers are believed, as a JSON list of IPv4 addresses or ranges like `10.0.0.0/8` | `[]`: what a client says of itself there is left out |
 | `NETWORK_WRITES` | `yes` answers the routes that write, over as many links of their own as `NETWORK_LINKS` says, each opened when it is needed | `no` |
 | `NETWORK_FIELD_STORIES` | the folders with the traces of the stories, as a JSON list | the traces go to `NETWORK_UPSTREAM`, or are answered 404 |
@@ -440,13 +441,41 @@ turn of a question ends with a fault, its client gets 500 and its link is closed
 
 Opening a link does not hold the worker either. The question it is opened for goes through it step by step: the connection,
 the TLS greeting where `sslmode` asks for it, the sign-in, and for a link that writes how the database folds letters. Each
-address of the host has three seconds to connect, the sign-in with its TLS greeting three, and the letters three. A database that does not let a
+address of the host has a second to connect while there is another to try, else three, the sign-in with its TLS greeting three, and the letters three. A database that does not let a
 worker in is asked again after 50 ms, then after as long as it has been away, and once a second at most. One question at a
 time tries. In the first second the others wait, so a restart of the database is mostly not noticed; after that they get 503
 at once, unless another link of the worker is at work, whose turn they wait for. A question keeps its place and its 20
 seconds through all of it. A link for changes goes past a server that only reads (PostgreSQL 14 and later say so
-in the sign-in) to the next address. What still holds a worker is looking up the name of the host, which the system does in its
-own time. The addresses are kept for half a minute, and five seconds more after a failed opening. The link opened at the start comes before the worker serves.
+in the sign-in) to the next address. The link opened at the start comes before the worker serves.
+
+Looking a host up is a step like the others. `network.lookup-begun` answers the addresses where they are known: an address
+in digits, one still kept, one in `/etc/hosts`, and `localhost`. Otherwise it asks the name servers over UDP and answers a
+`network.lookup`, whose socket the worker watches with all the others. Which servers and which domains to search is read anew for each
+lookup: on macOS from what the system keeps, so a private network's own servers are asked for its names and `.local` goes
+out as multicast, elsewhere from `/etc/resolv.conf`.
+
+- Both kinds of address are asked for at once. Once one is there, the other has 50 ms (RFC 8305), and it counts even where the
+  server cannot say the other.
+- A server that is silent for a second, or cannot say, is left for the next. There are three turns in all, or one for each server where
+  there are more, and ten seconds. A server that was silent is asked behind the others for half a minute.
+- One lookup serves all who ask for the same name at once.
+- An answer counts when it comes from the server asked, over the socket the question left by, with its number and its question. The
+  number is random, and the system gives the socket a random port.
+- An answer cut short is asked for again over TCP, and a server that does not take EDNS is asked without it.
+- Addresses are tried in the order of RFC 6724, by the address this host would send from.
+- An address has a second to connect while there is another to try, else three. One that did not answer is tried behind the others for
+  half a minute.
+- They are kept as long as the answer says, from one second to 30, and a second more where none of them led to a connection. Where
+  the server asked is silent for a second, the last known ones are used for five more (RFC 8767). A name that is gone loses its addresses.
+- While one request has a name looked up again, the others go on with the addresses it had. A name that led nowhere is not
+  asked for again within a second.
+
+The order in `nsswitch.conf` is not read: the hosts file comes first, then the name servers. A name in other letters is
+given in its `xn--` form.
+
+A request handed to the service of `NETWORK_UPSTREAM` goes the same way: the name, the connection, the TLS greeting and the sending
+are steps, so a service that is slow, silent or gone keeps its own clients waiting. It holds a place
+of its worker meanwhile, and when every place is taken the next request gets 503.
 
 A route that writes waits the same way, over as many links of its own, so writers never take a link from readers. It goes
 from step to step, and between two steps the worker serves the others. `network.deed-stages` has a row for each: what goes on
@@ -523,7 +552,8 @@ they come from, so one visitor can fill the queue: the page is made for people w
 | `network/routing.ck` | hands a request to its route |
 | `crypto/cipher.ck`, `crypto/curve.ck`, `crypto/certificate.ck` | digests, sealed text, shared secrets, signatures and certificates |
 | `network/tls.ck` | speaks TLS 1.3 over octets |
-| `network/wire.ck` | speaks to PostgreSQL, moves octets over sockets, with TLS where it is asked for |
+| `network/resolver.ck` | writes questions to name servers, reads their answers and says in what order addresses are tried |
+| `network/wire.ck` | looks names up, speaks to PostgreSQL, moves octets over sockets, with TLS where it is asked for |
 | `data/table.ck` | describes tables by classes and holds typed queries as trees |
 | `data/postgres.ck` | writes those queries as PostgreSQL's SQL and reads its rows into objects |
 | `data/json.ck` | writes objects as JSON |
@@ -567,6 +597,9 @@ order of visits that came at once.
 
 `ground/network-waits.ck` asks questions over two links that are socket pairs. It holds that the later question can be answered first,
 that a waiting one takes the next free link, and how an answer in single bytes, a lost link and a late answer end.
+`ground/network-names.ck` asks two name servers it plays itself: both kinds of address, one that is silent, cannot say, answers for
+one kind only or for somebody else, sends an answer that is cut short, and names that are gone. It also cuts an answer at each octet, changes each octet, and
+holds the order of addresses against the examples of RFC 6724.
 `ground/network-writes.ck` replays what PostgreSQL 14 sent a worker, `ground/network-dialogue.ck`: a visit that is new, one met
 again, one whose row was taken away meanwhile and one another writer added first. The steps and the answers must be the recorded
 ones. It also loses the link at each step, lets the database refuse, and takes the row away until the tries end.
