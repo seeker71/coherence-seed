@@ -1668,7 +1668,7 @@ static void again_in(uint64_t at) {
   for (i = ntrail; i-- > w; ) if (trail[i].bp == E(TRAIL)) held[trail[i].key] = trail[i].old;
   for (i = w; i < ntrail; i++) if (trail[i].bp != E(TRAIL)) trail[w++] = trail[i];
   ntrail = w;   /* what the function did before its answers is done again by the walker */
-  B(s.b)->fell++; if (W->k && fr[W->k].t == F_ALL && !fr[W->k].i) ncoll = s.gathered;   /* a count keeps no answers to take back: the walker passes those counted */
+  B(s.b)->fell++; B(s.b)->skip = B(s.b)->delay; if (W->k && fr[W->k].t == F_ALL && !fr[W->k].i) ncoll = s.gathered;   /* a count keeps no answers to take back: the walker passes those counted */
   else { uint32_t i = ncp; choice(W->at, CHOICE_PASS, s.given + 1, 0, W->env);
     W->k = push(F_ASIDE, 0, i, W->env, W->cut, 0, W->k, ASIDE_PASS); }
   W->env = enter(s.impl, s.a, s.argn, s.sees | COOL, s.up, s.cut, s.b); act[W->env].since = s.since; W->cut = ncp; W->x = KID(s.impl, 0); W->mode = M_EVAL;
