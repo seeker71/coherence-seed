@@ -41,7 +41,10 @@ Then open `http://127.0.0.1:8010/substrate/form`.
 | `GET /api/inventory/flow?idea_id=..` | the flow of one idea: its specs, the way there, what was made, how it was checked, who took part, and where the work halts |
 | `GET /api/concepts/{concept_id}/related`, `GET` and `POST /api/ideas/{idea_id}/concepts`, `/api/specs/{spec_id}/concepts` | what is tagged with a concept, and the concepts of an idea or a spec |
 | `GET` and `POST /api/evidence`, `GET /api/evidence/{evidence_id}`, `/api/evidence/asset/{asset_id}`, `POST /api/evidence/{evidence_id}/verify` | what was handed in as evidence, and that it was verified |
-| `GET /api/substrate/histogram/{domain}`, `/api/hati/mesh/channels` | how the cells of a domain are spread; the channels of the mesh |
+| `GET /api/substrate/histogram/{domain}` | how the cells of a domain are spread |
+| `POST /api/hati/mesh/organs/announce`, `/api/hati/mesh/organs/heartbeat`, `/api/hati/mesh/channels/offer` | an organ of the mesh says who it is, that it listens, and what channel it offers |
+| `GET /api/hati/mesh/organs`, `/api/hati/mesh/channels` | the organs heard lately and how each stands; the channels they offer |
+| `POST /api/runtime/events` | keeps what a service measured of one request |
 | `GET /api/feed/personal` | what happened around one contributor |
 | `GET /api/ideas/{idea_id}/translations/{lens_id}` | an idea seen through a lens, with the concepts nearest to both |
 | `GET /api/field-stories/{slug}/trace/{selector}/{value}` | one line of the traces kept beside a story, found by month, language, source and the like |
@@ -125,6 +128,8 @@ What is still to come is in `make ask Q='saved("open-gaps")'`.
   neither does its settlement.
 - A contributor's stored mail address is not shown. The field holds an address made from the name.
 - One event of an idea weighs at most a million in its flow.
+- An organ of the mesh is told by the newest it said, and the one heard last comes first. Python goes on to the older events, so there the
+  oldest one it looks at counts, and is the time the organ was seen.
 - Old rows of `runtime_events` are cleared away by the Python service alone.
 
 ### Routes that write
