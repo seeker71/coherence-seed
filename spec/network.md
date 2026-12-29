@@ -23,14 +23,15 @@ Then open `http://127.0.0.1:8010/substrate/form`.
 | `GET /api/inspired-by`, `/api/contributions`, `/api/proposals/by-idea/{idea_id}` | who inspires a contributor, contributions, the proposal an idea came from |
 | `GET /api/translations/{entity_type}/{entity_id}?lang=..` | the wordings of a thing, all current ones or the history of one language |
 | `GET /api/substrate/equivalent/{domain}/{name}` | the cells with the shape of one |
-| `GET /api/federation/nodes/count` | how many nodes are known |
+| `GET` and `POST /api/federation/nodes`, `GET /api/federation/nodes/count` | the machines that lend a hand; one makes itself known; how many there are |
+| `GET /api/federation/nodes/{node_id}/messages` | what was written to a machine or to all, which counts as read from then on unless `mark_read=false` |
 | `GET /api/workspaces`, `/api/workspaces/{workspace_id}`, `/api/workspaces/{workspace_id}/vitality` | the workspaces, one of them, its vitality |
 | `GET /api/health`, `/api/native/health`, `/api/health/pulse`, `/api/ready` | whether the database answers and holds the graph tables; `/api/ready` answers 503 until it does |
 | `GET /api/health/persistence`, `/api/health/db-contention` | the tables the service rests on; the oldest transaction and the waiters on locks |
 | `GET /api/pulse/self`, `/api/pulse/now`, `/api/pulse/peers` | the breath of this instance and the last one held of each peer |
 | `GET /api/substrate/lattice/stats` | counts of cells, recipes and blueprints |
 | `GET /api/ping` | that the service answers, and its time |
-| `POST /api/views/ping` | keeps one view of a page, counts it for the day, and credits the latest work of someone else that it shows |
+| `POST /api/views/ping` | keeps one view of a page and counts it for the day; it pays nobody, and `attention_contribution_id` is null |
 | `GET /api/views/stats/{asset_id}?days=30` | the views of one page over 1 to 365 days, by day and by who sent people there |
 | `POST /api/meetings/anonymous-traces` | keeps a visit without a name, and answers what is known of that visitor |
 | `GET /api/views/discovery/{asset_id}`, `/api/views/contributor/{contributor_id}` | who found a page through whom; what a contributor looked at |
@@ -39,14 +40,23 @@ Then open `http://127.0.0.1:8010/substrate/form`.
 | `GET /api/spec-registry`, `/api/spec-registry/{spec_id}` | the specs, and one of them |
 | `GET /api/coherence/score` | how well the network holds together, signal by signal, with what each was worked out from |
 | `GET /api/inventory/flow?idea_id=..` | the flow of one idea: its specs, the way there, what was made, how it was checked, who took part, and where the work halts |
-| `GET /api/concepts/{concept_id}/related`, `GET` and `POST /api/ideas/{idea_id}/concepts`, `/api/specs/{spec_id}/concepts` | what is tagged with a concept, and the concepts of an idea or a spec |
-| `GET` and `POST /api/evidence`, `GET /api/evidence/{evidence_id}`, `/api/evidence/asset/{asset_id}`, `POST /api/evidence/{evidence_id}/verify` | what was handed in as evidence, and that it was verified |
-| `GET /api/substrate/histogram/{domain}`, `/api/hati/mesh/channels` | how the cells of a domain are spread; the channels of the mesh |
+| `GET /api/concepts/{concept_id}/related`, `/api/ideas/{idea_id}/concepts`, `/api/specs/{spec_id}/concepts` | what is tagged with a concept, and the concepts of an idea or a spec: no route tags any more, so these are empty |
+| `GET` and `POST /api/evidence`, `GET /api/evidence/asset/{asset_id}`, `POST /api/evidence/{evidence_id}/verify` | what was handed in as evidence, and that it was verified |
+| `GET /api/substrate/histogram/{domain}` | how the cells of a domain are spread |
+| `POST /api/hati/mesh/organs/announce`, `/api/hati/mesh/organs/heartbeat`, `/api/hati/mesh/channels/offer` | an organ of the mesh says who it is, that it listens, and what channel it offers |
+| `GET /api/hati/mesh/organs`, `/api/hati/mesh/channels` | the organs heard lately and how each stands; the channels they offer |
+| `POST /api/runtime/events` | keeps what a service measured of one request |
 | `GET /api/feed/personal` | what happened around one contributor |
 | `GET /api/ideas/{idea_id}/translations/{lens_id}` | an idea seen through a lens, with the concepts nearest to both |
 | `GET /api/field-stories/{slug}/trace/{selector}/{value}` | one line of the traces kept beside a story, found by month, language, source and the like |
 | `GET /api/runtime/change-token`, `/api/runtime/events` | a word that changes when the rows do; the requests measured lately |
 | `GET /api/agent/tasks`, `/api/agent/tasks/{task_id}`, `/api/agent/tasks/{task_id}/log` | the tasks of the agents, one of them, and what it said |
+| `GET /api/agent/tasks/count` | how many tasks have each status and what changed lately |
+| `GET /api/ideas/count`, `/api/pipeline/pulse` | how many ideas there are by how far they are proven; where the work on them stands, kind by kind, which ideas move, and the first thing that holds the work up |
+| `GET /api/news/feed` | the [news](#the-news) that is held, the newest first, of all sources or of those with a word in their name |
+| `GET /api/vision/aligned` | who and what is aligned with the vision: communities, places, gatherings, practices and networks |
+| `GET /api/vision/{domain}/hub`, `/realize` | what the page of a domain is made of, and how its vision becomes real |
+| `GET /api/agent/tasks/active`, `/api/agent/tasks/activity` | what is at work and what happened, while no task is stored |
 | `POST` and `GET /api/presence/{entity_type}/{entity_id}`, `GET /api/presence/summary` | that someone is here, and how many are, over the last 90 seconds |
 | `GET` and `POST /spark`, `GET` and `POST /spark/{tag}`, `GET /spark/{tag}/still` | [a wish](#a-wish): the page it is written on, the wish sent, looked at, forgotten |
 | `GET /substrate/form?expression=..&mode=..` | the page, with the answer and the examples |
@@ -69,7 +79,9 @@ with `+00:00`; `network.form-of` has the lists.
 A path is unescaped before it is parted, so `%2F` parts it as `/` does, as in the Python service.
 
 The routes ask what Coherence Network's own native routes ask. The paths under `/api/ideas/` that another
-service answers, such as `/api/ideas/progress`, are rows of `network.elsewhere`, looked at before `{idea_id}`. Every other request, of any method, is handed to
+service answers, such as `/api/ideas/progress`, are rows of `network.elsewhere`, looked at before `{idea_id}`. `/api/providers/stats` reads
+measurements that the other service keeps in files, and `/api/inventory/system-lineage` the files of its specs; both stay there. `/api/profile/{entity_id}`
+tells a hash that `/verify` and `/sign` work out again from what that process holds, so the profile stays beside them. Every other request, of any method, is handed to
 the service `NETWORK_UPSTREAM` names, so one address answers for both. Without that setting it is answered 404.
 
 | Status | Its reason |
@@ -77,7 +89,7 @@ the service `NETWORK_UPSTREAM` names, so one address answers for both. Without t
 | 400 | a request that breaks HTTP's rules, such as two lengths that differ or no `Host` |
 | 404 | no route, or no such value in the graph |
 | 408 | a request whose body stops coming, or comes too slowly |
-| 413, 414, 431 | a body past 65,536 octets; a first line, or headers, past their limit |
+| 413, 414, 431 | a body past 65,536 octets, or past 1,048,576 where another service answers; a first line, or headers, past their limit |
 | 422 | a value the route cannot read, such as a `limit` out of bounds; an expression or a mode the playground cannot take; a body a route that writes cannot take, with the place in it and the reason, a body that is not UTF-8, or a text with the character U+0000, which no text column holds |
 | 500 | the database refused a stored value, and its code is written to standard error; or an answer could not be written from what was found. That request alone is lost, and its route is named there |
 | 501 | a body in chunks that is in another coding too, such as `gzip, chunked` |
@@ -107,8 +119,9 @@ What is still to come is in `make ask Q='saved("open-gaps")'`.
 - A contributor without a stored id has one worked out from the name, the same each time. Python makes up another for each answer.
   Contributors, assets and contributions tell when they were stored, where Python tells the moment of the question.
 - The log of a task comes from its row. Python looks first for a file on its own disk.
-- `/api/agent/tasks/active`, `/activity`, `/attention` and `/count`, and an idea through a lens this service does not know, go to
-  `NETWORK_UPSTREAM`: what they tell is held in the memory of the Python process.
+- What a runner tells of its work is held in the memory of the Python process. So `/api/agent/tasks/active` and `/activity` are answered
+  here, as empty, while no task is stored, and go to `NETWORK_UPSTREAM` once there is one. An idea through a lens this service does not
+  know goes there too. The header `X-Live-Mark`, by which a page asks Python whether anything moved, is not sent here.
 - Who is present is held by one process here, for at most 10,000 heartbeats in all; past that a new one is answered 503 until older
   ones are over, while those already counted go on. So one client that makes up visitors can fill it for a while. The name of what is
   met has 512 octets at most. Those the other service was told of are not known here.
@@ -118,15 +131,27 @@ What is still to come is in `make ask Q='saved("open-gaps")'`.
 
 - The flow of an idea is told from the rows of the moment; Python keeps an answer for 30 seconds and more. All ideas at once, an idea
   nobody stored, more than 200 files of evidence, and any flow once contributions or evidence are stored in the database, go to `NETWORK_UPSTREAM`.
-- The score counts the ideas that are stored. Python adds those only named elsewhere. The samples of a histogram have an order of their own.
-- Tags and evidence that are posted here are held in memory, as Python holds them, and are gone after a restart. They are kept only
-  where `NETWORK_WRITES` is `yes`; elsewhere their routes go to `NETWORK_UPSTREAM`. An idea or a spec has to be stored to be tagged.
+- The pages of the vision are made of all nodes that name them, where Python looks among the 500 of each type that changed last. A property that is no text
+  is told as JSON writes it (`true`, not `True`).
+- The news is put in order by the moment it was published, where Python compares the dates as they are spelled. `refresh=true` asks no source. An order by a
+  point of view (`pov`) and another language are left to `NETWORK_UPSTREAM`; without one the news is told in its own order and words.
+- The score, the count of the ideas and the pulse of the work count the ideas that are stored. Python adds those only named elsewhere. The samples of a histogram have an order of their own.
+- Evidence that is posted here is held in memory, as Python holds it, and is gone after a restart. It is kept only
+  where `NETWORK_WRITES` is `yes`; elsewhere its routes go to `NETWORK_UPSTREAM`.
   When there is no more room the oldest evidence goes first. `/api/evidence` shows the newest first, 100 at a time, with `limit` and
-  `offset`. What Python tells of its own tags, in `/api/concepts/stats` and `/api/concepts/auto-tag-all`, does not know of them, and
-  neither does its settlement.
+  `offset`. The settlement of the Python service does not know of it.
 - A contributor's stored mail address is not shown. The field holds an address made from the name.
 - One event of an idea weighs at most a million in its flow.
-- Old rows of `runtime_events` are cleared away by the Python service alone.
+- An organ of the mesh is told by the newest it said, and the one heard last comes first. Python goes on to the older events, so there the
+  oldest one it looks at counts, and is the time the organ was seen.
+
+- `/api/federation/nodes` is answered here while no task is stored. What each machine did for the tasks is in the memory of the Python
+  process, so with tasks the request goes to `NETWORK_UPSTREAM`. The machines come in the order they were first known.
+- `limit` counts the unread messages of a machine, so poll after poll reaches the oldest. Python takes the newest `limit` first and leaves out
+  the read ones after, so an unread message behind them is never shown.
+- Writing a message, `POST /api/federation/nodes/{node_id}/messages`, stays with `NETWORK_UPSTREAM`: its id comes from a recipe and an index on that service's disk,
+  and those who listen there are told at once. A message is read here by its row. `since` compares moments by their octets,
+  so one a part of a second later is later; Python leaves that to the rules of the database.
 
 ### Routes that write
 
@@ -149,6 +174,30 @@ What differs from the Python service:
 - A concept is counted with its entries in PostgreSQL's order. Where the day's concepts are not an object of numbers, the view is still counted.
 - `GET /api/meetings/anonymous-traces`, the list of all visits, is answered by `NETWORK_UPSTREAM`.
 
+### What is cleared away
+
+With `NETWORK_RETENTION_DAYS` or `NETWORK_NEWS_SOURCES` one more process stands beside the workers (`network/gather.ck`). It answers nobody. With a number of days it clears away: at the start and every six hours it takes out
+what is older than those days and belongs to nobody: the measured requests in `runtime_events`, the views in `asset_view_events` without a
+contributor, and the visits without a name that nobody came back to with one. It goes on in steps of a thousand rows, each kept by itself with a rest
+after it, over a link of its own. What the database did not do is tried again after ten minutes. `network.trimmings` has the kinds.
+
+### The news
+
+A request for `/api/news/feed` never waits for a source. The process beside the workers asks the sources one after the other, each for at
+most eight seconds of its answer and 4 MB, and holds up to a hundred items of each. An answer in chunks is taken in by the reader that takes the body of a
+request, and by its rules: it is whole once the last chunk, its trailers and the empty line are read. A quarter of an hour after a round it begins the next, with the file of sources read
+anew. It writes the items on a board, a file without a name that the first process opened, and each worker reads the board when it was written anew.
+While nothing is on it the answer is an empty list at once, and its `gathered_at` is null; after that it says when the board was written.
+Where that file names no active source, the news goes and `gathered_at` says when; where the file is gone or is not a JSON list, the news
+stays and the file is read again after the same time.
+
+What a source sends is data. RSS, RSS 1.0 and Atom are read, by marks and without a schema; an address that is not `http` or `https` is left empty, and octets that are no UTF-8
+are read as Latin-1. Markup in a title or a text is gone through and its words kept, with a blank where a paragraph or another block begins or ends. The address of an item is
+the text of its link; else the link that says `alternate` or no relation, a page before another form; else a `guid` that is an address. A link to the feed itself, to an enclosure or to the
+answers is not the item: where there is no other, the address is empty. A relative one is seen from `xml:base`, or from the address that was asked.
+The date is when the item was published, else when it changed last; a day alone is its beginning, and a date without a zone is UTC. Only the host in the file is asked, with or without `www.` before it: a source that sends one on to another host, or from
+`https` to `http`, is not followed. A source that does not answer keeps the items it sent before, and the error stream names it once.
+
 ## The settings
 
 They are read from the environment. A wrong one ends the start with its name, and never its value.
@@ -170,6 +219,9 @@ They are read from the environment. A wrong one ends the start with its name, an
 | `NETWORK_WRITES` | `yes` answers the routes that write, over as many links of their own as `NETWORK_LINKS` says, each opened when it is needed | `no` |
 | `NETWORK_FIELD_STORIES` | the folders with the traces of the stories, as a JSON list | the traces go to `NETWORK_UPSTREAM`, or are answered 404 |
 | `NETWORK_COMMIT_EVIDENCE` | the folder with the JSON files of commit evidence; each worker reads it once, at its start | the flow of an idea goes to `NETWORK_UPSTREAM`, or is answered 404 |
+| `NETWORK_NEWS_SOURCES` | the file with the [sources of news](#the-news), the `news-sources.json` of the Python service | `/api/news/feed` goes to `NETWORK_UPSTREAM`, or is answered 404 |
+| `NETWORK_NEWS_ROOTS` | a PEM file with the roots those sources are trusted by | the machine's own |
+| `NETWORK_RETENTION_DAYS` | after how many days what belongs to nobody is [cleared away](#what-is-cleared-away), 0 to 36500; it needs `NETWORK_WRITES` | `0`: everything is kept |
 | `NETWORK_SPARK` | the folder a resident model takes requests from, the `QWEN_DIR` of [`make qwen-serve`](qwen.md) | the page of a wish says the model is asleep |
 | `NETWORK_INSTANCE` | the name this instance gives in its pulse | `local` |
 | `NETWORK_PRIVATE_TYPES` | the node types no route shows, as a JSON list | `["grocery_spend"]` |
@@ -367,9 +419,10 @@ that stands, tags in a table of their own, scores that tie or are null, words ou
 ## The workers
 
 The first process reserves the public port and starts the playground. Beside it, one process loads and compiles the code that all
-data workers share, keeps it and ends; then the data workers start and find it there. What hangs on the settings, such as
+data workers share, keeps it and ends; then the data workers start and find it there, and with them the process that [clears away and gathers news](#what-is-cleared-away).
+That one compiles nothing ahead and nobody waits for it. What hangs on the settings, such as
 the ciphers for TLS, the stories and the evidence, each worker still makes ready itself. With one worker there is no
-preparation. If it fails or takes longer than five minutes, or if the compiled code cannot be kept, each worker compiles for
+preparation. If it fails or takes longer than ten minutes, or if the compiled code cannot be kept, each worker compiles for
 itself, and the terminal says so. The first data worker to finish TLS
 preparation, route setup and its initial database connection attempt starts listening. Connections can be
 refused until then. Check `/api/ready` for database readiness. Each worker has its own nodes and database
@@ -379,8 +432,9 @@ it does, so run it under `launchd`, `systemd` or a shell that stays.
 
 On Linux it runs in a container too: an image with `gcc`, `libc6-dev`, `make` and CA certificates builds it with `make ck`.
 The regions live in `/dev/shm`, of which Docker gives 64 MB unless told otherwise, so give it 2 GB (`--shm-size=2g`), and a
-volume for `HOME`, where the compiled code is kept. Without `NETWORK_COMMIT_EVIDENCE` it was ready in 5 seconds on x86-64; with
-1,539 files there each worker read them for about four minutes first.
+volume for `HOME`, where the compiled code is kept. A start from an empty `HOME` prepares the workers' code
+first. With four workers and no evidence that was 293 seconds on x86-64 under Rosetta and 24 on an Apple M-series machine; from a `HOME` that was kept, 2 seconds and less than one.
+On a Linux host with 1,539 files in `NETWORK_COMMIT_EVIDENCE`, where each worker still compiled for itself, a start took about four minutes.
 
 A data worker avoids pausing for compilation while a client waits. When clients, the database or
 the upstream service use TLS, it loads matching compiled ciphers and curves or builds them before
@@ -465,8 +519,10 @@ in digits, one still kept, one in `/etc/hosts`, and `localhost`. Otherwise it as
 lookup: on macOS from what the system keeps, so a private network's own servers are asked for its names and `.local` goes
 out as multicast, elsewhere from `/etc/resolv.conf`.
 
-- Both kinds of address are asked for at once. Once one is there, the other has 50 ms (RFC 8305), and it counts even where the
-  server cannot say the other.
+- Both kinds of address are asked for at once. Once there is one this machine can speak to, the other kind has 50 ms (RFC 8305), and
+  it counts even where the server cannot say the other. Where the kind that came first is out of reach, as an address of version 6
+  is on a machine without one, the other kind has its whole turn and is asked for again in the next. If it never comes, the
+  addresses known before are used, else what is there, for a second.
 - A server that is silent for a second, or cannot say, is left for the next. There are three turns in all, or one for each server where
   there are more, and ten seconds. A server that was silent is asked behind the others for half a minute.
 - One lookup serves all who ask for the same name at once.
@@ -525,7 +581,9 @@ kept where either side said `close` or speaks HTTP/1.0, and where the service se
 before the whole request was sent. When a service stays silent for a minute, what else is kept to it is ended too. A service that sends
 a body after its answer to HEAD breaks the protocol; if it comes after the next request has left, that request is asked again or answered 503.
 
-A body comes by its length or in chunks, in as many reads as it takes, and other clients are served between them. The service behind
+A body comes by its length or in chunks, in as many reads as it takes, and other clients are served between them. What a route takes that is
+answered here has 65,536 octets at most (`network.most-body`), what is handed on to `NETWORK_UPSTREAM` 1,048,576 (`network.longest-body`). Which it is, the worker asks its routes
+as soon as the head is there, so a body that is too long is refused before it is read. The service behind
 gets either kind with a `Content-Length`: extensions of a chunk and trailers are read and left out, as RFC 9112 allows, and so is
 `Transfer-Encoding`. One turn takes what one read brings: up to 65,536 octets behind the head or of a body by its length, and 16,384 of one in
 chunks. What frames the chunks (sizes, extensions, trailers, line ends) may take 16,384 octets and eight more for each octet of the
@@ -628,17 +686,17 @@ program answers how many agree and names each expression that does not. Those ar
   tests joined by `and`, and a function without a name given to `map`.
 
 `ground/queries.ck` runs the routes that write over lists and over a SQLite file: the answers and the rows left are the same,
-and a view is credited as expected. A script outside the repository sent the same requests to this service and to the Python one, on two
+and a view pays nobody. A script outside the repository sent the same requests to this service and to the Python one, on two
 PostgreSQL databases; they differed in what "Routes that write" names, in the order of referrers with equal counts, and in the
 order of visits that came at once.
 
-`ground/network-waits.ck` asks questions over two links that are socket pairs. It holds that the later question can be answered first,
+`ground/network-waits.ck` takes the answer of a source of news over a socket pair, writes it on a board and reads it back, holds small feeds against what RSS, Atom and XML say of them, and asks questions over two links that are socket pairs. It holds that the later question can be answered first,
 that a waiting one takes the next free link, and how an answer in single bytes, a lost link and a late answer end.
 `ground/network-names.ck` asks two name servers it plays itself: both kinds of address, one that is silent, cannot say, answers for
 one kind only or for somebody else, sends an answer that is cut short, and names that are gone. It also cuts an answer at each octet, changes each octet, and
 holds the order of addresses against the examples of RFC 6724.
 `ground/network-bodies.ck` cuts chunks at any two places and changes each octet, and holds the reading against a reader of the whole
-text. It cuts a request at each place and looks at what reaches the service behind, sends 65,536 octets both ways, bodies that break
+text. It cuts a request at each place and looks at what reaches the service behind, sends 131,072 octets both ways, bodies that break
 the rules or a limit, and bodies that come too late.
 It also cuts the forms of an answer at each place and reads them octet by octet, plays a service that answers, leaves or stays silent, and
 holds which requests come twice and when a kept connection is lent, refused or ended.
