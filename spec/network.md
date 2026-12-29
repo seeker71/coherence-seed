@@ -80,7 +80,8 @@ A path is unescaped before it is parted, so `%2F` parts it as `/` does, as in th
 
 The routes ask what Coherence Network's own native routes ask. The paths under `/api/ideas/` that another
 service answers, such as `/api/ideas/progress`, are rows of `network.elsewhere`, looked at before `{idea_id}`. `/api/providers/stats` reads
-measurements that the other service keeps in files, and `/api/inventory/system-lineage` the files of its specs; both stay there. Every other request, of any method, is handed to
+measurements that the other service keeps in files, and `/api/inventory/system-lineage` the files of its specs; both stay there. `/api/profile/{entity_id}`
+tells a hash that `/verify` and `/sign` work out again from what that process holds, so the profile stays beside them. Every other request, of any method, is handed to
 the service `NETWORK_UPSTREAM` names, so one address answers for both. Without that setting it is answered 404.
 
 | Status | Its reason |
@@ -418,8 +419,9 @@ it does, so run it under `launchd`, `systemd` or a shell that stays.
 
 On Linux it runs in a container too: an image with `gcc`, `libc6-dev`, `make` and CA certificates builds it with `make ck`.
 The regions live in `/dev/shm`, of which Docker gives 64 MB unless told otherwise, so give it 2 GB (`--shm-size=2g`), and a
-volume for `HOME`, where the compiled code is kept. Without `NETWORK_COMMIT_EVIDENCE` it was ready in 5 seconds on x86-64; with
-1,539 files there each worker read them for about four minutes first.
+volume for `HOME`, where the compiled code is kept. A start from an empty `HOME` prepares the workers' code
+first: 133 seconds on x86-64 under Rosetta, with 1,427 files in `NETWORK_COMMIT_EVIDENCE` or with none. From a `HOME` that was kept it was ready in
+2 seconds there, those files read. On a Linux host with 1,539 files a start took about four minutes, and which part took them was not measured there.
 
 A data worker avoids pausing for compilation while a client waits. When clients, the database or
 the upstream service use TLS, it loads matching compiled ciphers and curves or builds them before
