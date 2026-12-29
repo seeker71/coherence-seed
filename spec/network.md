@@ -31,7 +31,7 @@ Then open `http://127.0.0.1:8010/substrate/form`.
 | `GET /api/pulse/self`, `/api/pulse/now`, `/api/pulse/peers` | the breath of this instance and the last one held of each peer |
 | `GET /api/substrate/lattice/stats` | counts of cells, recipes and blueprints |
 | `GET /api/ping` | that the service answers, and its time |
-| `POST /api/views/ping` | keeps one view of a page, counts it for the day, and credits the latest work of someone else that it shows |
+| `POST /api/views/ping` | keeps one view of a page and counts it for the day; it pays nobody, and `attention_contribution_id` is null |
 | `GET /api/views/stats/{asset_id}?days=30` | the views of one page over 1 to 365 days, by day and by who sent people there |
 | `POST /api/meetings/anonymous-traces` | keeps a visit without a name, and answers what is known of that visitor |
 | `GET /api/views/discovery/{asset_id}`, `/api/views/contributor/{contributor_id}` | who found a page through whom; what a contributor looked at |
@@ -40,8 +40,8 @@ Then open `http://127.0.0.1:8010/substrate/form`.
 | `GET /api/spec-registry`, `/api/spec-registry/{spec_id}` | the specs, and one of them |
 | `GET /api/coherence/score` | how well the network holds together, signal by signal, with what each was worked out from |
 | `GET /api/inventory/flow?idea_id=..` | the flow of one idea: its specs, the way there, what was made, how it was checked, who took part, and where the work halts |
-| `GET /api/concepts/{concept_id}/related`, `GET` and `POST /api/ideas/{idea_id}/concepts`, `/api/specs/{spec_id}/concepts` | what is tagged with a concept, and the concepts of an idea or a spec |
-| `GET` and `POST /api/evidence`, `GET /api/evidence/{evidence_id}`, `/api/evidence/asset/{asset_id}`, `POST /api/evidence/{evidence_id}/verify` | what was handed in as evidence, and that it was verified |
+| `GET /api/concepts/{concept_id}/related`, `/api/ideas/{idea_id}/concepts`, `/api/specs/{spec_id}/concepts` | what is tagged with a concept, and the concepts of an idea or a spec: no route tags any more, so these are empty |
+| `GET` and `POST /api/evidence`, `GET /api/evidence/asset/{asset_id}`, `POST /api/evidence/{evidence_id}/verify` | what was handed in as evidence, and that it was verified |
 | `GET /api/substrate/histogram/{domain}` | how the cells of a domain are spread |
 | `POST /api/hati/mesh/organs/announce`, `/api/hati/mesh/organs/heartbeat`, `/api/hati/mesh/channels/offer` | an organ of the mesh says who it is, that it listens, and what channel it offers |
 | `GET /api/hati/mesh/organs`, `/api/hati/mesh/channels` | the organs heard lately and how each stands; the channels they offer |
@@ -51,7 +51,7 @@ Then open `http://127.0.0.1:8010/substrate/form`.
 | `GET /api/field-stories/{slug}/trace/{selector}/{value}` | one line of the traces kept beside a story, found by month, language, source and the like |
 | `GET /api/runtime/change-token`, `/api/runtime/events` | a word that changes when the rows do; the requests measured lately |
 | `GET /api/agent/tasks`, `/api/agent/tasks/{task_id}`, `/api/agent/tasks/{task_id}/log` | the tasks of the agents, one of them, and what it said |
-| `GET /api/agent/tasks/count`, `/api/agent/tasks/attention` | how many tasks have each status and what changed lately; those that failed or wait for a decision |
+| `GET /api/agent/tasks/count` | how many tasks have each status and what changed lately |
 | `GET /api/ideas/count`, `/api/pipeline/pulse` | how many ideas there are by how far they are proven; where the work on them stands, kind by kind, which ideas move, and the first thing that holds the work up |
 | `GET /api/news/feed` | the [news](#the-news) that is held, the newest first, of all sources or of those with a word in their name |
 | `GET /api/vision/aligned` | who and what is aligned with the vision: communities, places, gatherings, practices and networks |
@@ -136,11 +136,10 @@ What is still to come is in `make ask Q='saved("open-gaps")'`.
 - The news is put in order by the moment it was published, where Python compares the dates as they are spelled. `refresh=true` asks no source. An order by a
   point of view (`pov`) and another language are left to `NETWORK_UPSTREAM`; without one the news is told in its own order and words.
 - The score, the count of the ideas and the pulse of the work count the ideas that are stored. Python adds those only named elsewhere. The samples of a histogram have an order of their own.
-- Tags and evidence that are posted here are held in memory, as Python holds them, and are gone after a restart. They are kept only
-  where `NETWORK_WRITES` is `yes`; elsewhere their routes go to `NETWORK_UPSTREAM`. An idea or a spec has to be stored to be tagged.
+- Evidence that is posted here is held in memory, as Python holds it, and is gone after a restart. It is kept only
+  where `NETWORK_WRITES` is `yes`; elsewhere its routes go to `NETWORK_UPSTREAM`.
   When there is no more room the oldest evidence goes first. `/api/evidence` shows the newest first, 100 at a time, with `limit` and
-  `offset`. What Python tells of its own tags, in `/api/concepts/stats` and `/api/concepts/auto-tag-all`, does not know of them, and
-  neither does its settlement.
+  `offset`. The settlement of the Python service does not know of it.
 - A contributor's stored mail address is not shown. The field holds an address made from the name.
 - One event of an idea weighs at most a million in its flow.
 - An organ of the mesh is told by the newest it said, and the one heard last comes first. Python goes on to the older events, so there the
@@ -657,7 +656,7 @@ program answers how many agree and names each expression that does not. Those ar
   tests joined by `and`, and a function without a name given to `map`.
 
 `ground/queries.ck` runs the routes that write over lists and over a SQLite file: the answers and the rows left are the same,
-and a view is credited as expected. A script outside the repository sent the same requests to this service and to the Python one, on two
+and a view pays nobody. A script outside the repository sent the same requests to this service and to the Python one, on two
 PostgreSQL databases; they differed in what "Routes that write" names, in the order of referrers with equal counts, and in the
 order of visits that came at once.
 
