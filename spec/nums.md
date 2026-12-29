@@ -2559,9 +2559,30 @@ Credentials stay outside the journal.
 Keep one private journal per owner and a stable scope per destination.
 `(nums.effect-request scope command execution action)` separates the
 logical command key from the fingerprint of the actual execution and
-action. Keep the key and request ID. Use `(nums.open-effect journal key expected)`
-to reopen the immutable intent. A changed binding under the same command
-is a conflict. Treat journal contents as sensitive, including SQL and values.
+action. A changed binding under the same command is a conflict.
+
+Use `(nums.effect-prepare journal request)` to store an immutable intent
+before handing work to another process. Keep its ticket with the owning
+command and direction. `(nums.effect-resume journal scope command ticket)`
+derives the expected key from the requested scope and command, then checks
+the ticket and stored request. Use a trusted scope and command to select
+the work. A ticket carries a key and request ID, never credentials. The
+journal itself can contain sensitive SQL and values.
+
+For a file that follows a transaction, wrap the action before preparing
+the request with `(join nums.effect-projection (tuple contract payload))`.
+After the database confirms its state, `(nums.effect-projection request result)`
+checks the result belongs to the parent and derives the file request
+from the saved payload. Use the confirmed state to choose publication
+or withdrawal. A reversal before first publication writes only a withdrawal
+marker. A missing file with a recorded publication needs investigation.
+
+The live test interrupts two commands between commit and publication,
+restarts PostgreSQL and takes the execution pin and instance file offline.
+It swaps tickets, cancels one command before publication and finishes
+the other. Independent reads compare the surviving row versions across
+retries. Recovery still requires the adapter, a connection and the
+journal. The owner chooses when to retry.
 
 `(call (nums.effect-transaction) journal request reversing adapter)` records
 intent before beginning work. Pass the same direction again after an
