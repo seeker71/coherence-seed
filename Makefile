@@ -15,6 +15,8 @@ private_images = setfacl -k "$$d" && chmod 700 "$$d" || exit 1; umask 077;
 endif
 ifeq ($(shell uname -s),Linux)
 LDLIBS ?= -pthread -ldl -lrt
+# gcc warns of three habits clang takes as meant; the first word keeps a clang that does not know their names quiet.
+CFLAGS += -Wno-unknown-warning-option -Wno-misleading-indentation -Wno-format-truncation -Wno-unused-value
 endif
 BOOT = bootstrap/ck.c bootstrap/fb.h
 # A recipe under set -e ends at the first command that fails, and when that is x=$(./ck run ...) what the program answered
