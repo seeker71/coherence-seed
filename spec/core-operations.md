@@ -910,7 +910,8 @@ when the requested node can still move. A node below the floor or at or below a 
 out can be numbered immediately. Ordinary collection still runs as the working store grows. A handle asked under a choice lifts the floor past
 what was made before the choice opened, which only a giving back made before then reaches, so from
 the first such handle on, a step with no choice open gives back each 4096 nodes made, and past an
-eighth of the allowance each 256. An early collection without memory pressure can start at the
+eighth of the allowance each 256. A file of the start that takes such a handle leaves no mark on
+the program: with the program its own floor begins, above every handle given before it. An early collection without memory pressure can start at the
 end of the last collection. Older nodes keep their places and their cells still supply roots.
 The ordinary collection deadline stays in force, and pressure brings the full working set back
 into scope. A run that keeps a handle of each node it makes gives nothing
@@ -1450,7 +1451,14 @@ For a choice that returns a truthy argument unchanged and otherwise writes a cel
 `note`, the JIT emits an internal `emit.deopt` exit on the write branch. A miss declines
 to the original recipe, so initialization still runs under its normal bindings and the
 next call tests the current value again. The optimization applies to prepared units on
-both processors.
+both processors. The compiler's own recipes are compiled without that exit, whichever program asks
+for them: they fill such cells all the time they work, and one exit hands a whole unit to the walker.
+What `emit.lets` and `emit.deopt` held before a unit is made stands again after it, so the roots a
+program finds and the name its unit is kept under are the same whether the compiler was made or found.
+
+On ARM64 a unit is written with its calls as `let`s. Where that gives code to any root it is the
+answer, and the roots it leaves are walked, each with its cause in `saved("declines")`. The plain
+writer, and then the unit in halves, are asked for a unit that got no code at all.
 
 On ARM64, pushed calls and yielding recipes reserve space for the return PC and continuation
 pointers. The compiler moves locals that overlap those slots above them and allocates temporary
