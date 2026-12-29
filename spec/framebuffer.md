@@ -692,6 +692,13 @@ profile of any run is in its region with nothing added:
   For a step bound directly to native code, `ran` counts completed calls and `fell`
   counts unsuccessful attempts that went to the next binding. The remaining uses
   (`uses - ran - fell`) requested `base` explicitly. The decline table keeps actual declines.
+- `delay` and `skip` count eligible calls. After more than `walked.declines-past` declines,
+  the chooser detaches code with no native completions. Otherwise it sets `delay` to the
+  threshold times declines divided by completions, rounded down and capped at 256. A
+  decline copies it to `skip`. Each eligible call spends one remaining skip in the walker.
+  A successful retry leaves the next call eligible. Installing or removing code and
+  starting a warm image clear both fields.
+
 - `coded`: the clock's nanoseconds inside the binding's code, counted where the walker called it at
   the outermost call, as the member's `coded` is: code called beneath other code adds to the binding
   the walker entered, not to its own. `make ask Q='region("/ck.name") saved("hot")'` answers the

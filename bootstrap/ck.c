@@ -1675,11 +1675,12 @@ static void again_in(uint64_t at) {
 }
 static H cell_of(uint64_t w, H e) { Status why; H k = mk(1, catalogue(w), &e, 1, &why); return k ? in_cell(k) : 0; }   /* (held (join w (tuple e))) */
 /* Generated internal calls share this decision. Outside replacement closes the unit gate at bind time. */
-static int unit_ready(H fast) {
-  if (choosing) { uint64_t offset; H leaf = entered(fast, &offset); if (!leaf || !nd[leaf].trusted) return 0; }
+static int unit_ready(Binding *b) {
+  if (choosing) { uint64_t offset; H leaf = entered(b->fast, &offset); if (!leaf || !nd[leaf].trusted) return 0; }
   if (unit_watch < 0) { unit_watch = 0;
     for (uint32_t j = 0; j < nout; j++) { H e = out[j].entry; long long n = catn(e);
       if (e && ((n >= 0 && n < SEEDED) || (USED(A_BOUND_BY_NODE, e) && bykey[e] & PM))) { unit_watch = 1; break; } } }
+  if (!unit_watch && b->skip) { b->skip--; return 0; }   /* Only eligible calls spend a pause. */
   return !unit_watch;
 }
 /* Give a step the node and activation, other code the values. Zero leaves the call to the next binding. */
@@ -1692,9 +1693,8 @@ static int apply(uint32_t b, uint64_t lim, const H *a, uint32_t c, uint32_t from
   }
   uint64_t sees = sees_of(b, lim, from), cool = node ? 0 : act[from].lim & COOL; B(b)->uses += !quiet();
   if (quiet() && cell_of(OBSERVES, B(b)->entry)) { touch(A_CELLS, catalogue(OBSERVES)); held[catalogue(OBSERVES)] = E(YES); }   /* the handed call read the machine: (held observes) */
-  if (nd[impl].comp && !node && B(b)->fast && !(cool && B(b)->fell) && unit_ready(B(b)->fast) && passing >= passend && !quiet()) {   /* a faster form is tried first, not in the fence's walk nor while a walk passes rows of effects (code reads in place, past its row): beneath one */
-    uint32_t since = since_for(impl, from);
-    Suspended as = {0};
+  if (nd[impl].comp && !node && B(b)->fast && !(cool && B(b)->fell) && passing >= passend && !quiet() && unit_ready(B(b))) {   /* a faster form is tried first, not in the fence's walk nor while a walk passes rows of effects (code reads in place, past its row): beneath one */
+    uint32_t since = since_for(impl, from); Suspended as = {0};
     if (c <= sizeof as.a / sizeof *as.a) { as = (Suspended){ .impl = impl, .b = b, .argn = c, .sees = sees | cool, .up = act[from].up, .cut = act[from].cut, .since = since }; if (c) memcpy(as.a, a, sizeof(H) * c); }
     H h = hand_e ? in_cell(hand_e) : 0, own = nd[h].comp && nd[h].n == 2 ? KID(h, 0) : 0, compare = nd[own].comp && nd[own].bp == E(BINDING) && nd[own].n == 3 ? KID(own, 1) : 0; int64_t most;   /* hands: a binding as (bound e) gives it and how many answers by code per binding (node 0 is a record of none) */
     trying = is_recipe(compare) && geti(KID(h, 1), &most) && B(b)->ran < most && !cell_of(OBSERVES, B(b)->entry); tried = 0;
@@ -1706,7 +1706,7 @@ static int apply(uint32_t b, uint64_t lim, const H *a, uint32_t c, uint32_t from
     if (t) { B(b)->ran++; W->hand = W->k = push(F_ASIDE, t, b, from, W->cut, W->reason, W->k, ASIDE_COMPARE);
       p[0] = B(b)->entry; p[1] = tried; p[2] = t; p[3] = tried_more ? image : E(NO); if (ticket) p[3] = mk(1, ticket, (H[]){ image, p[3] }, 2, &why); a = p; c = 4; impl = compare;
       uint32_t by = bound(KID(own, 0), 0, ~0ull); while (by && B(by)->impl != impl) by = bound(KID(own, 0), 0, under(by, ~0ull)); if (by) sees = sees_of(by, ~0ull, from); }   /* it compares in its own view: what the program names after it shapes no comparison */
-    else { B(b)->fell += !quiet(); if (result == S_DECLINED || (result == S_NO_NATIVE && local_code(B(b)->fast))) cool = COOL; }   /* declined: the walker runs it */
+    else { B(b)->fell += !quiet(); B(b)->skip = B(b)->delay; if (result == S_DECLINED || (result == S_NO_NATIVE && local_code(B(b)->fast))) cool = COOL; }   /* declined: the walker runs it */
   }
   if (nd[impl].comp) {
     uint32_t up = node ? from : act[from].up, cut = node ? W->cut : act[from].cut;      /* given answers, it has no user */
@@ -2003,7 +2003,7 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
     if (!r || !a[1]) { nothing_as(r ? S_NOTHING_IN : S_UNBOUND); return; }
     if (!is_recipe(B(r)->impl) || (a[1] != E(NO) && !code_target(entered(a[1], &at)))) { fault(S_KIND); return; }   /* (fast e no) takes it away */
     if (choosing && a[1] != E(NO) && !nd[entered(a[1], &at)].trusted) { fb->me.unvouched++; W->v = E(NO); return; }   /* a start is given only code a writer vouched for: what none did it walks, and the region counts each */
-    W->v = a[1] != E(NO) ? E(YES) : B(r)->fast ? B(r)->fast : E(NO); B(r)->fast = a[1] == E(NO) ? 0 : a[1]; outward(r > OUT ? OUTER : OWNED, r > OUT ? r - OUT - 1 : r - 1, B(r)->fast); return;   /* and answers the code it took, or no */
+    W->v = a[1] != E(NO) ? E(YES) : B(r)->fast ? B(r)->fast : E(NO); B(r)->delay = B(r)->skip = 0; B(r)->fast = a[1] == E(NO) ? 0 : a[1]; outward(r > OUT ? OUTER : OWNED, r > OUT ? r - OUT - 1 : r - 1, B(r)->fast); return;   /* and answers the code it took, or no */
   }
   if (op == BOUND) { uint32_t of = c == 2 ? bound(a[1], 0, ~0ull) : 0;
     uint32_t r = c != 2 || of ? bound(a[0], 0, of ? sees_of(of, ~0ull, env) : ~0ull) : 0;
@@ -2976,7 +2976,7 @@ static int command(int argc, char **argv) {
   if (starts) argc = start + starts;                          /* the start as region/rest.ck spread it */
   if (skip) { for (int i = start; i + skip < argc; i++) argv[i] = argv[i + skip]; argc -= skip; starts -= skip; }   /* the start without its optional first files */
   optional = 0; fb->me.entering = fb->me.trodden;
-  for (uint32_t i = 0; warm && i < nbind + nout; i++) { Binding *b = i < nbind ? &bd[i] : &out[i - nbind]; b->steps = b->under = 0; b->coded = b->uses = b->made = b->seen = b->ran = b->fell = 0; }   /* a run's costs are its own, not its start's */
+  for (uint32_t i = 0; warm && i < nbind + nout; i++) { Binding *b = i < nbind ? &bd[i] : &out[i - nbind]; b->steps = b->under = 0; b->delay = b->skip = 0; b->coded = b->uses = b->made = b->seen = b->ran = b->fell = 0; }   /* a run's costs are its own, not its start's */
   if (warm) fb->me.coded = fb->me.timed = 0;
   keyed = keyed >= 0; fb->me.entered = (uint32_t)warm;        /* the region says whether this run entered an image: how many of the start's files it stood for */
   fulls(); if (!warm) sow(1);
