@@ -134,7 +134,6 @@ What is still to come is in `make ask Q='saved("open-gaps")'`.
 - One event of an idea weighs at most a million in its flow.
 - An organ of the mesh is told by the newest it said, and the one heard last comes first. Python goes on to the older events, so there the
   oldest one it looks at counts, and is the time the organ was seen.
-- Old rows of `runtime_events` are cleared away by the Python service alone.
 
 - `/api/federation/nodes` is answered here while no task is stored. What each machine did for the tasks is in the memory of the Python
   process, so with tasks the request goes to `NETWORK_UPSTREAM`. The machines come in the order they were first known.
@@ -163,6 +162,13 @@ What differs from the Python service:
 - A concept is counted with its entries in PostgreSQL's order. Where the day's concepts are not an object of numbers, the view is still counted.
 - `GET /api/meetings/anonymous-traces`, the list of all visits, is answered by `NETWORK_UPSTREAM`.
 
+### What is cleared away
+
+With `NETWORK_RETENTION_DAYS` one more process stands beside the workers. It answers nobody. At the start and every six hours it takes out
+what is older than those days and belongs to nobody: the measured requests in `runtime_events`, the views in `asset_view_events` without a
+contributor, and the visits without a name that nobody came back to with one. It goes on in steps of a thousand rows, each kept by itself with a rest
+after it, over a link of its own. What the database did not do is tried again after ten minutes. `network.trimmings` has the kinds.
+
 ## The settings
 
 They are read from the environment. A wrong one ends the start with its name, and never its value.
@@ -183,6 +189,7 @@ They are read from the environment. A wrong one ends the start with its name, an
 | `NETWORK_WRITES` | `yes` answers the routes that write, over as many links of their own as `NETWORK_LINKS` says, each opened when it is needed | `no` |
 | `NETWORK_FIELD_STORIES` | the folders with the traces of the stories, as a JSON list | the traces go to `NETWORK_UPSTREAM`, or are answered 404 |
 | `NETWORK_COMMIT_EVIDENCE` | the folder with the JSON files of commit evidence; each worker reads it once, at its start | the flow of an idea goes to `NETWORK_UPSTREAM`, or is answered 404 |
+| `NETWORK_RETENTION_DAYS` | after how many days what belongs to nobody is [cleared away](#what-is-cleared-away), 0 to 36500; it needs `NETWORK_WRITES` | `0`: everything is kept |
 | `NETWORK_SPARK` | the folder a resident model takes requests from, the `QWEN_DIR` of [`make qwen-serve`](qwen.md) | the page of a wish says the model is asleep |
 | `NETWORK_INSTANCE` | the name this instance gives in its pulse | `local` |
 | `NETWORK_PRIVATE_TYPES` | the node types no route shows, as a JSON list | `["grocery_spend"]` |
