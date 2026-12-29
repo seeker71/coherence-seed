@@ -1213,7 +1213,9 @@ outside a layer the name means what it meant before, and the code would not be t
 emitter asks whether an operation it would replace by an instruction means, inside f, what the
 bootstrap means by it.
 
-Emitted code can also ask for `bound` with bit 512 set. The lookup starts in the running
+Compiled code on both processors uses the ordinary `bound` operation for a binding value.
+It reads the current binding at execution time, including the scope supplied by a second
+argument. Emitted code can also ask for `bound` with bit 512 set. The lookup starts in the running
 call's scope, optionally through the second entry. It gives the visible recipe body, a zero
 handle for no binding, or `no` for another implementation. A compiled arithmetic expression
 can then use a replacement read, argument or constant when its guards match. An unknown
@@ -1475,6 +1477,13 @@ entries for calls removed by normalization, since the walker can still take thos
 The IDs scanned inside units and the IDs tried for standalone entry are separate sets.
 A shared callee can still be inlined into more than one caller.
 A plain list requests specific attachments.
+
+When a prepared recipe resolves a callable, a numeric ID can go straight to its
+binding. A nested call to `nums.search-function` hands construction of a new recipe
+back to the walker. This keeps the lowering machinery out of the lookup unit.
+The x86_64 compiler reuses eligibility decisions within one preparation. A later
+preparation checks the callees again, even if the caller itself is unchanged.
+
 For each x86_64 unit, the compiler marks recipes with exposed yields and propagates
 the marks to their callers until no row changes. The key includes the complete row
 set, so changing a callee invalidates the result for its callers.
