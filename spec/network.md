@@ -87,10 +87,11 @@ the service `NETWORK_UPSTREAM` names, so one address answers for both. Without t
 | --- | --- |
 | 400 | a request that breaks HTTP's rules, such as two lengths that differ or no `Host` |
 | 404 | no route, or no such value in the graph |
-| 413, 414, 431 | a body past 65,536 octets with its head; a first line, or headers, past their limit |
+| 408 | a request whose body stops coming, or comes too slowly |
+| 413, 414, 431 | a body past 65,536 octets; a first line, or headers, past their limit |
 | 422 | a value the route cannot read, such as a `limit` out of bounds; an expression or a mode the playground cannot take; a body a route that writes cannot take, with the place in it and the reason, a body that is not UTF-8, or a text with the character U+0000, which no text column holds |
 | 500 | the database refused a stored value, and its code is written to standard error; or an answer could not be written from what was found. That request alone is lost, and its route is named there |
-| 501 | a body sent in chunks |
+| 501 | a body in chunks that is in another coding too, such as `gzip, chunked` |
 | 503 | the database or the other service did not answer, or the answer is larger than a worker holds, or as many requests are handed on as a worker watches, or a change could not be kept. When the database is lost while it keeps one, the answer says it is not known whether it was kept |
 
 What is still to come is in `make ask Q='saved("open-gaps")'`.
@@ -547,7 +548,19 @@ so nobody takes a part for the whole. Any other answer, such as one sent in chun
 or closes without an answer, the client receives a 503. A client closing its side leaves five
 seconds for the service to finish. While 64 or more requests
 wait for other services, local routes still answer and new handoffs get 503.
-On closing after an answer, the worker shuts down its sending side and drains late input for up to a second.
+On closing after an answer, the worker shuts down its sending side and drains late input for up to five seconds.
+
+A body comes by its length or in chunks, in as many reads as it takes, and other clients are served between them. The service behind
+gets either kind with a `Content-Length`: extensions of a chunk and trailers are read and left out, as RFC 9112 allows, and so is
+`Transfer-Encoding`. One turn takes what one read brings: up to 65,536 octets behind the head or of a body by its length, and 16,384 of one in
+chunks. What frames the chunks (sizes, extensions, trailers, line ends) may take 16,384 octets and eight more for each octet of the
+body, and a line of it 4,096 octets. A body has twenty seconds for its next octets, and in all twenty seconds beyond what 500 octets a second take; the socket is
+asked once more before a client hears that it was too slow. When every place is taken, whoever has been sending the longest gives way
+to a new client.
+Two lengths that differ, a length beside chunks, a coding that does not end in chunks, a size that is no hexadecimal number, a line
+that ends otherwise than in CR LF, a header or trailer whose name is no token, or framing past
+its limit is refused with 400 and nothing of the request is
+handed on, so both services agree where a request ends.
 
 
 ## A wish
@@ -649,6 +662,9 @@ that a waiting one takes the next free link, and how an answer in single bytes, 
 `ground/network-names.ck` asks two name servers it plays itself: both kinds of address, one that is silent, cannot say, answers for
 one kind only or for somebody else, sends an answer that is cut short, and names that are gone. It also cuts an answer at each octet, changes each octet, and
 holds the order of addresses against the examples of RFC 6724.
+`ground/network-bodies.ck` cuts chunks at any two places and changes each octet, and holds the reading against a reader of the whole
+text. It cuts a request at each place and looks at what reaches the service behind, sends 65,536 octets both ways, bodies that break
+the rules or a limit, and bodies that come too late.
 `ground/network-writes.ck` replays what PostgreSQL 14 sent a worker, `ground/network-dialogue.ck`: a visit that is new, one met
 again, one whose row was taken away meanwhile and one another writer added first. The steps and the answers must be the recorded
 ones. It also loses the link at each step, lets the database refuse, and takes the row away until the tries end.

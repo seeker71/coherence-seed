@@ -438,7 +438,7 @@ static Node *nd; static uint8_t *bytes, *tb, *text, *tbits;
 static Binding nobody, *charged = &nobody;   /* the binding the step now running counts for: a recipe's steps and the nodes they make are its binding's cost */
 static H *kids, *tab, *idtab, *stab, *sidt, *seen, *argp, *opened, *tk, *aft, *noted, *hand; static uint32_t *pnum, *fcell; static H *held;
 static Frame *fr; static Link *lk; static Activation *act; static ChoicePoint *cp; static Gathered *coll; static Code *born; static Binding *bd, *out; static Trail *trail; static uint8_t *rooms, *susp; static uint32_t *pend; static RoomTrail *rtrail; static Give *gives; static uint8_t *ids;
-static uint64_t *fx, *bykey, passing, passend; enum { FX = 11 };   /* the rows of effects; the walker passes over those from byte passing to passend (below) */
+static uint64_t *fx, *bykey, passing, passend; static int acted, unkept; static uint64_t peeked, own_rooms; enum { FX = 11, READS = 1 << 24 };   /* the rows of effects; the walker passes over those from byte passing to passend (below) */
 #define N(i) (fb->a[i].n)
 #define SA(s) (A_COUNT + (s))                 /* a substrate area, numbered after the process's own */
 #define AR(i) ((i) < A_COUNT ? &fb->a[i] : &sub->a[(i) - A_COUNT])
@@ -1585,7 +1585,7 @@ static Status landed(void *fn, int64_t *arg, H leaf, int own, uint64_t base) {
   uint64_t effects = N(A_EFFECTS), redone = passing < passend ? passing : effects;     /* its rows of effects, and those a walk of it passes */
   uint32_t around = fb->me.active; if (around) { pend[around + PC_NEWER] = fb->me.outer; fb->me.outer = around; }
   fb->me.active = fb->me.pending; fb->me.pending = 0;                           /* each call of code holds its own calls not made */
-  W->fresh = !ncp && rooms_n < UINT32_MAX ? (uint32_t)rooms_n : UINT32_MAX;   /* those it takes itself, no choice open, are given back whole */
+  if (!coding) own_rooms = rooms_n; W->fresh = !ncp && rooms_n < UINT32_MAX ? (uint32_t)rooms_n : UINT32_MAX;   /* those it takes itself, no choice open, are given back whole */
   uint32_t had = codex; codex = foreign; uint32_t loose = W->loose; W->loose = 0; int was_owned = owned; owned = own;
   left = ntk; making = made; Ret r = called(fn, arg, who->impl != 0, who->argn); making = was; ntk = left;   /* what code gathered and left is given back */
   pend_list_dropped(fb->me.active); fb->me.active = around; if (around) { fb->me.outer = pend[around + PC_NEWER]; pend[around + PC_NEWER] = 0; }
@@ -1596,11 +1596,11 @@ static Status landed(void *fn, int64_t *arg, H leaf, int own, uint64_t base) {
   H v = 0; if (fc && ((v = answered(r)) || failed || (r.k == 5 && NOTHING_WHY(r.v) != S_DECLINED) || r.k == 9)) {   /* a call tried keeps its first answer */ if ((tried_more = r.k == 9)) v = suspended_top()->v, unsuspended((suspended - 1) * 8); journal_cow(); room(A_NOTED, (uint64_t)nnoted + 1); noted[nnoted] = nrtrail > stands.rtrail || nbind + nout > bindings || N(A_ROOMS) > rooms_n ? J_HOLD : J_WORDS; tried = v ? seen_as(S_NODE, v) : seen_as(failed ? S_NO_PATH : S_NOTHING, !failed && NOTHING_WHY(r.v) ? notice(NOTHING_WHY(r.v)) : W->reason ? W->reason : notice(S_NO_PATH)); r.k = 3; }
   if (declined(r) || (r.k == 7 && !failed)) {   /* a note stands, so no walk can redo what follows one: code that noted answers more than once only where it has no recipe */
     if (!(fc && tried)) missed(who->b, who->leaf, arg[7], r);
-    unjournal(0); nnoted = 0; restood(&stands); W->reason = prior_reason; codex = had; if (who->impl) passing = redone, passend = N(A_EFFECTS); else N(A_EFFECTS) = effects;   /* the walker makes again what it */
+    unjournal(0); nnoted = 0; restood(&stands); W->reason = prior_reason; codex = had; unkept = 0; peeked = 0; if (who->impl && acted) passing = redone, passend = N(A_EFFECTS); else N(A_EFFECTS) = effects;   /* the walker makes again what it */
     if (!coding && !tried && ntrail == trailed && nbind + nout == bindings && nafter == held_back) give_since(began, gathering);   /* needs, */
     return S_DECLINED; }                                                                           /* so the nodes made here are given back */
   if (!ncp && r.k != 9) nrtrail = 0;                               /* a function suspended keeps what puts back all it marked */
-  if (!coding && passing >= passend) N(A_EFFECTS) = passing = passend = 0;     /* no call of code is open that a walk could run again */
+  if (!coding && passing >= passend) N(A_EFFECTS) = passing = passend = peeked = acted = unkept = 0;     /* no call of code is open that a walk could run again */
   coding++; int was_making = making; making = made; owned = own;
   stay(made, r.k == 9);
   if (r.k == 9 && who && who->preserve) { Suspended *sp = suspended_top(); if (sp) { sp->gap = 1; sp->preserve = 1; sp->jcow = 0; } W->fresh = UINT32_MAX; }   /* the noted bytes stay; a later note copies them aside */
@@ -1633,15 +1633,15 @@ static Status execute_code(H leaf, const H *values, uint32_t count, H node, uint
   Suspended bare = { .up = act[from].up, .cut = act[from].cut, .argn = node ? 0 : count }, *outer = who; who = as ? as : &bare; who->leaf = at ? whole : leaf; who->told = args[7]; who->own = (uint32_t)own;
   Status got = landed((uint8_t *)fn + at, args, leaf, own, base); who = outer; return got;
 }
-/* Reserve before entering foreign code. A decline consumes each completed effect in order, checking the original Form arguments. */
-static void reserve_effect(const H *a, uint32_t c, int64_t *arg) { if (!given(a, c, arg, 6)) siglongjmp(*back, 1); arg[6] = (int64_t)(intptr_t)fb; room(A_EFFECTS, N(A_EFFECTS) + 8 * FX); }
+/* Reserve before entering foreign code. A decline consumes each completed effect in order, checking the original Form arguments, and puts a room the code took itself back as the effect given its address left it, for the walker takes that room anew. What peek read is kept from the first on, up to READS bytes with the rows; code that read more of a room hands back before its first effect. */
+static void reserve_effect(const H *a, uint32_t c, int64_t *arg) { if (unkept || !given(a, c, arg, 6)) siglongjmp(*back, 1); arg[6] = (int64_t)(intptr_t)fb; room(A_EFFECTS, N(A_EFFECTS) + 8 * FX); }
 static void completed(H leaf, const int64_t *arg, Ret r) {
-  uint64_t *e = fx + N(A_EFFECTS) / 8; e[0] = leaf; memcpy(e + 1, arg, 64); e[9] = (uint64_t)r.v; e[10] = (uint64_t)r.k; N(A_EFFECTS) += 8 * FX; W->v = answered(r); }
+  uint64_t *e = fx + N(A_EFFECTS) / 8; e[0] = leaf; memcpy(e + 1, arg, 64); e[9] = (uint64_t)r.v; e[10] = (uint64_t)r.k; N(A_EFFECTS) += 8 * FX; acted |= leaf != E(PEEK); if (back && leaf != E(PEEK) && leaf != E(STORE) && leaf != E(ROOM)) for (uint64_t at = own_rooms, end = N(A_ROOMS); at < end; at += roomlen(at)) { int given_it = 0; for (int i = 0; i < 6; i++) given_it |= (uint64_t)arg[i] - (uint64_t)(uintptr_t)(rooms + at + sizeof(Room)) < ((Room *)(rooms + at))->size; if (given_it && (peeked += ((Room *)(rooms + at))->size + 8 * FX) <= READS) { int64_t put_back[8] = { (int64_t)at }; Status why = 0; H kept_as = mk(0, E(BYTES), rooms + at + sizeof(Room), ((Room *)(rooms + at))->size, &why); if (!kept_as) die("effects"); room(A_EFFECTS, N(A_EFFECTS) + 8 * FX); completed(E(ROOM), put_back, (Ret){ kept_as, 4 }); } } W->v = answered(r); }
 static int passed(H leaf, const H *a, uint32_t c, int code) { int64_t arg[8] = {0}; uint64_t *e = fx + passing / 8; if (passing >= passend || (!code && e[0] != leaf)) return 0;
-  passing += 8 * FX; if (e[0] != leaf || !given(a, c, arg, 6) || (arg[6] = (int64_t)(intptr_t)fb, memcmp(e + 1, arg, 64))) fault(S_IRREVERSIBLE); else W->v = answered((Ret){ (int64_t)e[9], (int64_t)e[10] }); return 1; }
+  passing += 8 * FX; if (e[0] != leaf || !given(a, c, arg, 6) || (arg[6] = (int64_t)(intptr_t)fb, memcmp(e + 1, arg, 64))) fault(S_IRREVERSIBLE); else W->v = answered((Ret){ (int64_t)e[9], (int64_t)e[10] }); for (H b; W->mode != M_FAULT && (e += FX, passing < passend) && e[0] == E(ROOM); passing += 8 * FX) { b = (H)e[9]; if (e[1] + sizeof(Room) + nd[b].n > N(A_ROOMS) || ((Room *)(rooms + e[1]))->size != nd[b].n) fault(S_IRREVERSIBLE); else memcpy(rooms + e[1] + sizeof(Room), bytes + nd[b].off, nd[b].n); } return 1; }
 static void native_asked(const H *a, uint32_t c) {
   uint64_t at; H leaf = c ? entered(a[0], &at) : 0; int64_t arg[8] = {0}; void *fn = leaf && local_code(leaf) ? birth(leaf) : NULL;
-  if (!fn || !given(a + 1, c - 1, arg, 6)) { fault(S_KIND); return; } if (passed(a[0], a + 1, c - 1, 1)) return;
+  if (!fn || !given(a + 1, c - 1, arg, 6)) { fault(S_KIND); return; } if (passed(a[0], a + 1, c - 1, 1)) return; if (unkept && back) siglongjmp(*back, 1);
   room(A_EFFECTS, N(A_EFFECTS) + 8 * FX); arg[6] = (int64_t)(intptr_t)fb; Ret r = called((uint8_t *)fn + at, arg, 0, 0);
   if (declined(r)) missed(0, a[0], arg[7], r);
   completed(a[0], arg, r); }
@@ -1990,8 +1990,8 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
     if (passed(E(PEEK), a, c, 0)) return;
     if (reading && !as_saved((uint64_t)o, (uint64_t)n)) fb->me.taken++;   /* only what an image keeps as it was may a start read */
     uint64_t mark = ntext; uint8_t *copy = talloc((size_t)n); memcpy(copy, (uint8_t *)fb + o, (size_t)n);
-    W->v = mk(0, E(BYTES), copy, (uint64_t)n, &why); ntext = mark;
-    if (back && N(A_EFFECTS) && W->v) { int64_t saved[8] = {0}; reserve_effect(a, c, saved); completed(E(PEEK), saved, (Ret){ W->v, 4 }); } return;
+    W->v = mk(0, E(BYTES), copy, (uint64_t)n, &why); ntext = mark; int again = !(who && who->given), kept = back && (acted || ((again || N(A_EFFECTS)) && (peeked += (uint64_t)n + 8 * FX) <= READS)); if (back && !kept) unkept |= again && (uint64_t)o - fb->a[A_ROOMS].off < N(A_ROOMS);
+    if (kept && W->v) { int64_t saved[8] = {0}; reserve_effect(a, c, saved); completed(E(PEEK), saved, (Ret){ W->v, 4 }); } return;
   }
   if (op == NOTHING) {                /* an answer of nothing, and the reason beside it */
     W->v = 0; W->reason = a[0] ? a[0] : notice(S_NOTHING_IN); return;

@@ -2490,6 +2490,107 @@ preserves the position without evaluating its value. The compiled agreement
 check compares these positions with independently encoded arguments and
 checks the exact fault at the signature boundary in both modes.
 
+### Which dependency changed the execution?
+
+Run `make -s identity-execution` to follow `network.remarks-asked` through
+query construction, publication, restart, an edit to `network.asks`, a second
+restart and rollback. It prints the execution and answer digests separately.
+The first observation has index zero. A control takes a proof-cache write
+from the trace and primes the next call with it. The query must agree and
+the first difference must be a read of that cell. The nested edit must
+change the query while keeping the caller and its arguments fixed.
+The test constructs a typed query locally. No database is contacted.
+
+In a loaded NUMS component environment, load `nums/history.ck` and use
+`(call (nums.identify-call) registry site args)`. The registry has one
+`(list path package)` per package. Select a site from
+`(nums.body-sites package yes)` and supply the complete argument list.
+The returned recipe runs in the caller's binding environment. Keep that
+environment with one registry. Preparation is shared across calls.
+Changing registries requires a fresh process to avoid using cached
+declarations from the previous one.
+
+The result is a `nums.execution`. Its content ID includes the owner,
+method, body, lowering proof, probe implementation, host ABI, compiled
+plan, inputs, ordered observations and answer stream. The request omits
+the position in the package. Nested dispatch records the invoked name,
+evaluated arguments, source declaration when available and selected recipe.
+Cell reads retain their result, including absence. Private writes retain
+the operation, key and value. Room observations use local allocation
+numbers. The existing body census keeps its original trace format.
+
+Use `(nums.execution-steps receipt)` for chronological order.
+`(nums.execution-change left right)` returns `no` for agreement. It checks
+the request, plan, arguments, events and answer in that order. For an
+event difference it returns the index and both `nums.execution-step`
+records, with `no` on an exhausted side. The first item of a step is
+the operation. A dependency call, a read and a write have different
+meanings even when their arguments share a digest.
+
+Use a dedicated directory and keep the approved version ID independently.
+`(nums.initialize-execution directory)` returns the first parent.
+`(call (nums.publish-execution) directory parent registry site args expected)`
+runs the call and requires the expected execution ID. Under the directory
+lock it rechecks the parent and reads back the stored version before
+advancing the head. It returns the new version ID. A version contains
+its parent, receipt and registry. `(nums.open-execution directory expected)`
+checks the pinned current version. `(nums.execution-at directory ancestor)`
+checks a historical version by its ID. Rollback publishes the ancestor's
+registry and expected execution under the current parent. The recovered
+execution ID can agree while the history advances.
+
+This is an on-demand check for bounded component calls. Direct, delayed
+and recorded execution must agree. The observer deliberately uses private
+writes. An execution receipt cannot attest to a remote commit, a network
+delivery or effects outside its observation boundary. Restart still needs
+the Form runtime and the same library environment. A stored version
+contains the whole registry, inputs and observations. Keep it private.
+
+### Did the external change commit?
+
+Run `make -s identity-postgres` as an unprivileged user with PostgreSQL
+server and client tools and `uuidgen` on PATH. It creates a private cluster
+on loopback and uses a restricted login for Form. The test opens the pinned
+remarks execution, checks the query against a fresh call, lowers it to SQL
+and uses it to check the inserted remark before commit. A separate client
+observes the tables. The published file holds the query and request ID.
+Credentials stay outside the journal.
+
+Keep one private journal per owner and a stable scope per destination.
+`(nums.effect-request scope command execution action)` separates the
+logical command key from the fingerprint of the actual execution and
+action. Keep the key and request ID. Use `(nums.open-effect journal key expected)`
+to reopen the immutable intent. A changed binding under the same command
+is a conflict. Treat journal contents as sensitive, including SQL and values.
+
+`(call (nums.effect-transaction) journal request reversing adapter)` records
+intent before beginning work. Pass the same direction again after an
+interruption. The adapter identifies its request. It claims or inspects the
+key, applies or compensates when needed and verifies the result. The reply
+holds the request ID, state, movement and receipt or diagnostic. An
+uncertain commit needs reconciliation against the destination before
+reporting success. A refusal carries the observed claim and abort reply.
+
+* `data/postgres-effects.ck` takes an exclusive live connection and a
+  trusted request. The action holds the adapter ID, apply, compensation
+  and verification statements, their bindings and a destination ID.
+  The database checks the destination, serializes the key and stores its
+  outcome in the business transaction. Keep the ledger with the data
+  through backup and restore. Compensation is a new transaction. The
+  example compares PostgreSQL row versions to protect intervening edits.
+  For long-lived data use an application revision that survives restores
+  and transaction ID wraparound.
+* `(nums.publish-artifact directory request reversing)` makes a file adapter
+  for a private directory with cooperating writers. It rechecks the old
+  bytes under the directory lock before atomic replacement. Withdrawal
+  leaves a marker. A retry can reconcile the file after database recovery.
+  The database and file commit separately.
+
+This protocol covers process restarts with intact storage. It needs a
+destination that remembers commands. It gives no delivery guarantee for
+arbitrary network sends or host power loss. Existing database calls opt in
+by using the adapter. The exercise uses a dedicated schema.
+
 ### Which declaration ran before and after an edit?
 
 `(nums.body-sites package yes)` lists the owner, optional method, source
