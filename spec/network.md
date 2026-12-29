@@ -505,8 +505,10 @@ in digits, one still kept, one in `/etc/hosts`, and `localhost`. Otherwise it as
 lookup: on macOS from what the system keeps, so a private network's own servers are asked for its names and `.local` goes
 out as multicast, elsewhere from `/etc/resolv.conf`.
 
-- Both kinds of address are asked for at once. Once one is there, the other has 50 ms (RFC 8305), and it counts even where the
-  server cannot say the other.
+- Both kinds of address are asked for at once. Once there is one this machine can speak to, the other kind has 50 ms (RFC 8305), and
+  it counts even where the server cannot say the other. Where the kind that came first is out of reach, as an address of version 6
+  is on a machine without one, the other kind has its whole turn and is asked for again in the next. If it never comes, the
+  addresses known before are used, else what is there, for a second.
 - A server that is silent for a second, or cannot say, is left for the next. There are three turns in all, or one for each server where
   there are more, and ten seconds. A server that was silent is asked behind the others for half a minute.
 - One lookup serves all who ask for the same name at once.
