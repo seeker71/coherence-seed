@@ -54,6 +54,8 @@ Then open `http://127.0.0.1:8010/substrate/form`.
 | `GET /api/agent/tasks/count`, `/api/agent/tasks/attention` | how many tasks have each status and what changed lately; those that failed or wait for a decision |
 | `GET /api/ideas/count`, `/api/pipeline/pulse` | how many ideas there are by how far they are proven; where the work on them stands, kind by kind, which ideas move, and the first thing that holds the work up |
 | `GET /api/news/feed` | the [news](#the-news) that is held, the newest first, of all sources or of those with a word in their name |
+| `GET /api/vision/aligned` | who and what is aligned with the vision: communities, places, gatherings, practices and networks |
+| `GET /api/vision/{domain}/hub`, `/realize` | what the page of a domain is made of, and how its vision becomes real |
 | `GET /api/agent/tasks/active`, `/api/agent/tasks/activity` | what is at work and what happened, while no task is stored |
 | `POST` and `GET /api/presence/{entity_type}/{entity_id}`, `GET /api/presence/summary` | that someone is here, and how many are, over the last 90 seconds |
 | `GET` and `POST /spark`, `GET` and `POST /spark/{tag}`, `GET /spark/{tag}/still` | [a wish](#a-wish): the page it is written on, the wish sent, looked at, forgotten |
@@ -127,6 +129,8 @@ What is still to come is in `make ask Q='saved("open-gaps")'`.
 
 - The flow of an idea is told from the rows of the moment; Python keeps an answer for 30 seconds and more. All ideas at once, an idea
   nobody stored, more than 200 files of evidence, and any flow once contributions or evidence are stored in the database, go to `NETWORK_UPSTREAM`.
+- The pages of the vision are made of all nodes that name them, where Python looks among the 500 of each type that changed last. A property that is no text
+  is told as JSON writes it (`true`, not `True`).
 - The news is put in order by the moment it was published, where Python compares the dates as they are spelled. `refresh=true` asks no source. An order by a
   point of view (`pov`) and another language are left to `NETWORK_UPSTREAM`; without one the news is told in its own order and words.
 - The score, the count of the ideas and the pulse of the work count the ideas that are stored. Python adds those only named elsewhere. The samples of a histogram have an order of their own.
