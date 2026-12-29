@@ -990,8 +990,10 @@ identity-postgres: ck
 	    sed 's/^node //' "$$work/$$2.raw" | ./ck text lens/show-canonical.ck lens/all.ck >"$$work/$$2.view"; cat "$$work/$$2.view"; }; \
 	  observe() { actual=$$(db -c "SELECT coalesce(string_agg(state,',' ORDER BY state),'none'), (SELECT count(*) FROM public.reactions) FROM public.nums_effects"); echo "$$actual"; test "$$actual" = "$$1"; }; \
 	  restart() { pg_ctl -D "$$work/db" -m immediate -l "$$work/log" -w restart; }; \
-	  run_effect b destination; observe 'none|0'; run_effect f fail; observe 'none|0'; run_effect l lost; observe 'applied|1'; restart; observe 'applied|1'; \
-	  before=$$(db -c 'SELECT xmin,comment FROM public.reactions'); run_effect d recover; original=$$(ls -i "$$work/artifacts"); test -n "$$original"; run_effect d repeat; test "$$original" = "$$(ls -i "$$work/artifacts")"; run_effect x conflict; observe 'applied|1'; \
+	  run_effect b destination; observe 'none|0'; run_effect f fail; observe 'none|0'; mv "$$work/first" "$$work/offline"; mv "$$work/instance" "$$work/instance.offline"; \
+	  run_effect l lost; observe 'applied|1'; restart; observe 'applied|1'; \
+	  before=$$(db -c 'SELECT xmin,comment FROM public.reactions'); run_effect d recover; original=$$(ls -i "$$work/artifacts"); test -n "$$original"; run_effect d repeat; test "$$original" = "$$(ls -i "$$work/artifacts")"; mv "$$work/offline" "$$work/first"; mv "$$work/instance.offline" "$$work/instance"; \
+	  run_effect x conflict; observe 'applied|1'; \
 	  test "$$before" = "$$(db -c 'SELECT xmin,comment FROM public.reactions')"; \
 	  run_effect v failUndo; observe 'applied|1'; test "$$before" = "$$(db -c 'SELECT xmin,comment FROM public.reactions')"; \
 	  run_effect u undo; observe 'reversed|0'; restart; observe 'reversed|0'; run_effect a late; withdrawn=$$(ls -i "$$work/artifacts"); test "$$original" != "$$withdrawn"; run_effect r resume; test "$$withdrawn" = "$$(ls -i "$$work/artifacts")"; observe 'reversed|0'; \
@@ -1005,6 +1007,20 @@ identity-postgres: ck
 	  test "$$(cat "$$work/firstWriter.view" "$$work/secondWriter.view" | grep -c '"apply"')" = 1; \
 	  db -c "UPDATE public.reactions SET comment='later edit'"; run_effect e edited; run_effect z protect; observe 'applied,reversed|1'; \
 	  test "$$(db -c 'SELECT comment FROM public.reactions')" = 'later edit'; \
+	  run_effect i interrupted; observe 'applied,applied,reversed|2'; test "$$withdrawn" = "$$(ls -i "$$work/artifacts")"; \
+	  run_effect o delayed; observe 'applied,applied,applied,reversed|3'; test "$$withdrawn" = "$$(ls -i "$$work/artifacts")"; \
+	  restart; mv "$$work/first" "$$work/offline"; mv "$$work/instance" "$$work/instance.offline"; \
+	  printf '(fault e.image)' | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/error"; \
+	  ./ck run "$$work/error" >"$$work/expected" && exit 1; \
+	  reject_ticket() { if run_effect "$$1" mismatch >"$$work/refusal"; then exit 1; fi; cmp "$$work/expected" "$$work/mismatch.raw"; }; \
+	  reject_ticket m; mv "$$work/post-4" "$$work/original"; cp "$$work/post-5" "$$work/post-4"; reject_ticket j; mv "$$work/original" "$$work/post-4"; \
+	  echo "Changed pin and another command's valid ticket refused before compensation."; observe 'applied,applied,applied,reversed|3'; \
+	  run_effect j cancel; observe 'applied,applied,reversed,reversed|2'; markers=$$(ls -i "$$work/artifacts"); test "$$markers" != "$$withdrawn"; \
+	  run_effect k replay; observe 'applied,applied,reversed,reversed|2'; test "$$markers" = "$$(ls -i "$$work/artifacts")"; \
+	  rows=$$(db -c 'SELECT id,xmin,comment FROM public.reactions ORDER BY id'); run_effect p finish; \
+	  complete=$$(ls -i "$$work/artifacts"); test "$$complete" != "$$markers"; run_effect p repeated; test "$$complete" = "$$(ls -i "$$work/artifacts")"; \
+	  test "$$rows" = "$$(db -c 'SELECT id,xmin,comment FROM public.reactions ORDER BY id')"; observe 'applied,applied,reversed,reversed|2'; \
+	  test "$$(db -c "SELECT count(*) FROM public.reactions WHERE comment='later edit'")" = 1; \
 	  echo "NUMS recovered both lost replies, serialized writers and preserved the later edit."
 .PHONY: identity-execution
 identity-execution: ck
