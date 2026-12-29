@@ -48,7 +48,7 @@ Then open `http://127.0.0.1:8010/substrate/form`.
 | `GET /api/runtime/change-token`, `/api/runtime/events` | a word that changes when the rows do; the requests measured lately |
 | `GET /api/agent/tasks`, `/api/agent/tasks/{task_id}`, `/api/agent/tasks/{task_id}/log` | the tasks of the agents, one of them, and what it said |
 | `POST` and `GET /api/presence/{entity_type}/{entity_id}`, `GET /api/presence/summary` | that someone is here, and how many are, over the last 90 seconds |
-| `GET` and `POST /spark`, `GET` and `POST /spark/{tag}` | [a wish](#a-wish): the page it is written on, the wish sent, looked at, forgotten |
+| `GET` and `POST /spark`, `GET` and `POST /spark/{tag}`, `GET /spark/{tag}/still` | [a wish](#a-wish): the page it is written on, the wish sent, looked at, forgotten |
 | `GET /substrate/form?expression=..&mode=..` | the page, with the answer and the examples |
 | `POST /api/substrate/form` | the answer as JSON, for `{"expression": "..", "mode": ".."}` |
 | `GET /api/substrate/form?expression=..&mode=..` | the same answer |
@@ -484,14 +484,19 @@ make qwen-serve
 NETWORK_SPARK="$HOME/Library/Caches/coherence-seed/qwen/spool" make network
 ```
 
-The model runs on this machine, and the words go to no other. The page holds no script: while lines are missing it asks for itself again
-every second. The viewpoint and the field an idea is borrowed from are rows, `network.eyes` and `network.fields-near`, drawn
-by chance, so neither hangs on what the model likes best.
+The model runs on this machine, and the words go to no other. The page holds no script: while lines are missing it asks for
+itself again every two seconds, and a link on it, `/spark/{tag}/still`, stops that for who reads slowly or by ear. The
+viewpoint is a row of `network.eyes`, drawn by chance or chosen. The idea is borrowed from the one of four fields that fits
+best, and those four are drawn from `network.fields-near`.
 
-A wish is a folder with twelve random letters and digits for a name, which only its writer is told. The folder is all there is to
-know of a wish. The playground looks through it twice a minute and removes what is older than an hour, also after a new start;
-a writer can remove it at once when it is answered. Requests others put into the same folder are left alone. Over
-plain HTTP on `0.0.0.0` everyone on the way can read along, so for phones serve it with a certificate.
+A wish is a folder that only its writer is told the name of: `sp` and ten random letters and digits. The folder is all there
+is to know of a wish. The playground looks through them twice a minute and removes what is older than an hour, also after a
+new start; a writer can remove it at once when it is answered. Requests others put into the same folder are left alone. A
+wish the model was handed before it started anew is told to be lost, with its words still in the form.
+
+A form is taken only from a page of this service, by the `Origin` a browser sends. Up to eight wishes wait at a time, whoever
+they come from, so one visitor can fill the queue: the page is made for people who trust each other. Over plain HTTP on
+`0.0.0.0` everyone on the way can read along, so for phones serve it with a certificate.
 
 `ground/network-sparks.ck` plays the model with files and holds all of this.
 

@@ -72,10 +72,10 @@ spool. It does not cancel inference. The default is to wait while the worker liv
 Decoding is greedy. Nonzero temperature, grammar and envelope requests are
 refused.
 
-A prompt in chat mode can come in two parts, `prompt` and `lens`, read one after the other. With `keep`, Qwen keeps what it
+A prompt in chat mode can come in two parts, `prompt` and `lens`, read one after the other. With `"keep": 1`, Qwen keeps what it
 remembers at the end of `prompt`: the recurrent state in buffers of its own, keys and values where they are. A later
 request with `keep` and the same `prompt` begins there, and `cached_ids` says how many tokens that spared. The answer is the
-same. Any request without that start gives it up. With `steps`, the text so far is written to `partial` beside the
+same. Any request without that start gives it up. With `"steps": 1`, the text so far is written to `partial` beside the
 request each time a line ends.
 
 There is no speculative decoding, priority scheduling or continuous batching of separate callers.
