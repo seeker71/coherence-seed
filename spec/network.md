@@ -164,6 +164,7 @@ They are read from the environment. A wrong one ends the start with its name, an
 | `NETWORK_SELF_SIGNED` | the names of a certificate to write into those two files when neither is there, as a JSON list | nothing is written |
 | `NETWORK_UPSTREAM` | `http://host:port` or `https://host:port` of the service that answers the other routes | they are answered 404 |
 | `NETWORK_UPSTREAM_ROOTS` | a PEM file with the roots that service is trusted by | the machine's own: `/etc/ssl/cert.pem`, on Linux `/etc/ssl/certs/ca-certificates.crt` |
+| `NETWORK_KEEPS` | how many connections each worker keeps open to that service between requests, 0 to 64 | `16` |
 | `NETWORK_RESOLVER` | a file like `/etc/resolv.conf` with the name servers to ask, with `port` for one that listens elsewhere | the ones the machine uses |
 | `NETWORK_FRONTS` | the proxies in front whose `X-Forwarded-` headers are believed, as a JSON list of IPv4 addresses or ranges like `10.0.0.0/8` | `[]`: what a client says of itself there is left out |
 | `NETWORK_WRITES` | `yes` answers the routes that write, over as many links of their own as `NETWORK_LINKS` says, each opened when it is needed | `no` |
@@ -313,7 +314,7 @@ What may come next is a table, `tls.turns`. A message that is not waited for, on
 record inside a message, a record, message or greeting that is too long, and a hello with more than 16 keys are refused
 with an alert of the standard. An end of the line without `close_notify` is told apart from a sound end. When the service behind
 `NETWORK_UPSTREAM` ends that way, the client of a half-given answer is not told that it is whole either: over HTTPS
-it gets no `close_notify`. Over plain HTTP nothing can tell it.
+it gets no `close_notify`. Over plain HTTP its length or its last chunk tells it, and nothing does where it has neither.
 
 A client checks the chain, the host's name and the time, by [`crypto/certificate.ck`](certificates.md). No setting skips
 that. Someone with a certificate of their own names it as the root.
@@ -502,13 +503,27 @@ from its answer, and what is so when no answer comes.
 
 Where somebody else took the row away before it was read again, the client gets 500 and reads that its change was kept.
 
-A worker passes each part of a forwarded answer on as it comes. Where the head of that answer comes whole and says its length once,
-the client keeps its connection, and no octet past that length reaches it. An answer that ends early ends the connection too,
-so nobody takes a part for the whole. Any other answer, such as one sent in chunks, ends the connection as it did. If a service sends nothing for a minute
-or closes without an answer, the client receives a 503. A client closing its side leaves five
-seconds for the service to finish. While 64 or more requests
-wait for other services, local routes still answer and new handoffs get 503.
-On closing after an answer, the worker shuts down its sending side and drains late input for up to five seconds.
+A worker passes each part of a forwarded answer on as it comes, once its head is whole. The answer ends as RFC 9112 has it in 6.3:
+with its head (HEAD, 204, 304), by its length, by its last chunk, or when the service closes. In the first three cases
+the client keeps its connection, and no octet past the end reaches it. An answer that ends early or breaks its framing
+ends the client's connection too. An answer that goes on until its service closes cannot be told from a part of it
+by a client on plain HTTP; over HTTPS the worker says that it was the end only where the service itself closed, not after a broken connection
+or a minute of silence. The client reads a 503 where a service sends nothing for a minute,
+closes without an answer, or sends a head the worker cannot vouch for: lines that end in LF alone, a line that goes on in
+the next one, a space before a colon, a length that is no number, two lines of length that differ, a length beside chunks,
+a coding without a name, chunks for a client of HTTP/1.0, a 101, or more than 65,536 octets. For such a head the 503 says that the answer cannot be read, and the terminal says it once. Up to 16 heads that only say an answer is to come (1xx)
+are left out. Trailers are held to the same limit and form as those of a request.
+
+The connection to the service stays open after an answer that came whole, and the next request for that service
+goes over it. A worker keeps as many as `NETWORK_KEEPS` says, each for 30 seconds without use and five minutes at most, so that a name
+that moves is asked for again. A service that serves one connection at a time, or few, is better off with 0: a kept connection holds its place there. Before one is used, the worker looks whether anything came on it: then the service has closed it, or
+said what nobody asked, and it is ended. A service may still close just as a request leaves. GET, HEAD, OPTIONS, PUT, DELETE and TRACE are
+then asked again, once, on a new connection, as RFC 9110 allows in 9.2.2, if no head of an answer was read and the time was not over. Every other
+request is sent once: it takes a kept connection only within a second of its last use, since services end
+an idle one after two seconds or more, and where the service closes even then, the client reads a 503. A connection is not
+kept where either side said `close` or speaks HTTP/1.0, and where the service sends more than its answer, announces a body beside a 204, or answers
+before the whole request was sent. When a service stays silent for a minute, what else is kept to it is ended too. A service that sends
+a body after its answer to HEAD breaks the protocol; if it comes after the next request has left, that request is asked again or answered 503.
 
 A body comes by its length or in chunks, in as many reads as it takes, and other clients are served between them. The service behind
 gets either kind with a `Content-Length`: extensions of a chunk and trailers are read and left out, as RFC 9112 allows, and so is
@@ -625,6 +640,8 @@ holds the order of addresses against the examples of RFC 6724.
 `ground/network-bodies.ck` cuts chunks at any two places and changes each octet, and holds the reading against a reader of the whole
 text. It cuts a request at each place and looks at what reaches the service behind, sends 65,536 octets both ways, bodies that break
 the rules or a limit, and bodies that come too late.
+It also cuts the forms of an answer at each place and reads them octet by octet, plays a service that answers, leaves or stays silent, and
+holds which requests come twice and when a kept connection is lent, refused or ended.
 `ground/network-writes.ck` replays what PostgreSQL 14 sent a worker, `ground/network-dialogue.ck`: a visit that is new, one met
 again, one whose row was taken away meanwhile and one another writer added first. The steps and the answers must be the recorded
 ones. It also loses the link at each step, lets the database refuse, and takes the row away until the tries end.
