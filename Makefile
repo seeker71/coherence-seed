@@ -967,6 +967,22 @@ bench-installations: ck
 	@{ printf '+'; git ls-files '*.ck'; } | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-incremental-measure.ck
 .PHONY: bench-provenance bench-revision-control
 .PHONY: bench-invocations bench-route-coverage bench-recording bench-body-execution
+.PHONY: identity-execution
+identity-execution: ck
+	@set -eu; work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; export CK_NO_BOOT=1 CK_IMAGES=; \
+	  run_phase() { { printf "_%s%s\n" "$$1" "$$work"; if [ "$$1" = 0 ] || [ "$$1" = 1 ]; then git ls-files '*.ck'; fi; } | ./ck run ground/nums-package-measure.ck; }; \
+	  refuse() { if run_phase "$$1" >"$$work/rejected"; then echo "unexpected execution acceptance $$1"; exit 1; fi; \
+	    cmp "$$work/expected" "$$work/rejected"; cmp "$$work/approved" "$$work/HEAD"; }; \
+	  for phase in 0 1 2 3 4 5 6 7; do \
+	    run_phase "$$phase" >"$$work/$$phase" || { head -c 512 "$$work/$$phase"; exit 1; }; \
+	    sed 's/^node //' "$$work/$$phase" | ./ck text lens/show-canonical.ck lens/all.ck; \
+	  done; \
+	  cp "$$work/HEAD" "$$work/approved"; printf '(fault e.image)' | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/error"; \
+	  ./ck run "$$work/error" >"$$work/expected" && exit 1; \
+	  refuse 8; refuse 9; \
+	  digest=$$(sed -n 's/^node \[#1 \([0-9a-f]*\)\]$$/\1/p' "$$work/6"); test "$${#digest}" = 64; \
+	  printf x >>"$$work/$$digest"; refuse 7; \
+	  echo "execution identity: cold query, nested edit, restart and rollback agree. Stale owner, wrong result and corrupt history refused."
 .PHONY: bench-shared plan-bindings expression-bindings profile-shared
 profile-shared: ck
 	@{ printf ']'; git ls-files '*.ck'; } | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-package-measure.ck

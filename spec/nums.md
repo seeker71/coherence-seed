@@ -2490,6 +2490,62 @@ preserves the position without evaluating its value. The compiled agreement
 check compares these positions with independently encoded arguments and
 checks the exact fault at the signature boundary in both modes.
 
+### Which dependency changed the execution?
+
+Run `make -s identity-execution` to follow `network.remarks-asked` through
+query construction, publication, restart, an edit to `network.asks`, a second
+restart and rollback. It prints the execution and answer digests separately.
+The first observation has index zero. A control takes a proof-cache write
+from the trace and primes the next call with it. The query must agree and
+the first difference must be a read of that cell. The nested edit must
+change the query while keeping the caller and its arguments fixed.
+The test constructs a typed query locally. No database is contacted.
+
+In a loaded NUMS component environment, use
+`(call (nums.identify-call) registry site args)`. The registry has one
+`(list path package)` per package. Select a site from
+`(nums.body-sites package yes)` and supply the complete argument list.
+The returned recipe runs in the caller's binding environment. Keep that
+environment with one registry. Preparation is shared across calls.
+Changing registries requires a fresh process to avoid using cached
+declarations from the previous one.
+
+The result is a `nums.execution`. Its content ID includes the owner,
+method, body, lowering proof, probe implementation, host ABI, compiled
+plan, inputs, ordered observations and answer stream. The request omits
+the position in the package. Nested dispatch records the invoked name,
+evaluated arguments, source declaration when available and selected recipe.
+Cell reads retain their result, including absence. Private writes retain
+the operation, key and value. Room observations use local allocation
+numbers. The existing body census keeps its original trace format.
+
+Use `(nums.execution-steps receipt)` for chronological order.
+`(nums.execution-change left right)` returns `no` for agreement. It checks
+the request, plan, arguments, events and answer in that order. For an
+event difference it returns the index and both `nums.execution-step`
+records, with `no` on an exhausted side. The first item of a step is
+the operation. A dependency call, a read and a write have different
+meanings even when their arguments share a digest.
+
+Use a dedicated directory and keep the approved version ID independently.
+`(nums.initialize-execution directory)` returns the first parent.
+`(call (nums.publish-execution) directory parent registry site args expected)`
+runs the call and requires the expected execution ID. Under the directory
+lock it rechecks the parent and reads back the stored version before
+advancing the head. It returns the new version ID. A version contains
+its parent, receipt and registry. `(nums.open-execution directory expected)`
+checks the pinned current version. `(nums.execution-at directory ancestor)`
+checks a historical version by its ID. Rollback publishes the ancestor's
+registry and expected execution under the current parent. The recovered
+execution ID can agree while the history advances.
+
+This is an on-demand check for bounded component calls. Direct, delayed
+and recorded execution must agree. The observer deliberately uses private
+writes. An execution receipt cannot attest to a remote commit, a network
+delivery or effects outside its observation boundary. Restart still needs
+the Form runtime and the same library environment. A stored version
+contains the whole registry, inputs and observations. Keep it private.
+
 ### Which declaration ran before and after an edit?
 
 `(nums.body-sites package yes)` lists the owner, optional method, source
