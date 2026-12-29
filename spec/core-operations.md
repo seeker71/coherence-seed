@@ -1456,6 +1456,12 @@ for them: they fill such cells all the time they work, and one exit hands a whol
 What `emit.lets` and `emit.deopt` held before a unit is made stands again after it, so the roots a
 program finds and the name its unit is kept under are the same whether the compiler was made or found.
 
+A prepared unit can also exit at a call whose target a recipe produces, or at a recovery
+whose handler a recipe produces. Only reaching that operation triggers the exit. The walker
+resumes with the effect journal so completed effects are not repeated. Discovery keeps the
+original callees available even when lowering replaces their call site with an exit. On
+x86-64 a gathered choice preserves a nested first answer and its cut.
+
 On ARM64 a unit is written with its calls as `let`s. Where that gives code to any root it is the
 answer, and the roots it leaves are walked, each with its cause in `saved("declines")`. The plain
 writer, and then the unit in halves, are asked for a unit that got no code at all.
