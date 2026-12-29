@@ -348,15 +348,15 @@ it does, so run it under `launchd`, `systemd` or a shell that stays.
 
 A data worker avoids pausing for compilation while a client waits. When clients, the database or
 the upstream service use TLS, it loads matching compiled ciphers and curves or builds them before
-taking its first client. A data worker gives `form/keep.ck` the IDs of `network.work` and
-`network.polled` in a `form.roots` record, and of the functions that read and write JSON, SQL values and the frames of
-PostgreSQL, where most of a request goes. The kinds of columns are rows of `emit.call-rows`, so the code that reads a
-column branches to the reader of its kind and stays compiled. The first prepares the descriptors and waits.
-The second consumes the readiness flags and hands the next wait back to the caller.
-Discovery follows the prepared calls from both entries on both processors. A declined
-unit returns to the walker with its completed effects.
-What the loop needs seldom, such as opening a link, is called by its name (`network.seldom`), so the unit of the loop is made
-without it. The compiler's own helpers are compiled first and make the rest.
+taking its first client. Both processors use the same entry IDs from `network/worker-code.ck`.
+`network.work` prepares descriptors and waits. `network.polled` consumes readiness flags and hands
+the next wait back to the caller. The worker also names request parsing, TLS input and database
+helpers as compilation roots so the walker can enter their code independently when a larger unit
+declines. A helper compiled inside another unit may otherwise have no entry of its own.
+PostgreSQL column kinds supply `emit.call-rows` for dispatch to the matching reader.
+For infrequent work such as opening a link, `network.seldom` resolves a recipe ID through
+`nums.search-callable`, keeping that work outside the loop compilation unit. The compiler builds
+its own helpers first.
 Loading a second copy of the compiler as outside bindings would trigger the observation
 guard, so TLS startup reuses the loaded bindings.
 
