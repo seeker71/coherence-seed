@@ -23,7 +23,8 @@ Then open `http://127.0.0.1:8010/substrate/form`.
 | `GET /api/inspired-by`, `/api/contributions`, `/api/proposals/by-idea/{idea_id}` | who inspires a contributor, contributions, the proposal an idea came from |
 | `GET /api/translations/{entity_type}/{entity_id}?lang=..` | the wordings of a thing, all current ones or the history of one language |
 | `GET /api/substrate/equivalent/{domain}/{name}` | the cells with the shape of one |
-| `GET /api/federation/nodes/count` | how many nodes are known |
+| `GET` and `POST /api/federation/nodes`, `GET /api/federation/nodes/count` | the machines that lend a hand; one makes itself known; how many there are |
+| `GET /api/federation/nodes/{node_id}/messages` | what was written to a machine or to all, which counts as read from then on unless `mark_read=false` |
 | `GET /api/workspaces`, `/api/workspaces/{workspace_id}`, `/api/workspaces/{workspace_id}/vitality` | the workspaces, one of them, its vitality |
 | `GET /api/health`, `/api/native/health`, `/api/health/pulse`, `/api/ready` | whether the database answers and holds the graph tables; `/api/ready` answers 503 until it does |
 | `GET /api/health/persistence`, `/api/health/db-contention` | the tables the service rests on; the oldest transaction and the waiters on locks |
@@ -131,6 +132,12 @@ What is still to come is in `make ask Q='saved("open-gaps")'`.
 - An organ of the mesh is told by the newest it said, and the one heard last comes first. Python goes on to the older events, so there the
   oldest one it looks at counts, and is the time the organ was seen.
 - Old rows of `runtime_events` are cleared away by the Python service alone.
+
+- `/api/federation/nodes` is answered here while no task is stored. What each machine did for the tasks is in the memory of the Python
+  process, so with tasks the request goes to `NETWORK_UPSTREAM`. The machines come in the order they were first known.
+- Writing a message, `POST /api/federation/nodes/{node_id}/messages`, stays with `NETWORK_UPSTREAM`: its id comes from a recipe and an index on that service's disk,
+  and those who listen there are told at once. A message is read here by its row. `since` compares moments by their octets,
+  so one a part of a second later is later; Python leaves that to the rules of the database.
 
 ### Routes that write
 
