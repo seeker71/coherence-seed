@@ -35,6 +35,13 @@ Then open `http://127.0.0.1:8010/substrate/form`.
 | `POST /api/meetings/anonymous-traces` | keeps a visit without a name, and answers what is known of that visitor |
 | `GET /api/views/discovery/{asset_id}`, `/api/views/contributor/{contributor_id}` | who found a page through whom; what a contributor looked at |
 | `GET /api/contributors`, `/api/assets`, `/api/assets/{asset_id}`, `/api/assets/{asset_id}/contributions` | contributors, the things that were made, and what was given to one |
+| `GET /api/contributors/{contributor_id}` | one contributor, by id or by name |
+| `GET /api/spec-registry`, `/api/spec-registry/{spec_id}` | the specs, and one of them |
+| `GET /api/coherence/score` | how well the network holds together, signal by signal, with what each was worked out from |
+| `GET /api/inventory/flow?idea_id=..` | the flow of one idea: its specs, the way there, what was made, how it was checked, who took part, and where the work halts |
+| `GET /api/concepts/{concept_id}/related`, `GET` and `POST /api/ideas/{idea_id}/concepts`, `/api/specs/{spec_id}/concepts` | what is tagged with a concept, and the concepts of an idea or a spec |
+| `GET` and `POST /api/evidence`, `GET /api/evidence/{evidence_id}`, `/api/evidence/asset/{asset_id}`, `POST /api/evidence/{evidence_id}/verify` | what was handed in as evidence, and that it was verified |
+| `GET /api/substrate/histogram/{domain}`, `/api/hati/mesh/channels` | how the cells of a domain are spread; the channels of the mesh |
 | `GET /api/feed/personal` | what happened around one contributor |
 | `GET /api/ideas/{idea_id}/translations/{lens_id}` | an idea seen through a lens, with the concepts nearest to both |
 | `GET /api/field-stories/{slug}/trace/{selector}/{value}` | one line of the traces kept beside a story, found by month, language, source and the like |
@@ -107,6 +114,18 @@ What is still to come is in `make ask Q='saved("open-gaps")'`.
   `true`, with the moment it was first told, for one it has kept.
 - `/api/runtime/events` reads the newest 5000 events as Python does, which keeps what it read for 45 seconds; here each request asks.
 
+- The flow of an idea is told from the rows of the moment; Python keeps an answer for 30 seconds and more. All ideas at once, an idea
+  nobody stored, more than 200 files of evidence, and any flow once contributions or evidence are stored in the database, go to `NETWORK_UPSTREAM`.
+- The score counts the ideas that are stored. Python adds those only named elsewhere. The samples of a histogram have an order of their own.
+- Tags and evidence that are posted here are held in memory, as Python holds them, and are gone after a restart. They are kept only
+  where `NETWORK_WRITES` is `yes`; elsewhere their routes go to `NETWORK_UPSTREAM`. An idea or a spec has to be stored to be tagged.
+  When there is no more room the oldest evidence goes first. `/api/evidence` shows the newest first, 100 at a time, with `limit` and
+  `offset`. What Python tells of its own tags, in `/api/concepts/stats` and `/api/concepts/auto-tag-all`, does not know of them, and
+  neither does its settlement.
+- A contributor's stored mail address is not shown. The field holds an address made from the name.
+- One event of an idea weighs at most a million in its flow.
+- Old rows of `runtime_events` are cleared away by the Python service alone.
+
 ### Routes that write
 
 They are answered here only where `NETWORK_WRITES` is `yes`; otherwise they go to `NETWORK_UPSTREAM` like any path this
@@ -146,6 +165,7 @@ They are read from the environment. A wrong one ends the start with its name, an
 | `NETWORK_FRONTS` | the proxies in front whose `X-Forwarded-` headers are believed, as a JSON list of IPv4 addresses or ranges like `10.0.0.0/8` | `[]`: what a client says of itself there is left out |
 | `NETWORK_WRITES` | `yes` answers the routes that write, over as many links of their own as `NETWORK_LINKS` says, each opened when it is needed | `no` |
 | `NETWORK_FIELD_STORIES` | the folders with the traces of the stories, as a JSON list | the traces go to `NETWORK_UPSTREAM`, or are answered 404 |
+| `NETWORK_COMMIT_EVIDENCE` | the folder with the JSON files of commit evidence; each worker reads it once, at its start | the flow of an idea goes to `NETWORK_UPSTREAM`, or is answered 404 |
 | `NETWORK_INSTANCE` | the name this instance gives in its pulse | `local` |
 | `NETWORK_PRIVATE_TYPES` | the node types no route shows, as a JSON list | `["grocery_spend"]` |
 
@@ -154,12 +174,14 @@ added here too.
 
 ### What a worker remembers
 
-Two answers are costly to work out and are asked for all the time. Each worker keeps them for itself:
+Some answers are costly to work out and are asked for all the time. Each worker keeps them for itself:
 
 | What | How long | Without it |
 | --- | --- | --- |
 | the change token, unless a request says `force_refresh` | 5 seconds, as the Python service keeps it | it counts every measured request in the table |
 | the concepts an idea is compared with for a lens, with their words made ready | 60 seconds | each request would read and part the words of all of them |
+| the tasks at work that carry the mark of a halt, for the flow of an idea | 10 seconds | each request would search the notes of all tasks |
+| the coherence score | 5 minutes | each request would count the whole graph |
 
 So a concept that was just changed can be told in its old words for a minute. When the time is over the first request to come
 asks anew, and the others are told the old answer for up to two seconds more, so one asks and not all at once. After those two
