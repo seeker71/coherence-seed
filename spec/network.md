@@ -649,7 +649,7 @@ they come from, so one visitor can fill the queue: the page is made for people w
 | `network/page.ck` | writes the page as elements |
 | `network/spark.ck` | a wish: what the model is asked, the folder between them, and the pages |
 | `network/routing.ck` | hands a request to its route |
-| `crypto/cipher.ck`, `crypto/curve.ck`, `crypto/certificate.ck` | digests, sealed text, shared secrets, signatures and certificates |
+| `crypto/cipher.ck`, `crypto/curve.ck`, `crypto/limbs.ck`, `crypto/certificate.ck` | digests, sealed text, shared secrets, signatures and certificates |
 | `network/tls.ck` | speaks TLS 1.3 over octets |
 | `network/resolver.ck` | writes questions to name servers, reads their answers and says in what order addresses are tried |
 | `network/wire.ck` | looks names up, speaks to PostgreSQL, moves octets over sockets, with TLS where it is asked for |
