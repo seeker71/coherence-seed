@@ -2362,35 +2362,115 @@ site index. Compare the site and plan digests before comparing rows
 across changes. The site digest includes the position in this edition.
 Packages without bodies appear in `bench-route-coverage` only.
 
-The Form recipe in `nums/plan-probe.ck` builds arguments from declarations.
-For each probe it checks the invocation operands and entry into the
-recipe body, then compares the compiled plan, delayed lowering and a
-recorded route. It checks equality of the bounded outcome and the ordered
-calls to modeled dependencies, including evaluated arguments. It also
-checks that the recording retains the original invocation and capacity.
-The two lowerings share compiler code. Agreement alone cannot establish
-that the source program meets its specification.
+The Form probe in `nums/plan-probe.ck` indexes declarations, functions
+and methods from the packages under test. It runs compiled dependencies
+and chooses methods by the receiver's blueprint. Explicit type arguments
+on a call and its receiver pass through `nums.applied` in separate steps.
+The method retains its own template while the receiver binds its parameters.
+The probe uses Form library bindings for the JSON reader, lens, compiler
+and region layout. The Metal host, Metal batch and PostgreSQL packages
+are loaded through `part.load` so requests for bound recipes can build
+closures from their actual implementations. Loading a package supplies
+bindings. It gives no additional permission to run a native leaf or
+contact a database. The probe indexes constructors alongside methods. Each invocation gets private writes with Form's hold and note
+behavior. Reads also see the source declarations and existing cells.
+The probe can allocate up to 64 KiB of rooms per attempt. The three
+executions of one input share allocation identities by ordinal, kind
+and size. Each execution must acquire its own access to each room. A fixture
+can lend a buffer for its exact argument tuple. The probe charges
+its size, checks the bytes after the last store and verifies that
+rollback clears them.
+Controls check rollback, fresh reads, foreign tokens and the size limit.
 
-Run this target on trusted repository packages in its own process.
-The step binding delegates known operations, supplies deterministic
-values at dependency boundaries and keeps probe state in process-local
-cells. It provides test instrumentation. It cannot isolate
-untrusted code. A modeled result says nothing about the actual service.
-The target checks interception and rollback and rejects planted changes
-to a call, argument, missing effect and result. Probe exhaustion, missing
-entry and disagreement fault the run.
+The x86 emitter and rendering helpers come from the named recipe
+bindings in the stored Form libraries. The editor can read the complete
+Python language table. The probe checks the path and content identity
+and accepts only the corresponding stored nodes for decoding. Range
+requests, peer requests and file writes remain blocked.
 
-`fixture` and `generated` select the earlier checks. For the remaining
-sites, `first` reports the initial outcome. A fault also runs a second
-input with a record or list example and a third with populated collections,
-bytes and text. The report retains both retry statuses and a digest of
-the complete comparisons. The selected columns prefer an answer and then
-an empty search. An unresolved fault retains the first observation.
-`steps` counts instrumented steps in that compiled call. `isolated`
-means the selected call completed without a modeled callback. `model`
-means it used one. `full` checks only a bounded prefix. Keep faults, empty
-searches, bounded prefixes and answers separate when reporting coverage.
-Use `bench-shared` and `bench-invocations` for ordinary execution timings.
+The probe checks the native region lookup against the address in the
+region header. Only that exact leaf with zero arguments can run inside
+the probe. The effect comparison identifies the region by role.
+An unavailable operation such as host I/O blocks that attempt. Calls
+have a higher limit for explicit inputs and a smaller increase for
+zero-argument bodies. Plain calls to template functions and methods
+use `nums.applied` to supply omitted type arguments before lowering.
+Ordinary attempts stop at 65,536 steps. A concrete specialization or
+a retry after exhausting indexed dispatch gets a threshold of 2,600
+dependency calls and a ceiling of 196,608 steps. The room and result
+limits stay fixed.
+
+After the search, the driver runs the repository's `network.here` plan
+on fresh buffers through ordinary, delayed and recorded execution.
+It compares each write with a direct `uname` call and the complete
+result with the unique matching platform record. The `live_host`
+column carries this separate result digest. The original search keeps
+its own status. Run this target in a separate process on a supported
+host with trusted repository packages. It cannot isolate untrusted code.
+
+In NUMS core, `nums.value-fits` checks typed lists element by element,
+including nested lists. A `b.leaf` accepts any leaf. A `node` accepts a
+composite other than a list.
+
+The probe builds arguments from signatures, substitutes generic fields
+and uses examples from fixtures. A receiver and method can select a
+specific input together. An input row can also carry an expected answer.
+Every supplied input must run on the selected route, fit its signature
+and complete. The driver checks any supplied answer and rejects
+duplicate input keys. Compare `offered_input` with
+`input` to see whether the selected call used the supplied arguments.
+An empty `offered_input` means the driver supplied no explicit input.
+A first fault or blocked call adds
+profiles with a record or list example, populated collections, positive
+scalars and a second width. The selected profile prefers an answer,
+then an empty search. `arguments` reports whether NUMS accepted the
+selected arguments against the signature. That check cannot establish
+application invariants. An unchecked result needs further inspection.
+
+For a generic interface the probe tries the first indexed template witness
+when its filled interface matches the requested type. When all ordinary
+profiles of a template method remain open, the probe looks up its source
+by owner and method and checks it against the reflected body. It lowers a
+concrete instance and tests it with the same comparisons. Only a completed
+search with accepted arguments can replace the open result. The site and
+plan columns always describe the original. The instance columns identify
+the attempted type arguments and executable, status, input check, selection
+and any blocked operation. The evidence digest includes failed attempts.
+An exhausted result buffer counts as blocked. A specialized example
+establishes behavior only for its chosen type arguments.
+
+If all profiles remain open after an initial dispatch limit, the probe
+can retry the original plan with the larger budget. This requires
+generated arguments that pass the signature check. Their digest and
+signature verdict must match on retry. The longer run supplies the
+selected result even when it uncovers a fault. See `extended`,
+`extended_reason` and `extended_blocked_op` for that attempt. A fault
+or another blocked call still leaves the case open.
+
+Profiles with identical arguments reuse the comparison within the
+same body, plan and budget. Each distinct attempt checks the invocation, operands and body entry.
+The probe compares the compiled plan, delayed lowering and a recorded
+route, including the bounded result, dependency calls and cell effects.
+The recording retains the original invocation and capacity. For nested
+component calls the delayed path looks up the source declaration and
+resolves the function or method again. Within the loaded registry it
+caches the lowered recipe by declaration, owner, operation and applied
+receiver. A control replaces an indexed x86 callee, checks both results
+on disagreement, restores the entry and verifies the next invocation.
+The paths share argument collection, receiver recognition, library
+bindings and compiler operations. Agreement alone cannot establish that
+the program meets its specification. Missing entry, step exhaustion,
+disagreement or a failed negative control faults the run.
+
+`fixture` and `generated` identify the earlier checks. For other sites,
+`real` indicates dependency execution and `isolated` indicates no
+observed external call. `first_issue` and `blocked_op` describe the
+initial attempt. A `refusal` requires a matching reason from the ground
+expectations. Report these separately from answers, empty searches,
+faults, blocked attempts and bounded prefixes (`full`). `steps` counts
+instrumented steps in the selected compiled call. The evidence digest
+covers all input profiles. Use `bench-shared` and `bench-invocations`
+for ordinary execution timings.
 
 `make bench-revision-control` runs each edited plan twice and checks the
 answers for agreement. It times the unrecorded control first (a leading
