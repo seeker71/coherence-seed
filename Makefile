@@ -3105,7 +3105,8 @@ native-engine: ck
 	    | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/network.ck"; \
 	  ( [ "$$(./ck run "$$work/network.ck" </dev/null)" = 'node #33' ] || { echo 'native: ground/network-form.ck run by itself, where JSON is escaped through the host, answers otherwise than expected'; exit 1; }; \
 	    waits=$$(./ck run ground/network-waits.ck </dev/null 2>&1 | tail -1); [ "$$waits" = 'node (#16)' ] || { echo "native: questions a worker asks a database without waiting for them, over links that are socket pairs, answer otherwise than expected: $$waits"; exit 1; }; \
-	    writes=$$(./ck run ground/network-writes.ck </dev/null 2>&1 | tail -1); [ "$$writes" = 'node (#16)' ] || { echo "native: requests that write, with the recorded answers of PostgreSQL, went otherwise than recorded: $$writes"; exit 1; } ) & netform=$$!; \
+	    writes=$$(./ck run ground/network-writes.ck </dev/null 2>&1 | tail -1); [ "$$writes" = 'node (#16)' ] || { echo "native: requests that write, with the recorded answers of PostgreSQL, went otherwise than recorded: $$writes"; exit 1; }; \
+	    mkdir -m 700 "$$top/sparks"; sparks=$$(NETWORK_SPARK="$$top/sparks" ./ck run ground/network-sparks.ck </dev/null 2>&1 | tail -1); [ "$$sparks" = 'node (#16)' ] || { echo "native: wishes sent to a folder in place of a model, looked at, forgotten and grown old, went otherwise than expected: $$sparks"; exit 1; } ) & netform=$$!; \
 	  export CK_NO_BOOT=1 CK_IMAGES=; \
 	  ./ck text ground/kernel-cases.ck > "$$work/kernel-cases" || { cat "$$work/kernel-cases"; exit 1; }; \
 	  ./ck text ground/lean-suite.ck </dev/null > "$$work/lean-suite" & lean=$$!; \

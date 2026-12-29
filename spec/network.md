@@ -48,6 +48,7 @@ Then open `http://127.0.0.1:8010/substrate/form`.
 | `GET /api/runtime/change-token`, `/api/runtime/events` | a word that changes when the rows do; the requests measured lately |
 | `GET /api/agent/tasks`, `/api/agent/tasks/{task_id}`, `/api/agent/tasks/{task_id}/log` | the tasks of the agents, one of them, and what it said |
 | `POST` and `GET /api/presence/{entity_type}/{entity_id}`, `GET /api/presence/summary` | that someone is here, and how many are, over the last 90 seconds |
+| `GET` and `POST /spark`, `GET` and `POST /spark/{tag}`, `GET /spark/{tag}/still` | [a wish](#a-wish): the page it is written on, the wish sent, looked at, forgotten |
 | `GET /substrate/form?expression=..&mode=..` | the page, with the answer and the examples |
 | `POST /api/substrate/form` | the answer as JSON, for `{"expression": "..", "mode": ".."}` |
 | `GET /api/substrate/form?expression=..&mode=..` | the same answer |
@@ -166,6 +167,7 @@ They are read from the environment. A wrong one ends the start with its name, an
 | `NETWORK_WRITES` | `yes` answers the routes that write, over as many links of their own as `NETWORK_LINKS` says, each opened when it is needed | `no` |
 | `NETWORK_FIELD_STORIES` | the folders with the traces of the stories, as a JSON list | the traces go to `NETWORK_UPSTREAM`, or are answered 404 |
 | `NETWORK_COMMIT_EVIDENCE` | the folder with the JSON files of commit evidence; each worker reads it once, at its start | the flow of an idea goes to `NETWORK_UPSTREAM`, or is answered 404 |
+| `NETWORK_SPARK` | the folder a resident model takes requests from, the `QWEN_DIR` of [`make qwen-serve`](qwen.md) | the page of a wish says the model is asleep |
 | `NETWORK_INSTANCE` | the name this instance gives in its pulse | `local` |
 | `NETWORK_PRIVATE_TYPES` | the node types no route shows, as a JSON list | `["grocery_spend"]` |
 
@@ -470,6 +472,34 @@ wait for other services, local routes still answer and new handoffs get 503.
 On closing after an answer, the worker shuts down its sending side and drains late input for up to a second.
 
 
+## A wish
+
+`/spark` is one page for a phone. Somebody writes a sentence about what they care about, and six lines come back in the
+language of the sentence, each as soon as it is made: what it is about, whether it was heard right, a question, a step of ten
+minutes, an idea from another field, and how somebody with other values might see it. Answering the question lets the wish
+grow. Any of the seven viewpoints can be chosen. No database is needed.
+
+```bash
+make qwen-serve
+NETWORK_SPARK="$HOME/Library/Caches/coherence-seed/qwen/spool" make network
+```
+
+The model runs on this machine, and the words go to no other. The page holds no script: while lines are missing it asks for
+itself again every two seconds, and a link on it, `/spark/{tag}/still`, stops that for who reads slowly or by ear. The
+viewpoint is a row of `network.eyes`, drawn by chance or chosen. The idea is borrowed from the one of four fields that fits
+best, and those four are drawn from `network.fields-near`.
+
+A wish is a folder that only its writer is told the name of: `sp` and ten random letters and digits. The folder is all there
+is to know of a wish. The playground looks through them twice a minute and removes what is older than an hour, also after a
+new start; a writer can remove it at once when it is answered. Requests others put into the same folder are left alone. A
+wish the model was handed before it started anew is told to be lost, with its words still in the form.
+
+A form is taken only from a page of this service, by the `Origin` a browser sends. Up to eight wishes wait at a time, whoever
+they come from, so one visitor can fill the queue: the page is made for people who trust each other. Over plain HTTP on
+`0.0.0.0` everyone on the way can read along, so for phones serve it with a certificate.
+
+`ground/network-sparks.ck` plays the model with files and holds all of this.
+
 ## The modes
 
 - **`ast`** reads an expression as a recipe and answers its place in the lattice, or the cells, views
@@ -489,6 +519,7 @@ On closing after an answer, the worker shuts down its sending side and drains la
 | `network/compile.ck` | writes an expression as a component package |
 | `network/service.ck` | answers as JSON |
 | `network/page.ck` | writes the page as elements |
+| `network/spark.ck` | a wish: what the model is asked, the folder between them, and the pages |
 | `network/routing.ck` | hands a request to its route |
 | `crypto/cipher.ck`, `crypto/curve.ck`, `crypto/certificate.ck` | digests, sealed text, shared secrets, signatures and certificates |
 | `network/tls.ck` | speaks TLS 1.3 over octets |
