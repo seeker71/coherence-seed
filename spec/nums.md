@@ -2368,8 +2368,11 @@ and chooses methods by the receiver's blueprint. Explicit type arguments
 on a call and its receiver pass through `nums.applied` in separate steps.
 The method retains its own template while the receiver binds its parameters.
 The probe uses Form library bindings for the JSON reader, lens, compiler
-and region layout. It indexes constructor declarations alongside the
-methods. Each invocation gets private writes with Form's hold and note
+and region layout. The Metal host, Metal batch and PostgreSQL packages
+are loaded through `part.load` so requests for bound recipes can build
+closures from their actual implementations. Loading a package supplies
+bindings. It gives no additional permission to run a native leaf or
+contact a database. The probe indexes constructors alongside methods. Each invocation gets private writes with Form's hold and note
 behavior. Reads also see the source declarations and existing cells.
 The probe can allocate up to 64 KiB of rooms per attempt. The three
 executions of one input share allocation identities by ordinal, kind
@@ -2392,8 +2395,10 @@ An unavailable operation such as host I/O blocks that attempt. Calls
 have a higher limit for explicit inputs and a smaller increase for
 zero-argument bodies. Plain calls to template functions and methods
 use `nums.applied` to supply omitted type arguments before lowering.
-Only a retry with a concrete specialization gets the larger budget
-of 2,600 calls and 196,608 steps. Other attempts stop at 65,536 steps.
+Ordinary attempts stop at 65,536 steps. A concrete specialization or
+a retry after exhausting indexed dispatch gets a threshold of 2,600
+dependency calls and a ceiling of 196,608 steps. The room and result
+limits stay fixed.
 
 After the search, the driver runs the repository's `network.here` plan
 on fresh buffers through ordinary, delayed and recorded execution.
@@ -2434,12 +2439,26 @@ and any blocked operation. The evidence digest includes failed attempts.
 An exhausted result buffer counts as blocked. A specialized example
 establishes behavior only for its chosen type arguments.
 
-Adjacent profiles with identical arguments reuse the comparison within
-that body. Each distinct attempt checks the invocation, operands and body entry.
+If all profiles remain open after an initial dispatch limit, the probe
+can retry the original plan with the larger budget. This requires
+generated arguments that pass the signature check. Their digest and
+signature verdict must match on retry. The longer run supplies the
+selected result even when it uncovers a fault. See `extended`,
+`extended_reason` and `extended_blocked_op` for that attempt. A fault
+or another blocked call still leaves the case open.
+
+Profiles with identical arguments reuse the comparison within the
+same body, plan and budget. Each distinct attempt checks the invocation, operands and body entry.
 The probe compares the compiled plan, delayed lowering and a recorded
 route, including the bounded result, dependency calls and cell effects.
-The recording retains the original invocation and capacity. Both
-lowerings share compiler code. Agreement alone cannot establish that
+The recording retains the original invocation and capacity. For nested
+component calls the delayed path looks up the source declaration and
+resolves the function or method again. Within the loaded registry it
+caches the lowered recipe by declaration, owner, operation and applied
+receiver. A control replaces an indexed x86 callee, checks both results
+on disagreement, restores the entry and verifies the next invocation.
+The paths share argument collection, receiver recognition, library
+bindings and compiler operations. Agreement alone cannot establish that
 the program meets its specification. Missing entry, step exhaustion,
 disagreement or a failed negative control faults the run.
 
