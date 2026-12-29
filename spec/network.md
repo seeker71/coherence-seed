@@ -365,7 +365,11 @@ that stands, tags in a table of their own, scores that tie or are null, words ou
 
 ## The workers
 
-The first process reserves the public port and starts the workers. The first data worker to finish TLS
+The first process reserves the public port and starts the playground. Beside it, one process loads and compiles the code that all
+data workers share, keeps it and ends; then the data workers start and find it there. What hangs on the settings, such as
+the ciphers for TLS, the stories and the evidence, each worker still makes ready itself. With one worker there is no
+preparation. If it fails or takes longer than five minutes, or if the compiled code cannot be kept, each worker compiles for
+itself, and the terminal says so. The first data worker to finish TLS
 preparation, route setup and its initial database connection attempt starts listening. Connections can be
 refused until then. Check `/api/ready` for database readiness. Each worker has its own nodes and database
 connection. Data workers and their replacements share the listening socket. A worker that ends is started
