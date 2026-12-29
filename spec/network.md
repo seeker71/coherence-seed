@@ -52,6 +52,7 @@ Then open `http://127.0.0.1:8010/substrate/form`.
 | `GET /api/runtime/change-token`, `/api/runtime/events` | a word that changes when the rows do; the requests measured lately |
 | `GET /api/agent/tasks`, `/api/agent/tasks/{task_id}`, `/api/agent/tasks/{task_id}/log` | the tasks of the agents, one of them, and what it said |
 | `GET /api/agent/tasks/count`, `/api/agent/tasks/attention` | how many tasks have each status and what changed lately; those that failed or wait for a decision |
+| `GET /api/ideas/count`, `/api/pipeline/pulse` | how many ideas there are by how far they are proven; where the work on them stands, kind by kind, which ideas move, and the first thing that holds the work up |
 | `GET /api/agent/tasks/active`, `/api/agent/tasks/activity` | what is at work and what happened, while no task is stored |
 | `POST` and `GET /api/presence/{entity_type}/{entity_id}`, `GET /api/presence/summary` | that someone is here, and how many are, over the last 90 seconds |
 | `GET` and `POST /spark`, `GET` and `POST /spark/{tag}`, `GET /spark/{tag}/still` | [a wish](#a-wish): the page it is written on, the wish sent, looked at, forgotten |
@@ -75,7 +76,8 @@ with `+00:00`; `network.form-of` has the lists.
 A path is unescaped before it is parted, so `%2F` parts it as `/` does, as in the Python service.
 
 The routes ask what Coherence Network's own native routes ask. The paths under `/api/ideas/` that another
-service answers, such as `/api/ideas/progress`, are rows of `network.elsewhere`, looked at before `{idea_id}`. Every other request, of any method, is handed to
+service answers, such as `/api/ideas/progress`, are rows of `network.elsewhere`, looked at before `{idea_id}`. `/api/providers/stats` reads
+measurements that the other service keeps in files, and `/api/inventory/system-lineage` the files of its specs; both stay there. Every other request, of any method, is handed to
 the service `NETWORK_UPSTREAM` names, so one address answers for both. Without that setting it is answered 404.
 
 | Status | Its reason |
@@ -124,7 +126,7 @@ What is still to come is in `make ask Q='saved("open-gaps")'`.
 
 - The flow of an idea is told from the rows of the moment; Python keeps an answer for 30 seconds and more. All ideas at once, an idea
   nobody stored, more than 200 files of evidence, and any flow once contributions or evidence are stored in the database, go to `NETWORK_UPSTREAM`.
-- The score counts the ideas that are stored. Python adds those only named elsewhere. The samples of a histogram have an order of their own.
+- The score, the count of the ideas and the pulse of the work count the ideas that are stored. Python adds those only named elsewhere. The samples of a histogram have an order of their own.
 - Tags and evidence that are posted here are held in memory, as Python holds them, and are gone after a restart. They are kept only
   where `NETWORK_WRITES` is `yes`; elsewhere their routes go to `NETWORK_UPSTREAM`. An idea or a spec has to be stored to be tagged.
   When there is no more room the oldest evidence goes first. `/api/evidence` shows the newest first, 100 at a time, with `limit` and
