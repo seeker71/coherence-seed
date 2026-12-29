@@ -371,6 +371,11 @@ connection. Data workers and their replacements share the listening socket. A wo
 again after a second, and all workers end when the first process does. The first process ends when the one that started
 it does, so run it under `launchd`, `systemd` or a shell that stays.
 
+On Linux it runs in a container too: an image with `gcc`, `libc6-dev`, `make` and CA certificates builds it with `make ck`.
+The regions live in `/dev/shm`, of which Docker gives 64 MB unless told otherwise, so give it 2 GB (`--shm-size=2g`), and a
+volume for `HOME`, where the compiled code is kept. Without `NETWORK_COMMIT_EVIDENCE` it was ready in 5 seconds on x86-64; with
+1,539 files there each worker read them for about four minutes first.
+
 A data worker avoids pausing for compilation while a client waits. When clients, the database or
 the upstream service use TLS, it loads matching compiled ciphers and curves or builds them before
 taking its first client. Both processors use the same entry IDs from `network/worker-code.ck`.
