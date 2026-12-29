@@ -64,14 +64,21 @@ Clients put request IDs on a per-model FIFO. There is no network listener.
 Send one JSON object with a nonempty text `prompt`. Chat mode uses the Qwen
 user and assistant delimiters and an empty thinking block. Set `chat` to 0 for raw
 completion. `max_tokens` defaults to 64 and must be positive. The prompt including
-chat framing and the requested generation budget must fit 512 positions.
+chat framing and the requested generation budget must fit 2048 positions.
 A `stop` array can supply nonempty stop strings. A positive `wait_ms` limits
 client polling approximately. Expiry leaves the request and eventual reply in the
 spool. It does not cancel inference. The default is to wait while the worker lives.
 
 Decoding is greedy. Nonzero temperature, grammar and envelope requests are
-refused. This worker has no cross-request prefix cache, speculative decoding,
-priority scheduling or continuous batching of separate callers.
+refused.
+
+A prompt in chat mode can come in two parts, `prompt` and `lens`, read one after the other. With `keep`, Qwen keeps what it
+remembers at the end of `prompt`: the recurrent state in buffers of its own, keys and values where they are. A later
+request with `keep` and the same `prompt` begins there, and `cached_ids` says how many tokens that spared. The answer is the
+same. Any request without that start gives it up. With `steps`, the text so far is written to `partial` beside the
+request each time a line ends.
+
+There is no speculative decoding, priority scheduling or continuous batching of separate callers.
 The client prints the reply and exits unsuccessfully on refusal, service failure
 or invalid input. Its success cases are `stop`, `stop-string` and `length`.
 
