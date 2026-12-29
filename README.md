@@ -194,6 +194,10 @@ printf '%s\n' "$d" | make -s resident-infer
 
 Use `CK_INFER_ORDER=fifo` to compare arrival order with GPU ranking. End of input closes the session. The [local provider contract](spec/resident-inference.md#using-an-existing-local-provider) covers other checkpoints, chat requests and Windows CUDA deployments.
 
+### Hearing
+
+`make hear SOUND=talk.m4a LANGUAGE=en` turns a sound file into text with the times of its words, on the GPU of a Mac with Apple silicon. The language packs are fetched when first needed ([hearing](spec/hearing.md)).
+
 ## Build and run
 
 ```bash
