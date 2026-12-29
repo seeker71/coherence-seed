@@ -2501,7 +2501,7 @@ the first difference must be a read of that cell. The nested edit must
 change the query while keeping the caller and its arguments fixed.
 The test constructs a typed query locally. No database is contacted.
 
-In a loaded NUMS component environment, use
+In a loaded NUMS component environment, load `nums/history.ck` and use
 `(call (nums.identify-call) registry site args)`. The registry has one
 `(list path package)` per package. Select a site from
 `(nums.body-sites package yes)` and supply the complete argument list.
