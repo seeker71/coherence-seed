@@ -51,6 +51,8 @@ Then open `http://127.0.0.1:8010/substrate/form`.
 | `GET /api/field-stories/{slug}/trace/{selector}/{value}` | one line of the traces kept beside a story, found by month, language, source and the like |
 | `GET /api/runtime/change-token`, `/api/runtime/events` | a word that changes when the rows do; the requests measured lately |
 | `GET /api/agent/tasks`, `/api/agent/tasks/{task_id}`, `/api/agent/tasks/{task_id}/log` | the tasks of the agents, one of them, and what it said |
+| `GET /api/agent/tasks/count`, `/api/agent/tasks/attention` | how many tasks have each status and what changed lately; those that failed or wait for a decision |
+| `GET /api/agent/tasks/active`, `/api/agent/tasks/activity` | what is at work and what happened, while no task is stored |
 | `POST` and `GET /api/presence/{entity_type}/{entity_id}`, `GET /api/presence/summary` | that someone is here, and how many are, over the last 90 seconds |
 | `GET` and `POST /spark`, `GET` and `POST /spark/{tag}`, `GET /spark/{tag}/still` | [a wish](#a-wish): the page it is written on, the wish sent, looked at, forgotten |
 | `GET /substrate/form?expression=..&mode=..` | the page, with the answer and the examples |
@@ -110,8 +112,9 @@ What is still to come is in `make ask Q='saved("open-gaps")'`.
 - A contributor without a stored id has one worked out from the name, the same each time. Python makes up another for each answer.
   Contributors, assets and contributions tell when they were stored, where Python tells the moment of the question.
 - The log of a task comes from its row. Python looks first for a file on its own disk.
-- `/api/agent/tasks/active`, `/activity`, `/attention` and `/count`, and an idea through a lens this service does not know, go to
-  `NETWORK_UPSTREAM`: what they tell is held in the memory of the Python process.
+- What a runner tells of its work is held in the memory of the Python process. So `/api/agent/tasks/active` and `/activity` are answered
+  here, as empty, while no task is stored, and go to `NETWORK_UPSTREAM` once there is one. An idea through a lens this service does not
+  know goes there too. The header `X-Live-Mark`, by which a page asks Python whether anything moved, is not sent here.
 - Who is present is held by one process here, for at most 10,000 heartbeats in all; past that a new one is answered 503 until older
   ones are over, while those already counted go on. So one client that makes up visitors can fill it for a while. The name of what is
   met has 512 octets at most. Those the other service was told of are not known here.
