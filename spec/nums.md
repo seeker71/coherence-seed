@@ -2546,6 +2546,51 @@ delivery or effects outside its observation boundary. Restart still needs
 the Form runtime and the same library environment. A stored version
 contains the whole registry, inputs and observations. Keep it private.
 
+### Did the external change commit?
+
+Run `make -s identity-postgres` as an unprivileged user with PostgreSQL
+server and client tools and `uuidgen` on PATH. It creates a private cluster
+on loopback and uses a restricted login for Form. The test opens the pinned
+remarks execution, checks the query against a fresh call, lowers it to SQL
+and uses it to check the inserted remark before commit. A separate client
+observes the tables. The published file holds the query and request ID.
+Credentials stay outside the journal.
+
+Keep one private journal per owner and a stable scope per destination.
+`(nums.effect-request scope command execution action)` separates the
+logical command key from the fingerprint of the actual execution and
+action. Keep the key and request ID. Use `(nums.open-effect journal key expected)`
+to reopen the immutable intent. A changed binding under the same command
+is a conflict. Treat journal contents as sensitive, including SQL and values.
+
+`(call (nums.effect-transaction) journal request reversing adapter)` records
+intent before beginning work. Pass the same direction again after an
+interruption. The adapter identifies its request. It claims or inspects the
+key, applies or compensates when needed and verifies the result. The reply
+holds the request ID, state, movement and receipt or diagnostic. An
+uncertain commit needs reconciliation against the destination before
+reporting success. A refusal carries the observed claim and abort reply.
+
+* `data/postgres-effects.ck` takes an exclusive live connection and a
+  trusted request. The action holds the adapter ID, apply, compensation
+  and verification statements, their bindings and a destination ID.
+  The database checks the destination, serializes the key and stores its
+  outcome in the business transaction. Keep the ledger with the data
+  through backup and restore. Compensation is a new transaction. The
+  example compares PostgreSQL row versions to protect intervening edits.
+  For long-lived data use an application revision that survives restores
+  and transaction ID wraparound.
+* `(nums.publish-artifact directory request reversing)` makes a file adapter
+  for a private directory with cooperating writers. It rechecks the old
+  bytes under the directory lock before atomic replacement. Withdrawal
+  leaves a marker. A retry can reconcile the file after database recovery.
+  The database and file commit separately.
+
+This protocol covers process restarts with intact storage. It needs a
+destination that remembers commands. It gives no delivery guarantee for
+arbitrary network sends or host power loss. Existing database calls opt in
+by using the adapter. The exercise uses a dedicated schema.
+
 ### Which declaration ran before and after an edit?
 
 `(nums.body-sites package yes)` lists the owner, optional method, source

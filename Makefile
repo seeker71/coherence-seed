@@ -969,6 +969,43 @@ bench-installations: ck
 	@{ printf '+'; git ls-files '*.ck'; } | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-incremental-measure.ck
 .PHONY: bench-provenance bench-revision-control
 .PHONY: bench-invocations bench-route-coverage bench-recording bench-body-execution
+.PHONY: identity-postgres
+identity-postgres: ck
+	@set -eu; umask 077; work=$$(mktemp -d /tmp/nums-pg.XXXXXX); \
+	  cleanup() { if test -f "$$work/db/postmaster.pid"; then pg_ctl -D "$$work/db" -m fast -w stop || exit 1; fi; rm -rf "$$work"; }; \
+	  trap cleanup EXIT; trap 'exit 1' INT TERM HUP; \
+	  export CK_NO_BOOT=1 CK_IMAGES=; unset PGHOSTADDR PGSERVICE PGOPTIONS; \
+	  mkdir "$$work/artifacts" "$$work/receipts" "$$work/second-client"; \
+	  for phase in 0 1; do { printf "_%s%s\n" "$$phase" "$$work"; git ls-files '*.ck'; } | ./ck run ground/nums-package-measure.ck >"$$work/$$phase" || { head -c 512 "$$work/$$phase"; exit 1; }; done; \
+	  uuidgen >"$$work/pw"; secret=$$(uuidgen); port=$$((49000 + $$$$ % 14000)); \
+	  initdb -D "$$work/db" --no-locale -E UTF8 -U caretaker --auth-local=trust --auth-host=scram-sha-256 --pwfile="$$work/pw" >/dev/null; \
+	  pg_ctl -D "$$work/db" -o "-h 127.0.0.1 -k $$work -p $$port" -l "$$work/log" -w start; \
+	  db() { psql -X -qAt -v ON_ERROR_STOP=1 -h "$$work" -p "$$port" -U caretaker -d postgres "$$@"; }; \
+	  printf s | ./ck text ground/nums-live.ck >"$$work/schema"; db -f "$$work/schema"; \
+	  printf "CREATE ROLE nums_case LOGIN PASSWORD '%s';\n" "$$secret" | db; \
+	  instance=$$(uuidgen); printf '%s' "$$instance" >"$$work/instance"; db -c "INSERT INTO public.nums_target VALUES ('$$instance')"; \
+	  db -c 'GRANT SELECT ON public.nums_target TO nums_case; GRANT UPDATE(comment) ON public.reactions TO nums_case; GRANT SELECT, INSERT, UPDATE ON public.nums_effects TO nums_case; GRANT SELECT, INSERT, DELETE ON public.reactions TO nums_case'; \
+	  printf 'postgresql://nums_case:%s@127.0.0.1:%s/postgres' "$$secret" "$$port" >"$$work/url"; \
+	  run_effect() { printf '%s%s' "$$1" "$$work" | ./ck run ground/nums-live.ck >"$$work/$$2.raw" || { head -c 512 "$$work/$$2.raw"; return 1; }; \
+	    sed 's/^node //' "$$work/$$2.raw" | ./ck text lens/show-canonical.ck lens/all.ck >"$$work/$$2.view"; cat "$$work/$$2.view"; }; \
+	  observe() { actual=$$(db -c "SELECT coalesce(string_agg(state,',' ORDER BY state),'none'), (SELECT count(*) FROM public.reactions) FROM public.nums_effects"); echo "$$actual"; test "$$actual" = "$$1"; }; \
+	  restart() { pg_ctl -D "$$work/db" -m immediate -l "$$work/log" -w restart; }; \
+	  run_effect b destination; observe 'none|0'; run_effect f fail; observe 'none|0'; run_effect l lost; observe 'applied|1'; restart; observe 'applied|1'; \
+	  before=$$(db -c 'SELECT xmin,comment FROM public.reactions'); run_effect d recover; original=$$(ls -i "$$work/artifacts"); test -n "$$original"; run_effect d repeat; test "$$original" = "$$(ls -i "$$work/artifacts")"; run_effect x conflict; observe 'applied|1'; \
+	  test "$$before" = "$$(db -c 'SELECT xmin,comment FROM public.reactions')"; \
+	  run_effect v failUndo; observe 'applied|1'; test "$$before" = "$$(db -c 'SELECT xmin,comment FROM public.reactions')"; \
+	  run_effect u undo; observe 'reversed|0'; restart; observe 'reversed|0'; run_effect a late; withdrawn=$$(ls -i "$$work/artifacts"); test "$$original" != "$$withdrawn"; run_effect r resume; test "$$withdrawn" = "$$(ls -i "$$work/artifacts")"; observe 'reversed|0'; \
+	  wait_locks() { tries=0; while test "$$(db -c "SELECT count(*) FROM pg_locks WHERE relation='public.nums_effects'::regclass AND $$1")" != "$$2"; do \
+	    tries=$$((tries+1)); test "$$tries" -lt 180 || { echo "waiting for $$2 ledger locks ($$1) timed out"; return 1; }; sleep 1; done; }; \
+	  mkfifo "$$work/control"; db <"$$work/control" & blocker=$$!; exec 3>"$$work/control"; \
+	  echo 'BEGIN; LOCK TABLE public.nums_effects IN SHARE MODE;' >&3; wait_locks "granted AND mode='ShareLock'" 1; \
+	  run_effect q firstWriter 3>&- & writer=$$!; run_effect w secondWriter 3>&- & peer=$$!; \
+	  wait_locks "NOT granted AND mode='RowExclusiveLock'" 2; echo "Both independent writers are waiting to claim the command."; \
+	  echo 'COMMIT;' >&3; exec 3>&-; wait "$$blocker"; wait "$$writer"; wait "$$peer"; observe 'applied,reversed|1'; \
+	  test "$$(cat "$$work/firstWriter.view" "$$work/secondWriter.view" | grep -c '"apply"')" = 1; \
+	  db -c "UPDATE public.reactions SET comment='later edit'"; run_effect e edited; run_effect z protect; observe 'applied,reversed|1'; \
+	  test "$$(db -c 'SELECT comment FROM public.reactions')" = 'later edit'; \
+	  echo "NUMS recovered both lost replies, serialized writers and preserved the later edit."
 .PHONY: identity-execution
 identity-execution: ck
 	@set -eu; work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; export CK_NO_BOOT=1 CK_IMAGES=; \
