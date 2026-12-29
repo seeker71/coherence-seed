@@ -1486,10 +1486,15 @@ last alternative need a return frame for trying another alternative.
 Both targets use the runtime service for raw host calls that fit its argument registers.
 Before a call the runtime reserves space for its original arguments and result. During
 fallback the walker consumes completed effects in order. A mismatch faults. The journal
-also retains bytes read by `peek` after an effect, so reusing a receive buffer cannot
-change an earlier read. A caller that needs an output buffer across a decline must read
-it before reuse. The network worker returns a continuation after polling and again after
-processing a readiness event. Each return commits the effects of that turn.
+also retains bytes read by `peek`, so reusing a receive buffer cannot change an
+earlier read. Before the first effect it keeps up to 16 MiB of them, counting 88 octets more
+for each read; code that read more from a room hands its call back before that effect. After
+it, every read is kept. A room taken inside the call is put back as each effect given its
+address left it; past the same 16 MiB it stays empty there. What compiled code reads with
+`load` from an older room is not retained.
+A caller that needs an output buffer across a decline must read it before reuse. The network
+worker returns a continuation after polling and again after processing a readiness event. Each
+return commits the effects of that turn.
 
 Prepared units can gather the first success of `outcome`. A fault or absent result returns
 to the original operation so it can preserve the reason.
