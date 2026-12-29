@@ -187,6 +187,8 @@ A request for `/api/news/feed` never waits for a source. The process beside the 
 most eight seconds of its answer and 4 MB, and holds up to a hundred items of each. A quarter of an hour after a round it begins the next, with the file of sources read
 anew. It writes the items on a board, a file without a name that the first process opened, and each worker reads the board when it was written anew.
 While nothing is on it the answer is an empty list at once, and its `gathered_at` is null; after that it says when the board was written.
+Where that file names no active source, the news goes and `gathered_at` says when; where the file is gone or is not a JSON list, the news
+stays and the file is read again after the same time.
 
 What a source sends is data. RSS, RSS 1.0 and Atom are read, by marks and without a schema; an address that is not `http` or `https` is left empty, and octets that are no UTF-8
 are read as Latin-1. Only the host in the file is asked, with or without `www.` before it: a source that sends one on to another host, or from
