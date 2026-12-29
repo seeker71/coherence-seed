@@ -185,16 +185,20 @@ after it, over a link of its own. What the database did not do is tried again af
 
 A request for `/api/news/feed` never waits for a source. The process beside the workers asks the sources one after the other, each for at
 most eight seconds of its answer and 4 MB, and holds up to a hundred items of each. An answer in chunks is taken in by the reader that takes the body of a
-request, and by its rules: it is whole once the last chunk, its trailers and the empty line are read. A quarter of an hour after a round it begins the next, with the file of sources read
+request, and by its rules: it is whole once the last chunk, its trailers and the empty line are read. We ask for the text as it is: a feed is small and
+asked for four times an hour, and plain text needs no step that can fail. One that comes in gzip all the same is unpacked after the chunks are off, up to the same 4 MB of text (`data/deflate.ck`). It is taken
+whole, with its sum and its size, or not at all: the error stream then says that the source sent a packed answer that ends too early, that does not agree with its sum, or what else it was. Another coding is not read. A quarter of an hour after a round it begins the next, with the file of sources read
 anew. It writes the items on a board, a file without a name that the first process opened, and each worker reads the board when it was written anew.
 While nothing is on it the answer is an empty list at once, and its `gathered_at` is null; after that it says when the board was written.
 Where that file names no active source, the news goes and `gathered_at` says when; where the file is gone or is not a JSON list, the news
 stays and the file is read again after the same time.
 
-What a source sends is data. RSS, RSS 1.0 and Atom are read, by marks and without a schema; an address that is not `http` or `https` is left empty, and octets that are no UTF-8
+What a source sends is data. RSS, RSS 1.0 and Atom are read, by marks and without a schema. A name counts by the namespace its prefix is bound to where it stands,
+whatever the prefix is; one that is bound to nothing counts as it is written (`network.feed-schemas` has the namespaces). An address that is not `http` or `https` is left empty, and octets that are no UTF-8
 are read as Latin-1. Markup in a title or a text is gone through and its words kept, with a blank where a paragraph or another block begins or ends. The address of an item is
 the text of its link; else the link that says `alternate` or no relation, a page before another form; else a `guid` that is an address. A link to the feed itself, to an enclosure or to the
-answers is not the item: where there is no other, the address is empty. A relative one is seen from `xml:base`, or from the address that was asked.
+answers is not the item: where there is no other, the address is empty. A relative one is seen from `xml:base`, which
+the feed, its channel, the item and the link may each give, every one seen from the one around it; or from the address that was asked.
 The date is when the item was published, else when it changed last; a day alone is its beginning, and a date without a zone is UTC. Only the host in the file is asked, with or without `www.` before it: a source that sends one on to another host, or from
 `https` to `http`, is not followed. A source that does not answer keeps the items it sent before, and the error stream names it once.
 
@@ -690,7 +694,7 @@ and a view pays nobody. A script outside the repository sent the same requests t
 PostgreSQL databases; they differed in what "Routes that write" names, in the order of referrers with equal counts, and in the
 order of visits that came at once.
 
-`ground/network-waits.ck` takes the answer of a source of news over a socket pair, writes it on a board and reads it back, holds small feeds against what RSS, Atom and XML say of them, and asks questions over two links that are socket pairs. It holds that the later question can be answered first,
+`ground/network-waits.ck` takes the answer of a source of news over a socket pair, writes it on a board and reads it back, holds small feeds against what RSS, Atom and XML say of them, unpacks what gzip packed at three levels, cut at each octet and with octets changed, by the recipes and by their compiled code, and asks questions over two links that are socket pairs. It holds that the later question can be answered first,
 that a waiting one takes the next free link, and how an answer in single bytes, a lost link and a late answer end.
 `ground/network-names.ck` asks two name servers it plays itself: both kinds of address, one that is silent, cannot say, answers for
 one kind only or for somebody else, sends an answer that is cut short, and names that are gone. It also cuts an answer at each octet, changes each octet, and

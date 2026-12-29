@@ -540,8 +540,9 @@ It returns the same `git.change` record as stored Form. See
 [Source nodes](#source-nodes) for the path and identity rules.
 
 The reader supports SHA-1 repositories, index v2, loose objects and v2
-pack indexes with offset and reference deltas. It checks zlib checksums
-and bounds inflated objects at 64 MiB. It assumes trusted repository data
+pack indexes with offset and reference deltas. `data/deflate.ck` unpacks
+its objects; zlib checksums are checked and an unpacked object is
+bounded at 64 MiB. It assumes trusted repository data
 and does not recompute Git object hashes. Use full lowercase object IDs,
 branch names, refs, `HEAD` or first-parent suffixes such as `~2`.
 
