@@ -694,9 +694,7 @@ profile of any run is in its region with nothing added:
   (`uses - ran - fell`) requested `base` explicitly. The decline table keeps actual declines.
 - `delay` and `skip` count eligible calls. After more than `walked.declines-past` declines,
   the chooser detaches code with no native completions. Otherwise it sets `delay` to 256.
-  When a scan retires no code, the chooser doubles the number of declines between scans
-  up to the square of the threshold. Retiring code restores the initial interval. A
-  decline copies it to `skip`. Each eligible call spends one remaining skip in the walker.
+  A decline copies it to `skip`. Each eligible call spends one remaining skip in the walker.
   A successful retry leaves the next call eligible. Installing or removing code and
   starting a warm image clear both fields.
 
