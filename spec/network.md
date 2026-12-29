@@ -192,7 +192,10 @@ Where that file names no active source, the news goes and `gathered_at` says whe
 stays and the file is read again after the same time.
 
 What a source sends is data. RSS, RSS 1.0 and Atom are read, by marks and without a schema; an address that is not `http` or `https` is left empty, and octets that are no UTF-8
-are read as Latin-1. Only the host in the file is asked, with or without `www.` before it: a source that sends one on to another host, or from
+are read as Latin-1. Markup in a title or a text is gone through and its words kept, with a blank where a paragraph or another block begins or ends. The address of an item is
+the text of its link; else the link that says `alternate` or no relation, a page before another form; else a `guid` that is an address. A link to the feed itself, to an enclosure or to the
+answers is not the item: where there is no other, the address is empty. A relative one is seen from `xml:base`, or from the address that was asked.
+The date is when the item was published, else when it changed last; a day alone is its beginning, and a date without a zone is UTC. Only the host in the file is asked, with or without `www.` before it: a source that sends one on to another host, or from
 `https` to `http`, is not followed. A source that does not answer keeps the items it sent before, and the error stream names it once.
 
 ## The settings
@@ -687,7 +690,7 @@ and a view pays nobody. A script outside the repository sent the same requests t
 PostgreSQL databases; they differed in what "Routes that write" names, in the order of referrers with equal counts, and in the
 order of visits that came at once.
 
-`ground/network-waits.ck` takes the answer of a source of news over a socket pair, writes it on a board and reads it back, and asks questions over two links that are socket pairs. It holds that the later question can be answered first,
+`ground/network-waits.ck` takes the answer of a source of news over a socket pair, writes it on a board and reads it back, holds small feeds against what RSS, Atom and XML say of them, and asks questions over two links that are socket pairs. It holds that the later question can be answered first,
 that a waiting one takes the next free link, and how an answer in single bytes, a lost link and a late answer end.
 `ground/network-names.ck` asks two name servers it plays itself: both kinds of address, one that is silent, cannot say, answers for
 one kind only or for somebody else, sends an answer that is cut short, and names that are gone. It also cuts an answer at each octet, changes each octet, and
