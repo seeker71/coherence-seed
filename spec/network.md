@@ -184,7 +184,8 @@ after it, over a link of its own. What the database did not do is tried again af
 ### The news
 
 A request for `/api/news/feed` never waits for a source. The process beside the workers asks the sources one after the other, each for at
-most eight seconds of its answer and 4 MB, and holds up to a hundred items of each. A quarter of an hour after a round it begins the next, with the file of sources read
+most eight seconds of its answer and 4 MB, and holds up to a hundred items of each. An answer in chunks is taken in by the reader that takes the body of a
+request, and by its rules: it is whole once the last chunk, its trailers and the empty line are read. A quarter of an hour after a round it begins the next, with the file of sources read
 anew. It writes the items on a board, a file without a name that the first process opened, and each worker reads the board when it was written anew.
 While nothing is on it the answer is an empty list at once, and its `gathered_at` is null; after that it says when the board was written.
 Where that file names no active source, the news goes and `gathered_at` says when; where the file is gone or is not a JSON list, the news
