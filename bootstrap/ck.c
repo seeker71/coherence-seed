@@ -1675,15 +1675,14 @@ static void again_in(uint64_t at) {
 }
 static H cell_of(uint64_t w, H e) { Status why; H k = mk(1, catalogue(w), &e, 1, &why); return k ? in_cell(k) : 0; }   /* (held (join w (tuple e))) */
 /* Generated internal calls share this decision. Outside replacement closes the unit gate at bind time. */
-static int unit_ready(H fast) {
-  if (choosing) { uint64_t offset; H leaf = entered(fast, &offset); if (!leaf || !nd[leaf].trusted) return 0; }
+static int unit_ready(Binding *b) {
+  if (choosing) { uint64_t offset; H leaf = entered(b->fast, &offset); if (!leaf || !nd[leaf].trusted) return 0; }
   if (unit_watch < 0) { unit_watch = 0;
     for (uint32_t j = 0; j < nout; j++) { H e = out[j].entry; long long n = catn(e);
       if (e && ((n >= 0 && n < SEEDED) || (USED(A_BOUND_BY_NODE, e) && bykey[e] & PM))) { unit_watch = 1; break; } } }
+  if (!unit_watch && b->skip) { b->skip--; return 0; }   /* Only eligible calls spend a pause. */
   return !unit_watch;
 }
-/* Only eligible calls spend a pause. A successful retry keeps the next call hot. */
-static int code_due(Binding *b) { if (!b->skip) return 1; b->skip--; return 0; }
 /* Give a step the node and activation, other code the values. Zero leaves the call to the next binding. */
 static int apply(uint32_t b, uint64_t lim, const H *a, uint32_t c, uint32_t from, H node) {
   H impl = B(b)->impl; if (!nd[B(b)->by].trusted) stray(from);   /* a row bound by a node no writer's file holds */
@@ -1694,9 +1693,8 @@ static int apply(uint32_t b, uint64_t lim, const H *a, uint32_t c, uint32_t from
   }
   uint64_t sees = sees_of(b, lim, from), cool = node ? 0 : act[from].lim & COOL; B(b)->uses += !quiet();
   if (quiet() && cell_of(OBSERVES, B(b)->entry)) { touch(A_CELLS, catalogue(OBSERVES)); held[catalogue(OBSERVES)] = E(YES); }   /* the handed call read the machine: (held observes) */
-  if (nd[impl].comp && !node && B(b)->fast && !(cool && B(b)->fell) && unit_ready(B(b)->fast) && passing >= passend && !quiet() && code_due(B(b))) {   /* a faster form is tried first, not in the fence's walk nor while a walk passes rows of effects (code reads in place, past its row): beneath one */
-    uint32_t since = since_for(impl, from);
-    Suspended as = {0};
+  if (nd[impl].comp && !node && B(b)->fast && !(cool && B(b)->fell) && passing >= passend && !quiet() && unit_ready(B(b))) {   /* a faster form is tried first, not in the fence's walk nor while a walk passes rows of effects (code reads in place, past its row): beneath one */
+    uint32_t since = since_for(impl, from); Suspended as = {0};
     if (c <= sizeof as.a / sizeof *as.a) { as = (Suspended){ .impl = impl, .b = b, .argn = c, .sees = sees | cool, .up = act[from].up, .cut = act[from].cut, .since = since }; if (c) memcpy(as.a, a, sizeof(H) * c); }
     H h = hand_e ? in_cell(hand_e) : 0, own = nd[h].comp && nd[h].n == 2 ? KID(h, 0) : 0, compare = nd[own].comp && nd[own].bp == E(BINDING) && nd[own].n == 3 ? KID(own, 1) : 0; int64_t most;   /* hands: a binding as (bound e) gives it and how many answers by code per binding (node 0 is a record of none) */
     trying = is_recipe(compare) && geti(KID(h, 1), &most) && B(b)->ran < most && !cell_of(OBSERVES, B(b)->entry); tried = 0;
