@@ -1467,10 +1467,13 @@ cell before replay, so a guarded suspension returns to the walker in that case. 
 generator that can publish permanent notes or native effects still needs the walker.
 
 For automatic discovery, store a `form.roots` record of entry IDs in the cell of the
-same name before loading `form/keep.ck`. The compiler follows the normalized calls once
-per ID, including recursive groups. ARM64 builds the reachable unit. The x86_64 backend
-tries the requested units first and discovers smaller entries below any that fail to
-compile. Discovery stops at a successful unit, which already contains its callees.
+same name before loading `form/keep.ck`. Repeated IDs request one attachment. ARM64 builds
+the reachable unit. On x86_64 each requested entry gets one standalone build attempt.
+If a build fails, discovery follows both the original calls and the normalized calls.
+For a successful unit it examines the normalized descendants once and requests standalone
+entries for calls removed by normalization, since the walker can still take those paths.
+The IDs scanned inside units and the IDs tried for standalone entry are separate sets.
+A shared callee can still be inlined into more than one caller.
 A plain list requests specific attachments.
 For each x86_64 unit, the compiler marks recipes with exposed yields and propagates
 the marks to their callers until no row changes. The key includes the complete row
