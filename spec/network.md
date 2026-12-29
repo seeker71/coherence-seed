@@ -53,6 +53,7 @@ Then open `http://127.0.0.1:8010/substrate/form`.
 | `GET /api/agent/tasks`, `/api/agent/tasks/{task_id}`, `/api/agent/tasks/{task_id}/log` | the tasks of the agents, one of them, and what it said |
 | `GET /api/agent/tasks/count`, `/api/agent/tasks/attention` | how many tasks have each status and what changed lately; those that failed or wait for a decision |
 | `GET /api/ideas/count`, `/api/pipeline/pulse` | how many ideas there are by how far they are proven; where the work on them stands, kind by kind, which ideas move, and the first thing that holds the work up |
+| `GET /api/news/feed` | the [news](#the-news) that is held, the newest first, of all sources or of those with a word in their name |
 | `GET /api/agent/tasks/active`, `/api/agent/tasks/activity` | what is at work and what happened, while no task is stored |
 | `POST` and `GET /api/presence/{entity_type}/{entity_id}`, `GET /api/presence/summary` | that someone is here, and how many are, over the last 90 seconds |
 | `GET` and `POST /spark`, `GET` and `POST /spark/{tag}`, `GET /spark/{tag}/still` | [a wish](#a-wish): the page it is written on, the wish sent, looked at, forgotten |
@@ -126,6 +127,8 @@ What is still to come is in `make ask Q='saved("open-gaps")'`.
 
 - The flow of an idea is told from the rows of the moment; Python keeps an answer for 30 seconds and more. All ideas at once, an idea
   nobody stored, more than 200 files of evidence, and any flow once contributions or evidence are stored in the database, go to `NETWORK_UPSTREAM`.
+- The news is put in order by the moment it was published, where Python compares the dates as they are spelled. `refresh=true` asks no source. An order by a
+  point of view (`pov`) and another language are left to `NETWORK_UPSTREAM`; without one the news is told in its own order and words.
 - The score, the count of the ideas and the pulse of the work count the ideas that are stored. Python adds those only named elsewhere. The samples of a histogram have an order of their own.
 - Tags and evidence that are posted here are held in memory, as Python holds them, and are gone after a restart. They are kept only
   where `NETWORK_WRITES` is `yes`; elsewhere their routes go to `NETWORK_UPSTREAM`. An idea or a spec has to be stored to be tagged.
@@ -166,10 +169,21 @@ What differs from the Python service:
 
 ### What is cleared away
 
-With `NETWORK_RETENTION_DAYS` one more process stands beside the workers. It answers nobody. At the start and every six hours it takes out
+With `NETWORK_RETENTION_DAYS` or `NETWORK_NEWS_SOURCES` one more process stands beside the workers (`network/gather.ck`). It answers nobody. With a number of days it clears away: at the start and every six hours it takes out
 what is older than those days and belongs to nobody: the measured requests in `runtime_events`, the views in `asset_view_events` without a
 contributor, and the visits without a name that nobody came back to with one. It goes on in steps of a thousand rows, each kept by itself with a rest
 after it, over a link of its own. What the database did not do is tried again after ten minutes. `network.trimmings` has the kinds.
+
+### The news
+
+A request for `/api/news/feed` never waits for a source. The process beside the workers asks the sources one after the other, each for at
+most eight seconds of its answer and 4 MB, and holds up to a hundred items of each. A quarter of an hour after a round it begins the next, with the file of sources read
+anew. It writes the items on a board, a file without a name that the first process opened, and each worker reads the board when it was written anew.
+While nothing is on it the answer is an empty list at once, and its `gathered_at` is null; after that it says when the board was written.
+
+What a source sends is data. RSS, RSS 1.0 and Atom are read, by marks and without a schema; an address that is not `http` or `https` is left empty, and octets that are no UTF-8
+are read as Latin-1. Only the host in the file is asked, with or without `www.` before it: a source that sends one on to another host, or from
+`https` to `http`, is not followed. A source that does not answer keeps the items it sent before, and the error stream names it once.
 
 ## The settings
 
@@ -191,6 +205,8 @@ They are read from the environment. A wrong one ends the start with its name, an
 | `NETWORK_WRITES` | `yes` answers the routes that write, over as many links of their own as `NETWORK_LINKS` says, each opened when it is needed | `no` |
 | `NETWORK_FIELD_STORIES` | the folders with the traces of the stories, as a JSON list | the traces go to `NETWORK_UPSTREAM`, or are answered 404 |
 | `NETWORK_COMMIT_EVIDENCE` | the folder with the JSON files of commit evidence; each worker reads it once, at its start | the flow of an idea goes to `NETWORK_UPSTREAM`, or is answered 404 |
+| `NETWORK_NEWS_SOURCES` | the file with the [sources of news](#the-news), the `news-sources.json` of the Python service | `/api/news/feed` goes to `NETWORK_UPSTREAM`, or is answered 404 |
+| `NETWORK_NEWS_ROOTS` | a PEM file with the roots those sources are trusted by | the machine's own |
 | `NETWORK_RETENTION_DAYS` | after how many days what belongs to nobody is [cleared away](#what-is-cleared-away), 0 to 36500; it needs `NETWORK_WRITES` | `0`: everything is kept |
 | `NETWORK_SPARK` | the folder a resident model takes requests from, the `QWEN_DIR` of [`make qwen-serve`](qwen.md) | the page of a wish says the model is asleep |
 | `NETWORK_INSTANCE` | the name this instance gives in its pulse | `local` |
@@ -624,7 +640,7 @@ and a view is credited as expected. A script outside the repository sent the sam
 PostgreSQL databases; they differed in what "Routes that write" names, in the order of referrers with equal counts, and in the
 order of visits that came at once.
 
-`ground/network-waits.ck` asks questions over two links that are socket pairs. It holds that the later question can be answered first,
+`ground/network-waits.ck` takes the answer of a source of news over a socket pair, writes it on a board and reads it back, and asks questions over two links that are socket pairs. It holds that the later question can be answered first,
 that a waiting one takes the next free link, and how an answer in single bytes, a lost link and a late answer end.
 `ground/network-names.ck` asks two name servers it plays itself: both kinds of address, one that is silent, cannot say, answers for
 one kind only or for somebody else, sends an answer that is cut short, and names that are gone. It also cuts an answer at each octet, changes each octet, and
