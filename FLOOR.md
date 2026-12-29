@@ -251,13 +251,15 @@ A row that observes the machine says so (`observes`); code calls code without th
 when the compiler gathers a family (`emit.gather`) it notes as observing every row whose code reaches one that
 observes, and the fence neither hands such a call nor names a walk through its code as differing. `host.guard`, which asks whether a
 choice is open, is such a row: the fence walks beneath a choice of its own.
+A recipe asks it through `host.search-open`, which is one too. The walk gives its choice back when it ends, also
+where the comparison healed: a system call may follow.
 Code that changes something beside its answer is known the same way: `emit.note-effects` takes the operations
 whose row in `form/operations.ck` notes or marks, with `step` and host calls, and every row whose body reaches one
 or whose code reaches such a row; it notes it observes, so its calls are not handed (the code's notes would be
 put back and walked again), and keeps in the cell `(emit.effects e)` its row, `fence.skipped` with why
 `emit.effects`. The cells are named, not spelled: the compiler is packed into an image that holds no text
 (`ground/nums-resolved.ck`).
-`ground/code-hands-answers.ck` checks an observer reached through two compiled calls.
+`ground/code-hands-answers.ck` checks an observer reached through two compiled calls, and that a heal leaves no choice open.
 A running program can answer what it meets as events (`form/events.ck`). An event is a row of its blueprint
 (`ev.fault`, `ev.full`, `ev.hot`) in the cell `"events"`. The event and its response share an `ev.row`.
 A refused `account.take` claim uses the same queue. The walker rings a room word when the lane is free.
