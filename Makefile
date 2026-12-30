@@ -3183,6 +3183,7 @@ native-engine: ck
 	    names=$$(./ck run ground/network-names.ck </dev/null 2>&1 | tail -1); [ "$$names" = 'node (#16)' ] || { echo "native: looking a host up, with name servers the program plays itself, went otherwise than expected: $$names"; exit 1; }; \
 	    bodies=$$(./ck run ground/network-bodies.ck </dev/null 2>&1 | tail -1); [ "$$bodies" = 'node (#16)' ] || { echo "native: bodies by their length and in chunks, cut and changed at every place, were read otherwise than expected: $$bodies"; exit 1; }; \
 	    writes=$$(./ck run ground/network-writes.ck </dev/null 2>&1 | tail -1); [ "$$writes" = 'node (#16)' ] || { echo "native: requests that write, with the recorded answers of PostgreSQL, went otherwise than recorded: $$writes"; exit 1; }; \
+	    deeds=$$(./ck run ground/network-deeds.ck </dev/null 2>&1 | tail -1); [ "$$deeds" = 'node (#16)' ] || { echo "native: who may ask for, see and take back what is kept, over a file of invented rows, went otherwise than expected: $$deeds"; exit 1; }; \
 	    mkdir -m 700 "$$top/sparks"; sparks=$$(NETWORK_SPARK="$$top/sparks" ./ck run ground/network-sparks.ck </dev/null 2>&1 | tail -1); [ "$$sparks" = 'node (#16)' ] || { echo "native: wishes sent to a folder in place of a model, looked at, forgotten and grown old, went otherwise than expected: $$sparks"; exit 1; } ) & netform=$$!; \
 	  export CK_NO_BOOT=1 CK_IMAGES=; \
 	  ./ck text ground/kernel-cases.ck > "$$work/kernel-cases" || { cat "$$work/kernel-cases"; exit 1; }; \

@@ -59,6 +59,7 @@ Then open `http://127.0.0.1:8010/substrate/form`.
 | `GET /api/agent/tasks/active`, `/api/agent/tasks/activity` | what is at work and what happened, while no task is stored |
 | `POST` and `GET /api/presence/{entity_type}/{entity_id}`, `GET /api/presence/summary` | that someone is here, and how many are, over the last 90 seconds |
 | `GET` and `POST /spark`, `GET` and `POST /spark/{tag}`, `GET /spark/{tag}/still` | [a wish](#a-wish): the page it is written on, the wish sent, looked at, forgotten |
+| `POST /api/onboard`, `POST` and `GET /api/auth/keys`, `DELETE /api/auth/keys/{key_id}`, `GET /api/auth/whoami` | [a contributor's keys](#keys): asked for, listed, taken back, and who a key says is here |
 | `GET /substrate/form?expression=..&mode=..` | the page, with the answer and the examples |
 | `POST /api/substrate/form` | the answer as JSON, for `{"expression": "..", "mode": ".."}` |
 | `GET /api/substrate/form?expression=..&mode=..` | the same answer |
@@ -174,6 +175,29 @@ What differs from the Python service:
 - A concept is counted with its entries in PostgreSQL's order. Where the day's concepts are not an object of numbers, the view is still counted.
 - `GET /api/meetings/anonymous-traces`, the list of all visits, is answered by `NETWORK_UPSTREAM`.
 
+### Keys
+
+`network/keys.ck` gives a contributor a key, lists those that person has, takes one back and says who is asking. The rows are those the
+Python service writes, so a key given by either one is taken by the other. Only the SHA-256 digest of a key is stored; the key itself is
+in the one answer that gives it, and nowhere else.
+
+A name nobody has a key for is given to whoever asks first. After that another key for it needs a key of that name that still stands, or
+`NETWORK_ADMIN_KEY` in `X-Admin-Key`. A name whose keys were all taken back stays held. A name in `X-Contributor-Id` is a claim: it is told as
+one and opens nothing. A person sees and takes back only keys of their own name; the key of another is answered 404.
+
+Two requests may ask for one free name at the same moment. Each takes a lock of PostgreSQL by that name before it writes, and afterwards
+makes sure its row is the only one, so the first is given the key and the other one is told 409. `network.alone` names what a change is to be
+alone with. The Python service takes no such lock, and what is made sure of afterwards holds beside it too.
+
+What differs from the Python service:
+
+- The key, the contributor's node and the link to an identity are kept together or not at all. Python gives the key also where the others fail.
+- No row is added to `graph_node_revisions`, and no `X-Attributed-To` header is sent back.
+- A header whose octets are not UTF-8 counts as not sent, except `X-Admin-Key`, which is then refused.
+- An object that says one member twice is refused, and half of a surrogate pair is refused with 422.
+- What may be a letter in a name goes by Unicode 17.
+- `/api/auth/keys/recover`, `/api/auth/verify/` and `/api/identity/` stay with `NETWORK_UPSTREAM`.
+
 ### What is cleared away
 
 With `NETWORK_RETENTION_DAYS` or `NETWORK_NEWS_SOURCES` one more process stands beside the workers (`network/gather.ck`). It answers nobody. With a number of days it clears away: at the start and every six hours it takes out
@@ -225,13 +249,15 @@ They are read from the environment. A wrong one ends the start with its name, an
 | `NETWORK_COMMIT_EVIDENCE` | the folder with the JSON files of commit evidence; each worker reads it once, at its start | the flow of an idea goes to `NETWORK_UPSTREAM`, or is answered 404 |
 | `NETWORK_NEWS_SOURCES` | the file with the [sources of news](#the-news), the `news-sources.json` of the Python service | `/api/news/feed` goes to `NETWORK_UPSTREAM`, or is answered 404 |
 | `NETWORK_NEWS_ROOTS` | a PEM file with the roots those sources are trusted by | the machine's own |
+| `NETWORK_OPERATOR_KEY` | the key `X-API-Key` holds for the operator, who is told apart by `whoami` and given nothing more by it; only its digest is held | nobody is the operator |
+| `NETWORK_ADMIN_KEY` | the key `X-Admin-Key` holds to give a further key for a name that is held; only its digest is held | every `X-Admin-Key` is refused |
 | `NETWORK_RETENTION_DAYS` | after how many days what belongs to nobody is [cleared away](#what-is-cleared-away), 0 to 36500; it needs `NETWORK_WRITES` | `0`: everything is kept |
 | `NETWORK_SPARK` | the folder a resident model takes requests from, the `QWEN_DIR` of [`make qwen-serve`](qwen.md) | the page of a wish says the model is asleep |
 | `NETWORK_INSTANCE` | the name this instance gives in its pulse | `local` |
-| `NETWORK_PRIVATE_TYPES` | the node types no route shows, as a JSON list | `["grocery_spend"]` |
+| `NETWORK_PRIVATE_TYPES` | the node types no route shows, as a JSON list | `["grocery_spend","household_gathering","household_member","household_place","service_request"]` |
 
-`NETWORK_PRIVATE_TYPES` is `private_graph_types` of Coherence Network's `native_api.json`: a type added there is
-added here too.
+The list names what belongs to the household and the groceries: the nodes of a household's members hold their tokens. A list given
+here takes the place of this one, so it names them too.
 
 ### What a worker remembers
 
