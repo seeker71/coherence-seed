@@ -2105,6 +2105,22 @@ and cut scope. With `nums.search-function`, the loader specializes the same oper
 the whole body once. This is the default for a package loaded by `step`. Both modes share
 the operation table in `nums/search.ck`.
 
+`nums.index-methods` in `nums/classes.ck` maintains the owners of each method.
+Declaration withdraws a replaced class's old implementations and its place in
+each owner list. Installation registers the class once, after its parts and
+interfaces have been checked. Both changes use reversible cells. A search
+that backs out restores the previous methods and owner order.
+
+At startup, a blueprint can already have an older object in its declaration
+cell. The loader reads the class package beside the blueprints so the linker
+includes it in a self-contained image. If the helper is unbound after loading
+the lowering rules, the loader
+compiles a provisional binding from the same
+`nums.index-methods` definition into the layer that declares the blueprints.
+This makes withdrawal available before the full class package is installed.
+`ground/nums-types.ck` exercises this startup case and checks replacement,
+dispatch and rollback with both evaluators.
+
 Direct execution can reuse the lowering of one selected expression. The key
 contains the expression and its slot layout. The stored step identifies the
 rule and its value. Each use checks approval of that exact record and compares
