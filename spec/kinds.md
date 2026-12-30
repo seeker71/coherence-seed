@@ -92,6 +92,17 @@ among the stored node files, but those under a prefix that a row of `nums/scope.
    order. A reader already visited is reconsidered on the next pass. A recursive function whose
    only returns are recursive stays `b.void` and gets no row.
 
+Within a round, each declaration has one immutable `kinds.approximation` with its result,
+local kinds, caller contributions and binding kinds. Publication replaces that node in one
+write. Re-registering a body clears the previous answer and parameter assumptions. Filtered
+steps belong to the complete walk that produced them, so an edited body cannot inherit the
+previous return or binding steps. `ground/kind-projections.ck` replaces a recursive body with
+a local integer, changes the local to text and restores each earlier body in one session.
+
+A request for rounds or paid parameters ends after inference. Requests for field evidence and
+reason totals also compute the field accounting. Writing or checking the table and reporting
+conflicts still include the checks for stale reasons.
+
 In `check` mode the solver checks every use and computes every declaration once more from the
 settled table, ignoring the scheduling decisions. A remaining withdrawal or a missing answer
 faults with the declaration. A different result includes both answers.
