@@ -1914,6 +1914,32 @@ The following paths run on that catalogue. The ground programs with the prefix
   counts compiler calls across unrelated edits, callee replacement and rollback.
   It also checks an indirect caller and a call whose missing target appears.
 
+Both CPU backends run `run.optimize` on a declaration before emission.
+It admits a single return over signed 32- or 64-bit parameters of one kind.
+Parameter reads, addition, subtraction, multiplication and calls whose bodies
+and arguments pass the same test are pure here. A cycle, a conversion, a
+possible effect or an unknown operation leaves the declaration to the ordinary
+compiler. Calls by ID go through `run.call-target` even when inlined.
+
+Within the pass, an expression and its argument values identify a computation.
+The index follows digest bits and checks the whole key. Its entries leave with
+the pass. Equal addends share one scaled expression. Positive constant factors
+combine only while the coefficient fits a signed 32-bit immediate. An inlined
+result can add at most one operand to the weight of its inputs. Commutative
+operations evaluate the side needing more registers first. Arm uses its existing
+depth-indexed register bank. The x86 scalar emitter can keep a left result in
+R11 across a right expression using RAX and R10. A tree needing more registers
+can still take the procedure path.
+
+For ahead-of-time preparation, call `(run.compile-unit entries)` with an ordered
+list of registered IDs in a start. It returns the corresponding artifacts when
+every entry has native code. The same publications serve later `run.code-of`
+lookups. A restart can reuse the prepared code when that start qualifies for a
+[saved image](framebuffer.md). Replacement still checks the original reads.
+The artifacts describe a compilation and are never an unchecked way to install
+executable bytes. `ground/nums-compiled.ck` compares execution with frames,
+checks replacement after preparation and exercises expression sharing.
+
 `run.explain-code` takes an entry registered by `run.declare`. For a native
 program it returns a `nums.artifact` node. The entry stays fixed. Content
 identifies the source declaration. The semantic digest covers the declaration and
@@ -4206,12 +4232,24 @@ owner. Notes survive backtracking. Reusing a request accumulates answers.
 An ordinary load installs no observers. A restored compiler cannot be
 instrumented this way. Keep timing runs separate from collection.
 
-The compiler profile checks each case against the reference evaluator,
-requires a sampled compilation matching the published code, and replays
+The compiler profile checks each case against the reference evaluator.
+Collection observes the active backend once per successful compilation and
+checks its actual argument, including ABI specialization, and published code.
+A direct recipe backend such as x86_64 reports a site with no body index
+and the pair of `run.compiler` and the target as its owner. AArch64 reports
+the package body sites, checks its compilation sample and replays
 the first successful operand lookup against an independent linear scan.
-The lookup checks the first two slots directly when both exist, then
-searches the tail in order. The comparison also covers short and unequal
-lists, missing and repeated names, false and zero values.
+The compiler substitutes leaf operands while walking their parent and
+recurses into nested forms. Integer literals stay fixed. The first two
+role names are compared directly when both exist. Other lookups scan in
+order. A match needs a value at the same position. A missing value leaves
+the operand in place, while an explicit false or zero replaces it.
+For a splice, the value supplies a list of instructions. A missing pair
+faults during expansion. A supplied empty list emits no words.
+
+The profile compares substitution with a recursive walk using a linear
+lookup. It checks a captured call before invoking the compiled code and tests
+nested forms, empty lists, repeated names and unequal binding lengths.
 
 The AArch64 compiler walks the pending functions by cursor. A duplicate
 or a function with no callees advances the cursor. New callees follow
@@ -4225,7 +4263,7 @@ to the next structured item or the end and advances by the span length.
 This keeps jumps and labels on the ordinary path and avoids a recursive
 call for each word in a run.
 
-Before invoking a sampled program, the compiler profile walks the
+Before invoking a sampled AArch64 program, the compiler profile walks the
 captured assembly one item at a time. It checks the final position,
 each label's last recorded offset and the packed bytes against the
 published program. Synthetic inputs exercise nonzero starts, repeated
