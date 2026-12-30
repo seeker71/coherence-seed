@@ -87,11 +87,22 @@ among the stored node files, but those under a prefix that a row of `nums/scope.
    initial kind. Only this first publication schedules a second full pass. Later changes wake the
    declaration itself and the declarations that read it. Reads on a path that failed still count.
    The solver keeps the original declaration order and publishes only after the whole round has read.
-   A change of trust starts again with the full set. A recursive function whose only returns are
-   recursive stays `b.void` and gets no row.
+   A withdrawn parameter or member guarantee wakes its owner and the declarations that read it,
+   including reads made while checking callers. The solver checks affected uses in declaration
+   order. A reader already visited is reconsidered on the next pass. A recursive function whose
+   only returns are recursive stays `b.void` and gets no row.
 
-In `check` mode the solver computes every declaration once more from the settled table, ignoring
-the scheduling decisions. A missing answer faults with the declaration. A difference includes both answers.
+In `check` mode the solver checks every use and computes every declaration once more from the
+settled table, ignoring the scheduling decisions. A remaining withdrawal or a missing answer
+faults with the declaration. A different result includes both answers.
+
+`make -s profile-kinds` runs inference from the stored tree and prints one Form row per round.
+An `infer` row gives the trust pass, round within that pass, declarations in scope, declarations
+visited, answers changed, elapsed nanoseconds through comparison and the first changed key
+(`no` at convergence). A `trust` row gives the pass, number of withdrawn guarantees, elapsed
+nanoseconds checking uses and the witnesses. Each witness names an argument or member, its
+owner, its zero-based slot and the declaration whose use could not prove the guarantee.
+The times exclude publication, reporting and the final verification sweep.
 
 A slot gets a row only where the proved kind is tighter than the declared one: a `b.any` that is proved to be
 something, or a `list` that is proved to be a `(list K)` of a known `K`. The row is `(write.row KEY KIND)`, the shape
