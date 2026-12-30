@@ -2292,6 +2292,13 @@ overwrite a protected entry. A later revision must repeat the same history or
 extend it by one package. Rollback appends a previously checked package.
 
 Installation also reuses plans across requests in the same running image.
+After registering the lowering rules, `nums/revisions.ck` records the eager
+evaluator in the `nums.lowering-plan` cell. The package loader routes that
+recipe through the shared plan table. A direct evaluator, a replacement
+recipe and the revision installer's own evaluator keep their normal paths.
+Early bootstrap uses fresh lowering. Calling `nums.search-function` itself
+still lowers from source and serves as an independent comparison.
+
 The compiler looks up operation rules and constant reducers through
 `nums.lowering-input`. During installation and replay it checks the
 live rule against the approved rule before calling a handler. The plan
@@ -2299,10 +2306,17 @@ retains each read in order, including repeated operands, absent constant
 reducers and the slot table when used. The folding comparison in
 `ground/nums-incremental-measure.ck` changes each rule in turn and
 checks the refusal and the restored result.
-A later installation can reuse a plan when its executable key and
-recorded inputs still agree. A local approval covers the key, inputs,
+
+Each plan carries a Form recipe that compares every recorded value with
+both the live cell and its approval. An absent rule requires an absent or
+false approval. Revocation invalidates reuse even when the rule is unchanged.
+The same check applies to ordinary plans and kind tests. A miss searches
+earlier versions before lowering again. Rollback can reuse the original
+version. The ordered reads remain available for independent replay.
+A local approval covers the key, inputs,
 plan and previous versions. An unapproved cache row faults. Each complete
-function gets its own reference to the approved row. An unseen function
+function keeps a reference to each approved row it used. Rollback restores
+the earlier explanation before another installation. An unseen function
 cannot obtain replay evidence merely by matching a stored executable.
 Replay lowers the requested function again and keeps its own declaration
 and final lowering step. The package still supplies the owner, method,
@@ -4200,7 +4214,9 @@ and displacement rules.
 Run `make -s bench-shared` to time an initial build, a repeated build
 and execution of the resulting recipes across the package fixtures.
 Both builds must match fresh lowering. The repeated build must lower
-zero functions. Initial builds share the current process's history in
+zero functions. When checking first use, the installation sweep accounts
+for executable keys already populated by startup before timing the install.
+Initial builds share the current process's history in
 package order. Execution is checked against the direct evaluator.
 
 `make -s plan-bindings` gives one line per package. After the path each
