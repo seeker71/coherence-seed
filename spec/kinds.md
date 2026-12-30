@@ -91,7 +91,7 @@ among the stored node files, but those under a prefix that a row of `nums/scope.
    recursive stays `b.void` and gets no row.
 
 In `check` mode the solver computes every declaration once more from the settled table, ignoring
-the scheduling decisions. A difference faults with the declaration and both answers.
+the scheduling decisions. A missing answer faults with the declaration. A difference includes both answers.
 
 A slot gets a row only where the proved kind is tighter than the declared one: a `b.any` that is proved to be
 something, or a `list` that is proved to be a `(list K)` of a known `K`. The row is `(write.row KEY KIND)`, the shape
