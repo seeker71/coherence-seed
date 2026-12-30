@@ -1645,10 +1645,16 @@ it directly. Changing the definition gives a different key.
   given and what is answered are looked at, but not where the kind is proved before the function runs (`nums.proof-of`): a call
   given what was made there, looked at on the way in, or answered by a function without kinds goes to a form that does not look
   again (`nums.sure-call`). What a member, a private function's argument or an argument of a function written in place is only said
-  to be is no proof. A new declaration of any name puts away every recipe that left out a look, and a call that was proved before
-  looks from then on. Each specialization and argument count has its own proof generation. Only retiring a proved
-  dispatch advances its generation. Loading unrelated declarations before the first such call leaves its executable
-  identity unchanged. A function marked `(list c.private)` trusts what it is given. `nums.with` gives
+  to be is no proof.
+  A checked generic call keeps a first-call recipe until it selects its implementation.
+  Only the selected recipe enters the shared retirement list. A proved call registers
+  at creation because its first invocation can already omit checks. The selector verifies
+  both registration and the current generation for that specialization and argument count.
+  An unregistered or retired selector takes the checked path, including when a caller
+  kept the first-call recipe across an edit or rollback. A copied implementation that
+  has already been selected does not consult the selector again.
+  Retirement restores the checked first-call recipes and drains the shared list. Only
+  retiring a proved dispatch advances its generation. A function marked `(list c.private)` trusts what it is given. `nums.with` gives
   a program in Form the recipe for some kinds. `ground/kept-package.ck` is the small example, and `spec/linq.md` a whole package.
   The Go and Rust writers do not take them.
 - **Interfaces with holes.** An interface is declared as a template, `(r.type step (b.template 2 (b.interface (b.method run
