@@ -1476,10 +1476,11 @@ On ARM64 a unit is written with its calls as `let`s. Where that gives code to an
 answer, and the roots it leaves are walked, each with its cause in `saved("declines")`. The plain
 writer, and then the unit in halves, are asked for a unit that got no code at all.
 
-Where a body calls what a value or a cell holds, the recipes it can meet stand in the unit too: the
-values given as roots, and for the method of a class the ones `form/keep.ck` writes down with
-`form.ways-told`. Code compares what it finds with those and goes on in the one that matches;
-anything else is given back to the walker. What was written down is part of the unit's key.
+For an indirect call, the unit can include recipes given as roots, method implementations
+from `form.ways-told` and recipes found in literal cells by `form.reach`. The unit key includes
+each reached cell read and its observed recipe. Two units can contain the same recipes and
+use different encoders. On ARM64 the generated call checks the live value before entering
+the matching recipe. A different value returns control to the walker.
 An argument that may give several answers is bound before the call, so each of them is carried on.
 `ground/value-calls.ck` and `ground/method-calls.ck` run code and walker beside each other over
 what is called, how the call stands in its body and what is given.
