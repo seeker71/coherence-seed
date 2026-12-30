@@ -1463,6 +1463,8 @@ What `emit.lets` and `emit.deopt` held before a unit is made stands again after 
 program finds and the name its unit is kept under are the same whether the compiler was made or found.
 The chooser can look while a program compiles something of its own. It then lays out the notes
 of the compiler for its unit, `emit.deopt` among them, and puts back what that compile held.
+It asks for exits only where a recipe has no code without one, as at an `outcome`: a recipe it found hot
+fills its cells often, so there the write branch is compiled along.
 
 A prepared unit can also exit at a call whose target a recipe produces, or at a recovery
 whose handler a recipe produces. Only reaching that operation triggers the exit. The walker
