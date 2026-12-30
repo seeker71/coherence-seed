@@ -1934,6 +1934,14 @@ The following paths run on that catalogue. The ground programs with the prefix
   the current publication or passes the key, era and history to `run.code-of`
   for dependency checks. This lets Form compile the lookup independently
   of the code that publishes a replacement.
+  For implicit calls, `run.try-current` uses the same approval check. The
+  AArch64 service has six operand registers before the operation selector.
+  A local code leaf occupies the first register, leaving five arguments.
+  An empty list means no invocation was made. A native answer, failure or
+  fault carries its outcome so dispatch never retries a completed call.
+  Explicit requests, misses, foreign programs and wider calls go through
+  `run.on-machine`. The result layout and any ABI conversion are applied
+  by `run.finish-entry` before the caller sees the answer.
   `run.machine-inputs` converts arguments in order against the signature
   using the same slot conversions as frames. A plain `int` parameter accepts
   only an `int`. The caller checks the converted count before entering code

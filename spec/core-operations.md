@@ -1472,6 +1472,11 @@ resumes with the effect journal so completed effects are not repeated. Discovery
 original callees available even when lowering replaces their call site with an exit. On
 x86-64 a gathered choice preserves a nested first answer and its cut.
 
+A native service call keeps the return kind and payload in that journal.
+Initial delivery and replay decode the same range, decline, nothing and
+fault reasons. The caller can therefore distinguish a zero divisor from
+an empty conversion even when the enclosing recipe resumes in the walker.
+
 On ARM64 a unit is written with its calls as `let`s. Where that gives code to any root it is the
 answer, and the roots it leaves are walked, each with its cause in `saved("declines")`. The plain
 writer, and then the unit in halves, are asked for a unit that got no code at all.
