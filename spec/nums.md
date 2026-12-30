@@ -1868,6 +1868,15 @@ The following paths run on that catalogue. The ground programs with the prefix
     roles, a `Mark`, a `Jump`, a `Splice` of items bound by name or a `Fragment` of a shared
     guard. When a template is kept it is specialized to the target's facts, and an instruction
     with no role left is kept as its word.
+  - For signed 32-bit and 64-bit expressions, `run.optimize` gives each
+    pass its own value numbers. `run.reduce-value` reduces equal operands
+    once. Parameters already name their argument rows. When distinct
+    subexpressions can share work, Form opens an index before visiting
+    the left operand. A lookup uses two bits of the content ID per level
+    and compares the complete expression and arguments at each entry.
+    An empty index needs no lookup. After reducing a child, insertion uses
+    the current root so it keeps any entries the child added. Leaving the
+    pass restores the enclosing root on both success and decline.
   - The encoder's `encode`, `pieces`, `invert` and `bytes`, the runtime's number of a literal
     and its float encoder reach the package as `Services`, which `nums/run.ck` hands to
     `jit.setup` with the runtime's tables of operators, compound writes and steps.
