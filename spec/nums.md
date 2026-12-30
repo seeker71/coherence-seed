@@ -2639,10 +2639,49 @@ A competing owner can find the command already settled. Recovery never
 submits a business write. Retrying a lost acknowledgement compares the
 file bytes before replacing anything.
 
-Inspect the returned events for pending and uncertain outcomes. Correct
-the reported cause and reopen the session. Concurrent changes behind
-the scan cursor are eligible on the next open. There is no background
-poller. Coordinate restores across the database, journal and output.
+Inspect the returned events for pending and uncertain outcomes.
+Coordinate restores across the database, journal and output.
+
+### How does an open owner recover new work?
+
+Use the session returned by `data/postgres-start.ck`. The first two fields
+are the work link and startup events. The third binds the link to its
+endpoint, user, database, transport settings and directories. Keep the
+session in memory. The binding excludes the password.
+
+```text
+(call (step (read (file "data/postgres-watch.ck")))
+  target session journal output waitMillis observer)
+```
+
+This runs the NUMS event loop until the observer returns no or the
+session needs care. Give it exclusive use of the work link between
+callbacks. Finish queries and transactions before returning control.
+The adapter uses the unnamed prepared statement. Before scanning it
+checks the link's ReadyForQuery status and returns `busy` if a caller
+transaction is open. A different owner returns `wrong owner`.
+
+The watcher opens a dedicated listener on the same database. It commits
+`LISTEN nums_effects` before the catch-up scan. The writer sets the
+pending ID and calls `pg_notify` in the same statement. PostgreSQL delivers
+the hint after commit. A rollback sends nothing. Input on the listener
+wakes a scan on the work link. Hints can coalesce or repeat. Their payload
+has no authority. Only verified pending ledger rows can move a file.
+
+The observer receives a reason and a batch of delivery results. A
+`listening` batch follows each subscription. A `notification` batch
+follows listener input. An `idle` callback after the positive wait
+interval in milliseconds allows cancellation without a database scan.
+On `lost`, return yes to replace the listener and catch up again.
+A failed subscription returns `unavailable`. A disconnected or
+unsynchronized work link needs a fresh owner session. A normal stop
+closes the listener and leaves the work link with its owner.
+
+After repairing a blocked publication, an authorized operator can
+issue `NOTIFY nums_effects` on that database. The next scan retries
+pending work. With no active watcher, opening a session recovers the
+backlog. Finish pending requests with their pinned adapter before an
+upgrade. The live comparison is part of `make -s identity-postgres`.
 
 ### Which declaration ran before and after an edit?
 

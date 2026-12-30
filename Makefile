@@ -971,8 +971,8 @@ bench-installations: ck
 .PHONY: bench-invocations bench-route-coverage bench-recording bench-body-execution
 .PHONY: identity-postgres
 identity-postgres: ck
-	@set -eu; umask 077; work=$$(mktemp -d /tmp/nums-pg.XXXXXX); \
-	  cleanup() { if test -f "$$work/db/postmaster.pid"; then pg_ctl -D "$$work/db" -m fast -w stop || exit 1; fi; rm -rf "$$work"; }; \
+	@set -eu; umask 077; work=$$(mktemp -d /tmp/nums-pg.XXXXXX); watcher=; \
+	  cleanup() { if test -n "$${watcher:-}"; then printf stop >"$$work/stop"; fi; if test -f "$$work/db/postmaster.pid"; then pg_ctl -D "$$work/db" -m fast -w stop || exit 1; fi; if test -n "$${watcher:-}"; then wait "$$watcher" || :; fi; rm -rf "$$work"; }; \
 	  trap cleanup EXIT; trap 'exit 1' INT TERM HUP; \
 	  export CK_NO_BOOT=1 CK_IMAGES=; unset PGHOSTADDR PGSERVICE PGOPTIONS; \
 	  mkdir "$$work/artifacts" "$$work/receipts" "$$work/second-client"; \
@@ -1039,6 +1039,31 @@ identity-postgres: ck
 	  complete=$$(ls -i "$$work/artifacts"); test "$$complete" = "$$markers"; run_effect p repeated; test "$$complete" = "$$(ls -i "$$work/artifacts")"; \
 	  test "$$rows" = "$$(db -c 'SELECT id,xmin,comment FROM public.reactions ORDER BY id')"; observe 'applied,applied,reversed,reversed|2'; \
 	  test "$$(db -c "SELECT count(*) FROM public.reactions WHERE comment='later edit'")" = 1; \
+	  owner_key=$$(uuidgen); printf "CREATE ROLE nums_watch LOGIN PASSWORD '%s';\n" "$$owner_key" | db; \
+	  db -c 'GRANT SELECT ON public.nums_target, public.reactions, public.nums_effects TO nums_watch; GRANT UPDATE(comment) ON public.reactions TO nums_watch; GRANT UPDATE(row_stamp) ON public.nums_effects TO nums_watch'; \
+	  printf 'postgresql://nums_watch:%s@127.0.0.1:%s/postgres' "$$owner_key" "$$port" >"$$work/owner-url"; \
+	  mv "$$work/offline" "$$work/first"; mv "$$work/instance.offline" "$$work/instance"; \
+	  printf '%s' "$$work" | ./ck run ground/nums-watch.ck >"$$work/watcher.raw" & watcher=$$!; \
+	  await_marker() { tries=0; while ! test -s "$$work/$$1"; do tries=$$((tries+1)); \
+	    if ! kill -0 "$$watcher" 2>/dev/null || test "$$tries" -gt 1200; then echo "missing event $$1"; head -c 256 "$$work/watcher.raw"; exit 1; fi; sleep 0.1; done; }; \
+	  owner_pid() { db -c "SELECT pid FROM pg_stat_activity WHERE usename='nums_watch' AND query LIKE 'SELECT command_id%'"; }; \
+	  listener_pid() { db -c "SELECT pid FROM pg_stat_activity WHERE usename='nums_watch' AND query='LISTEN nums_effects'"; }; \
+	  await_marker listening; owner=$$(owner_pid); listener=$$(listener_pid); test -n "$$owner"; test -n "$$listener"; \
+	  activity() { db -c "SELECT query_start FROM pg_stat_activity WHERE pid=$$owner"; }; last_query=$$(activity); \
+	  db -c 'BEGIN; NOTIFY nums_effects; ROLLBACK'; sleep 1; test ! -f "$$work/notification"; test "$$last_query" = "$$(activity)"; \
+	  echo "Idle waits and a rolled-back notification left the work session idle."; \
+	  run_effect n interrupted_live; await_marker pending; test "$$(pending)" = 1; current=$$(ls -i "$$work/artifacts"); test "$$current" != "$$markers"; \
+	  db -c 'GRANT UPDATE(pending) ON public.nums_effects TO nums_watch; NOTIFY nums_effects'; await_marker applied; \
+	  test "$$(pending)" = 0; test "$$current" = "$$(ls -i "$$work/artifacts")"; test "$$(owner_pid)" = "$$owner"; \
+	  echo "The open owner recovered an interrupted publication and retried its acknowledgement without rewriting."; \
+	  mv "$$work/listening" "$$work/original-listen"; test "$$(db -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename='nums_watch' AND pid=$$listener")" = t; \
+	  await_marker lost; await_marker listening; next=$$(listener_pid); test -n "$$next"; test "$$next" != "$$listener"; test "$$(owner_pid)" = "$$owner"; \
+	  run_effect y reversed_live; await_marker reversed; test "$$(pending)" = 0; retired=$$(ls -i "$$work/artifacts"); test "$$retired" != "$$current"; \
+	  mv "$$work/notification" "$$work/prior-wake"; db -c "SELECT pg_notify('nums_effects',i::text) FROM generate_series(1,4096) AS i" >/dev/null; \
+	  await_marker notification; printf stop >"$$work/stop"; wait "$$watcher"; watcher=; \
+	  sed 's/^node //' "$$work/watcher.raw" | ./ck text lens/show-canonical.ck lens/all.ck; \
+	  test "$$retired" = "$$(ls -i "$$work/artifacts")"; test "$$rows" = "$$(db -c 'SELECT id,xmin,comment FROM public.reactions ORDER BY id')"; \
+	  observe 'applied,applied,reversed,reversed,reversed|2'; echo "Listener restored on the existing work session. Duplicate wakeups preserved files and business rows."; \
 	  echo "NUMS recovered both lost replies, serialized writers and preserved the later edit."
 .PHONY: identity-execution
 identity-execution: ck
