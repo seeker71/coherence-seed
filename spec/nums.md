@@ -1966,10 +1966,14 @@ The following paths run on that catalogue. The ground programs with the prefix
   Explicit requests, misses, foreign programs and wider calls go through
   `run.on-machine`. The result layout and any ABI conversion are applied
   by `run.finish-entry` before the caller sees the answer.
-  `run.call` resolves the target before evaluating operands. An empty
-  argument list needs no collection. For one argument, a `let` binds
-  each answer in the caller's scope before constructing its tuple.
-  This keeps choices and effects outside the tuple's collection scope.
+  `run.call-head` prepares the callee expression. A generic application
+  names an instance, so the helper quotes it for lookup. Other callees
+  keep their original expression. `run.call` evaluates the prepared
+  expression in the caller's bindings and resolves it before the operands.
+  An empty argument list needs no collection. For one argument the
+  caller evaluates the operand before passing each answer to
+  `run.one-argument`. This keeps choices and effects outside the tuple's
+  collection scope. An empty collection stops the call.
   Wider calls bind from left to right, extending the list once per pair
   and once for any last operand. A missing answer or fault stops the call.
   In reference mode `run.enter` goes straight to frames. Otherwise it
