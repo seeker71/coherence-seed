@@ -695,11 +695,13 @@ profile of any run is in its region with nothing added:
   For a step bound directly to native code, `ran` counts completed calls and `fell`
   counts unsuccessful attempts that went to the next binding. The remaining uses
   (`uses - ran - fell`) requested `base` explicitly. The decline table keeps actual declines.
-- `delay` and `skip` count eligible calls. After more than `walked.declines-past` declines,
-  the chooser detaches code with no native completions. Otherwise it sets `delay` to 256.
-  A decline copies it to `skip`. Each eligible call spends one remaining skip in the walker.
-  A successful retry leaves the next call eligible. Installing or removing code and
-  starting a warm image clear both fields.
+- `delay` and `skip` count eligible calls. After more than `walked.declines-past` declines since
+  the last look, the chooser rests code that served none of the calls in between and offers it again
+  later (`walked.refused`). The next such look waits 64 times as long as the last one took
+  (`walked.heal-after`). Code that served fewer than four in five gets a `delay` of 256, and code
+  that served more gets none. A decline copies `delay` to `skip`. Each eligible call spends one
+  remaining skip in the walker. A successful retry leaves the next call eligible. Installing or
+  removing code and starting a warm image clear both fields.
 
 - `coded`: the clock's nanoseconds inside the binding's code, counted where the walker called it at
   the outermost call, as the member's `coded` is: code called beneath other code adds to the binding

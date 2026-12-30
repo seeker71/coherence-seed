@@ -1461,6 +1461,10 @@ both processors. The compiler's own recipes are compiled without that exit, whic
 for them: they fill such cells all the time they work, and one exit hands a whole unit to the walker.
 What `emit.lets` and `emit.deopt` held before a unit is made stands again after it, so the roots a
 program finds and the name its unit is kept under are the same whether the compiler was made or found.
+The chooser can look while a program compiles something of its own. It then lays out the notes
+of the compiler for its unit, `emit.deopt` among them, and puts back what that compile held.
+It asks for exits only where a recipe has no code without one, as at an `outcome`: a recipe it found hot
+fills its cells often, so there the write branch is compiled along.
 
 A prepared unit can also exit at a call whose target a recipe produces, or at a recovery
 whose handler a recipe produces. Only reaching that operation triggers the exit. The walker
@@ -1471,6 +1475,14 @@ x86-64 a gathered choice preserves a nested first answer and its cut.
 On ARM64 a unit is written with its calls as `let`s. Where that gives code to any root it is the
 answer, and the roots it leaves are walked, each with its cause in `saved("declines")`. The plain
 writer, and then the unit in halves, are asked for a unit that got no code at all.
+
+Where a body calls what a value or a cell holds, the recipes it can meet stand in the unit too: the
+values given as roots, and for the method of a class the ones `form/keep.ck` writes down with
+`form.ways-told`. Code compares what it finds with those and goes on in the one that matches;
+anything else is given back to the walker. What was written down is part of the unit's key.
+An argument that may give several answers is bound before the call, so each of them is carried on.
+`ground/value-calls.ck` and `ground/method-calls.ck` run code and walker beside each other over
+what is called, how the call stands in its body and what is given.
 
 On ARM64, pushed calls and yielding recipes reserve space for the return PC and continuation
 pointers. The compiler moves locals that overlap those slots above them and allocates temporary
@@ -1514,16 +1526,50 @@ last alternative need a return frame for trying another alternative.
 
 Both targets use the runtime service for raw host calls that fit its argument registers.
 Before a call the runtime reserves space for its original arguments and result. During
-fallback the walker consumes completed effects in order. A mismatch faults. The journal
-also retains bytes read by `peek`, so reusing a receive buffer cannot change an
-earlier read. Before the first effect it keeps up to 16 MiB of them, counting 88 octets more
-for each read; code that read more from a room hands its call back before that effect. After
-it, every read is kept. A room taken inside the call is put back as each effect given its
-address left it; past the same 16 MiB it stays empty there. What compiled code reads with
-`load` from an older room is not retained.
-A caller that needs an output buffer across a decline must read it before reuse. The network
-worker returns a continuation after polling and again after processing a readiness event. Each
-return commits the effects of that turn.
+fallback the walker consumes completed effects in order. A mismatch faults and drops the rest
+of the journal, so no later call meets a row that is not its own. A call code has already made
+passes under an open choice too: `irreversible` refuses what has not happened yet. The journal
+also retains the clock's answers and the bytes read by `peek`.
+
+What the host wrote into a room is kept as the bytes that changed, in its place among the
+effects. A fallback finds each room as it was before the first call and sees every write arrive
+again in its turn, so a `load` between two calls gives what code read there. A cell tells which
+bytes a call may write, by the places of its arguments with the name at 0:
+
+| `(note (join host (tuple name)) row)` | what the call writes |
+|---|---|
+| `(list 2 3)`, as for `recv` and `read` | at the address in 2 as many bytes as it answers, at most what 3 says |
+| `(list 1 2 8)`, as for `poll` | at the address in 1, 8 bytes for each of the count in 2 |
+| `(list)`, as for `send` | nothing |
+
+With no such cell, or one that says something else, every room whose address the call is given is
+compared whole. So a cell that is true changes what a call costs and never what it answers; one that
+names too few bytes leaves the others out of a fallback. A program that calls by address keeps the
+row under the address as well, as `network/worker.ck` does. In the first form the bytes land beside
+the journal and are copied into the room, so the cost is what came and not what was asked for.
+
+A leaf called with `native` may store into any room and call the host itself. What it changed is
+read from the room trail after it and kept in the same way. An entry of the trail with the blueprint
+`host` holds four bytes the host wrote; the others belong to a store.
+
+The journal takes 16 MiB of such bytes, counting 88 octets more for each row; code that would go
+past hands its call back before the next effect. A code function that read the clock and then
+answers more than once hands back at that answer, since its later answers would need the same
+reading. What code reads with `load` outside the rooms, as from the head of the region, is not kept,
+nor is what `peek` read before a first answer.
+
+A call that code began with no choice open, and that had asked the host for something before it was
+handed back, keeps that view until it has answered. Inside it `(host.search-open)` goes on
+answering no, and the walker may call the host within the choices the call itself opens, as code
+does there, with up to five arguments. What such a call writes into rooms is put back when the choice
+fails; what it did elsewhere stays done. The view belongs to that call: its caller, what runs
+between two steps and a question from another process do not have it. A call that was handed back
+before it asked the host for anything is walked by the walker's own rule.
+
+`ground/host-refused.ck` runs these cases walked and compiled and compares them.
+
+The network worker returns a continuation after polling and again after processing a readiness
+event. Each return commits the effects of that turn.
 
 Prepared units can gather the first success of `outcome`. A fault or absent result returns
 to the original operation so it can preserve the reason.

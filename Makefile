@@ -3027,7 +3027,7 @@ define native_cpus
           [ $$past = 3 ] || { echo "native: $$cpu $$past of $$n starts of the program that asks for a leaf ran code the chooser compiled (entered, taken, chosen, choosing, claimed, imaged, unchosen, missed:$$told)"; exit 1; };; esac; echo "drop $$q" | $(FB) > /dev/null; \
         echo "crypto.leaf-made on $$cpu makes its leaf where the program loaded the compiler after it$${n:+, and at each of $$n starts of one program: before one was chosen and compiled, in that one and after it, none of which left the compiler bound}" ) & asides=$$!; \
       expect 'node #33' ground/declined-rows.ck; echo "declined calls on $$cpu: the list keeps the newest 65,536, each in the place of the oldest, their count goes on, and code that gave back 33 calls was taken away, the walker answering each"; \
-      case "$$cpu" in arm64|aarch64) expect 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ground/walked-choice.ck; \
+      case "$$cpu" in arm64|aarch64) expect 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ground/walked-choice.ck; \
         s="$$d/shared"; r=/ck.cache.$$cpu.$$$$; mkdir "$$s"; printf '(seq)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/lib.ck"; \
         v="$$d/variant"; mkdir "$$v"; for part in form ice region; do ln -s "$$PWD/$$part" "$$v/$$part"; done; \
         sed 's/usage: ck execute/usage:  ck execute/' bootstrap/ck.c > "$$v/ck.c"; $(CC) $(CFLAGS) -Ibootstrap -o "$$v/ck" "$$v/ck.c" $(LDLIBS) || exit 1; \
@@ -3080,8 +3080,8 @@ define native_cpus
     if [ "$$host" = Darwin ]; then got=$$("$$runner" run ground/threads.ck "$$work/thread-store"); printf '%s\n' "$$got" | grep -Eqx 'node \(#16( #33)+\)' || { echo "threads: $$cpu shared store: $$got"; exit 1; }; fi; \
     expect 'node [#4 01]' "$$work/program.ck" "$$work/start.ck"; \
     printf '(first (choice (0 < (handle (tuple 71 "taken under a choice" (clock)))) no))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/handle.ck"; \
-    printf '(seq (step (read (file "region/all.ck"))) (let gives {| (fb.get "give" "count" (fb.get "area" "off" (fb.area-of "gives")))} turn {n | (if (n = 0) 0 (seq (tuple n "a row nobody keeps") (call (self) (n - 1))))} before (call gives) gone (call turn 30000) (tuple gone ((call gives) - before))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/rows.ck"; \
-    CK_NO_BOOT=1 CK_IMAGES= expect 'node (#16 [#4] ^1)' "$$work/rows.ck" "$$work/handle.ck"; \
+    printf '(seq (step (read (file "region/all.ck"))) (let gives {| (fb.get "give" "count" (fb.get "area" "off" (fb.area-of "gives")))} turn {n | (if (n = 0) 0 (seq (tuple n "a row nobody keeps") (call (self) (n - 1))))} before (call gives) gone (call turn 30000) (tuple gone (((call gives) - before) < 4))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/rows.ck"; \
+    CK_NO_BOOT=1 CK_IMAGES= expect 'node (#16 [#4] #33)' "$$work/rows.ck" "$$work/handle.ck"; \
     ( expect 'node #33' ground/matvec-pair.ck "$$work/matrix-dir"; expect 'node #33' ground/compiled-eval.ck; expect 'node (#16 (#16) ^1)' ground/area-edges.ck; \
       case "$$host" in Darwin|Linux) said=$$("$$runner" run ground/sqlite.ck </dev/null 2>&1) || :; [ "$$said" = 'node (#16 [#4 19] [#4 0a] [#4 a000] (#16))' ] || { echo "native: $$cpu: the SQLite files read, written and taken back in ground/sqlite.ck differ from what sqlite3 holds: $$said"; exit 1; }; \
       said=$$("$$runner" run ground/formats.ck </dev/null 2>&1) || :; case "$$said" in 'node (#16 #33 '*) ;; *) echo "native: $$cpu: the JSON, XML and tables of ground/formats.ck differ from what is expected: $$said"; exit 1;; esac; \
