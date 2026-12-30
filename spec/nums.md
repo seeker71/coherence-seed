@@ -2644,44 +2644,55 @@ Coordinate restores across the database, journal and output.
 
 ### How does an open owner recover new work?
 
-Use the session returned by `data/postgres-start.ck`. The first two fields
-are the work link and startup events. The third binds the link to its
-endpoint, user, database, transport settings and directories. Keep the
-session in memory. The binding excludes the password.
+Use the session returned by `data/postgres-start.ck`. Its fields are the
+work link, startup events, owner binding and destination ID. The binding
+covers the endpoint, user, transport settings, directories, live link
+and destination. The destination ID identifies the single nonempty
+instance row in `public.nums_target`. Keep it stable across restarts
+and distinct across deployments. The binding excludes the password.
 
 ```text
 (call (step (read (file "data/postgres-watch.ck")))
   target session journal output waitMillis observer)
 ```
 
-This runs the NUMS event loop until the observer returns no or the
-session needs care. Give it exclusive use of the work link between
-callbacks. Finish queries and transactions before returning control.
-The adapter uses the unnamed prepared statement. Before scanning it
-checks the link's ReadyForQuery status and returns `busy` if a caller
-transaction is open. A different owner returns `wrong owner`.
+The result is `(list status currentSession)`. Use the returned session
+for subsequent work. A disconnected link is retired. If the observer
+stops during replacement, the session can be `no`. Close only a returned
+live link. The observer takes `reason events currentSession` and returns
+whether to continue. A callback that uses the work link uses the
+current session and finishes its queries and transactions before returning.
 
-The watcher opens a dedicated listener on the same database. It commits
-`LISTEN nums_effects` before the catch-up scan. The writer sets the
-pending ID and calls `pg_notify` in the same statement. PostgreSQL delivers
-the hint after commit. A rollback sends nothing. Input on the listener
-wakes a scan on the work link. Hints can coalesce or repeat. Their payload
-has no authority. Only verified pending ledger rows can move a file.
+The watcher uses the unnamed statement and checks ReadyForQuery before
+scanning. An open transaction returns `busy` with the caller's link.
+A mismatched owner returns `wrong owner`. A replacement connection
+reports the original database identity before any work is resumed.
+A mismatch returns `wrong destination` and leaves the ledger untouched.
 
-The observer receives a reason and a batch of delivery results. A
-`listening` batch follows each subscription. A `notification` batch
-follows listener input. An `idle` callback after the positive wait
-interval in milliseconds allows cancellation without a database scan.
-On `lost`, return yes to replace the listener and catch up again.
-A failed subscription returns `unavailable`. A disconnected or
-unsynchronized work link needs a fresh owner session. A normal stop
-closes the listener and leaves the work link with its owner.
+A separate listener commits `LISTEN nums_effects` before each catch-up
+scan. The writer sets the pending ID and sends a notification within the
+same transaction. A rollback sends no hint. A hint can repeat or coalesce.
+Only verified pending ledger rows can move a file.
 
-After repairing a blocked publication, an authorized operator can
-issue `NOTIFY nums_effects` on that database. The next scan retries
-pending work. With no active watcher, opening a session recovers the
-backlog. Finish pending requests with their pinned adapter before an
-upgrade. The live comparison is part of `make -s identity-postgres`.
+* `listening` follows subscription. `notification` follows listener input.
+  A positive wait interval in milliseconds bounds idle waits. An `idle`
+  callback allows cancellation without a database scan. Readable work
+  sockets are checked for a disconnect even with no notification.
+* `lost` signals listener loss. `disconnected` retires the work link.
+  `unavailable` signals a failed connection or subscription. Returning
+  yes allows NUMS to retry with delays from 100 to 1,600 milliseconds.
+  A replacement work connection starts with a new listener and catch-up
+  scan. Completed events from earlier pages accompany an interrupted scan.
+* A scan error or unsynchronized protocol needs owner attention.
+  Inspect pending and uncertain outcomes. After repairing a blocked
+  publication, an operator can issue `NOTIFY nums_effects` to retry it.
+
+Recovery resumes the durable NUMS command by its request ID and
+fingerprint. A PostgreSQL backend, uncommitted transaction, savepoint,
+temporary table or arbitrary caller statement cannot be restored by
+this protocol. The watcher never resubmits a business write. Keep the
+pinned adapter with outstanding work. The live comparison is part of
+`make -s identity-postgres`.
 
 ### Which declaration ran before and after an edit?
 
