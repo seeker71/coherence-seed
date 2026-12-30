@@ -17,6 +17,12 @@ Then open `http://127.0.0.1:8010/substrate/form`.
 | `GET /api/ideas/{idea_id}/children`, `/api/ideas/{idea_id}/activity`, `/api/ideas/{idea_id}/specs` | what belongs to an idea: the ideas under it, what happened to it, its specs |
 | `GET /api/edges`, `/api/edges/{edge_id}`, `/api/graph/nodes/{node_id}/edges`, `/api/concepts/{concept_id}/edges` | edges by type and end, one edge, the edges at a node, each with a few words of the nodes it joins |
 | `GET /api/concepts/{concept_id}`, `/api/concepts/domain/{domain}` | one concept with its story, the concepts of a domain |
+| `GET /api/concepts`, `/api/concepts/scenes`, `/api/concepts/stories` | the concepts, scenes and stories, newest change first, with `limit` and, for the concepts, `offset` |
+| `GET /api/concepts/search` | the concepts whose name or words hold `q`, then those with it among their keywords |
+| `GET /api/concepts/stats` | how many concepts, kinds of relation and axes there are |
+| `GET /api/places/{place_id}/presences` | who is rooted at a place |
+| `GET /api/interest/community`, `/api/interest/stats` | who feels drawn and may be found, and how many there are ([below](#who-feels-drawn)) |
+| `POST /api/resolve/query` (with `NETWORK_WRITES`) | the concepts and presences that hold the words of a question, and the edges among them; it writes nothing |
 | `GET /api/concepts/{concept_id}/voices`, `/api/concepts/voices/recent` | what people said of a concept |
 | `GET /api/concepts/{concept_id}/carried-by`, `/api/presences/{presence_id}/resonances`, `/api/presences/{presence_id}/places` | who resonates with a concept, what a presence resonates with and where it is rooted |
 | `GET /api/reactions/recent`, `/api/reactions/{entity_type}/{entity_id}`, with `/summary` or `/threads` | reactions, counted or as conversations |
@@ -161,6 +167,18 @@ What is still to come is in `make ask Q='saved("open-gaps")'`.
 - A message written with `POST /api/federation/nodes/{node_id}/messages` is kept as a row and found by the readers of messages. It is not put into the graph of recipes on a disk, so the answer has no `graph_ack`,
   and no open stream is told of it. A message is read here by its row. `since` compares moments by their octets,
   so one a part of a second later is later; Python leaves that to the rules of the database.
+
+- Traces of visits, the nodes whose id begins with `anonymous-meeting:`, are in no list, count, search or neighbourhood (`network.gathered?`), as in Python's list. One of them is told by its id.
+- The concept, scene and story lists answer in English whatever `lang` says. `/api/concepts/stats` tells `user_edges` and `user_concepts` as 0, since no route makes them.
+- `/api/resolve/query` looks for up to eight telling words of the question inside the name, the words, the story, the tagline and the note of a node, so `sing` is met in `singing`. Two of them have to be there, or
+  the only one. Python takes whole words, asks for two also of a question with one, and reads what a presence has made as well.
+- A place that is not here, or is private, answers with no name and no presences. A presence whose node is not here is left out.
+
+### Who feels drawn
+
+`GET /api/interest/community` tells those who set `consent_findable`. The name, the place and the skills are told only with the consent for each; without it the name is "A resonant soul". What a person offers and
+the roles they feel are told of everyone who may be found, as in Python. The address, the message and the consents are told to nobody. In `GET /api/interest/stats` a region counts only for a person who shares the
+place; Python counts it for all.
 
 ### Routes that write
 
