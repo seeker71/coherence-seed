@@ -1736,6 +1736,11 @@ The following paths run on that catalogue. The ground programs with the prefix
   and applies the integer policy. A `Table` layout stores an index into a numeric codebook.
   Magnitudes in `nums/magnitude.ck` are sequences of bytes. Integer products, sums and
   quotient/remainder can span multiple machine words before the target rounds.
+  Whole-byte shifts copy the surviving bytes. Multiplication sums one output column
+  at a time and carries into the next. For a divisor of at most 55 bits, long division
+  takes one byte per step. The remainder is smaller than the divisor, so appending
+  eight bits still fits a signed 64-bit integer. Wider divisors use the bitwise path.
+  `ground/nums-numbers.ck` checks both paths against repeated doubling.
 - `nums.block-pack` takes the element values, a block blueprint, its shared E8M0 scale and
   the cast policy, with the blueprint first. The leaf holds the shared scale byte followed by
   the element bits from least significant upward. `nums.block-unpack` reads that leaf into
