@@ -173,6 +173,15 @@ qualify. A negative difference, overflow, zero divisor or typed operand
 keeps the ordinary lowering. This matters for division by zero, which
 returns zero on naturals and signals a fault in NUMS word arithmetic.
 
+Form can compile the NUMS compiler through `jit.compile`. Operator
+lowering checks both operands before attempting a natural fold, so a
+nonliteral can stay in native code without entering a failing fold.
+Frame offsets and bit positions use wrapping word arithmetic. The shared
+kernel computes the space left for a nonnegative addend by flipping its
+low 63 bits. The sign check comes first. The general subtraction adapter
+remains replaceable. `ground/nums-compiled.ck` compares the raw compiler
+outcomes before and after installation in a separate layer.
+
 The AArch64 compiler records the mapping it reads, including a missing
 mapping, as a specialization input. Use `run.declare` with the
 `jit.natural-of` key to turn a mapping off with `no` or restore the
