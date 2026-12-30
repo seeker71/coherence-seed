@@ -971,8 +971,8 @@ bench-installations: ck
 .PHONY: bench-invocations bench-route-coverage bench-recording bench-body-execution
 .PHONY: identity-postgres
 identity-postgres: ck
-	@set -eu; umask 077; work=$$(mktemp -d /tmp/nums-pg.XXXXXX); \
-	  cleanup() { if test -f "$$work/db/postmaster.pid"; then pg_ctl -D "$$work/db" -m fast -w stop || exit 1; fi; rm -rf "$$work"; }; \
+	@set -eu; umask 077; work=$$(mktemp -d /tmp/nums-pg.XXXXXX); watcher=; \
+	  cleanup() { if test -n "$${watcher:-}"; then printf stop >"$$work/stop"; fi; if test -f "$$work/db/postmaster.pid"; then pg_ctl -D "$$work/db" -m fast -w stop || exit 1; fi; if test -n "$${watcher:-}"; then wait "$$watcher" || :; fi; rm -rf "$$work"; }; \
 	  trap cleanup EXIT; trap 'exit 1' INT TERM HUP; \
 	  export CK_NO_BOOT=1 CK_IMAGES=; unset PGHOSTADDR PGSERVICE PGOPTIONS; \
 	  mkdir "$$work/artifacts" "$$work/receipts" "$$work/second-client"; \
@@ -1015,12 +1015,83 @@ identity-postgres: ck
 	  reject_ticket() { if run_effect "$$1" mismatch >"$$work/refusal"; then exit 1; fi; cmp "$$work/expected" "$$work/mismatch.raw"; }; \
 	  reject_ticket m; mv "$$work/post-4" "$$work/original"; cp "$$work/post-5" "$$work/post-4"; reject_ticket j; mv "$$work/original" "$$work/post-4"; \
 	  echo "Changed pin and another command's valid ticket refused before compensation."; observe 'applied,applied,applied,reversed|3'; \
-	  run_effect j cancel; observe 'applied,applied,reversed,reversed|2'; markers=$$(ls -i "$$work/artifacts"); test "$$markers" != "$$withdrawn"; \
-	  run_effect k replay; observe 'applied,applied,reversed,reversed|2'; test "$$markers" = "$$(ls -i "$$work/artifacts")"; \
+	  run_effect j cancel; observe 'applied,applied,reversed,reversed|2'; \
+	  pending() { db -c 'SELECT count(*) FROM public.nums_effects WHERE pending IS NOT NULL'; }; \
+	  test "$$(pending)" = 2; restart; mv "$$work/post-4" "$$work/away4"; mv "$$work/post-5" "$$work/away5"; \
+	  db -c "INSERT INTO public.nums_effects(command_id,fingerprint,state,pending) SELECT '/'||lpad(to_hex(i),64,'0'),'orphan','applied','/'||repeat('0',64) FROM generate_series(1,65) AS i"; \
+	  db -c 'ALTER TABLE public.nums_effects ADD CONSTRAINT interrupt_ack CHECK (pending IS NOT NULL) NOT VALID'; \
+	  if db -c "INSERT INTO public.nums_effects VALUES ('bad','bad','applied',NULL,'bad')" >"$$work/invalid" 2>&1; then exit 1; fi; \
+	  db -c "UPDATE public.nums_effects SET state='applied' WHERE pending IS NOT NULL AND state='reversed'"; \
+	  run_effect '!' stale >"$$work/stale-start" || { tail -c 512 "$$work/stale-start"; exit 1; }; \
+	  grep -q 'stale reversal' "$$work/stale.view"; test "$$(grep -c '"apply"' "$$work/stale.view")" = 1; test "$$(pending)" = 67; \
+	  echo "Local withdrawal blocked a stale applied ledger state."; \
+	  db -c "UPDATE public.nums_effects SET state='reversed' WHERE pending IS NOT NULL AND fingerprint <> 'orphan' AND NOT EXISTS (SELECT 1 FROM public.reactions WHERE id=command_id)"; \
+	  run_effect '!' unconfirmed >"$$work/first-start" || { tail -c 512 "$$work/first-start"; exit 1; }; test "$$(pending)" = 67; \
+	  test "$$(grep -c 'unavailable intent' "$$work/unconfirmed.view")" = 65; test "$$(grep -c '"withdraw"' "$$work/unconfirmed.view")" = 1; \
+	  test "$$(grep -c '"acknowledge"' "$$work/unconfirmed.view")" = 2; markers=$$(ls -i "$$work/artifacts"); test "$$markers" != "$$withdrawn"; \
+	  echo "Two files recorded beyond a page of unavailable intents. Both acknowledgements interrupted."; \
+	  db -c "ALTER TABLE public.nums_effects DROP CONSTRAINT interrupt_ack; DELETE FROM public.nums_effects WHERE fingerprint='orphan'"; \
+	  restart; run_effect '!' startup >"$$work/startup.log" & recovering=$$!; run_effect '!' concurrent; wait "$$recovering"; cat "$$work/startup.log"; \
+	  test "$$(pending)" = 0; test "$$markers" = "$$(ls -i "$$work/artifacts")"; \
+	  run_effect '!' idle; grep -q '(list "startup" (list))' "$$work/idle.view"; test "$$markers" = "$$(ls -i "$$work/artifacts")"; \
+	  mv "$$work/away4" "$$work/post-4"; mv "$$work/away5" "$$work/post-5"; run_effect k replay; observe 'applied,applied,reversed,reversed|2'; test "$$markers" = "$$(ls -i "$$work/artifacts")"; \
 	  rows=$$(db -c 'SELECT id,xmin,comment FROM public.reactions ORDER BY id'); run_effect p finish; \
-	  complete=$$(ls -i "$$work/artifacts"); test "$$complete" != "$$markers"; run_effect p repeated; test "$$complete" = "$$(ls -i "$$work/artifacts")"; \
+	  complete=$$(ls -i "$$work/artifacts"); test "$$complete" = "$$markers"; run_effect p repeated; test "$$complete" = "$$(ls -i "$$work/artifacts")"; \
 	  test "$$rows" = "$$(db -c 'SELECT id,xmin,comment FROM public.reactions ORDER BY id')"; observe 'applied,applied,reversed,reversed|2'; \
 	  test "$$(db -c "SELECT count(*) FROM public.reactions WHERE comment='later edit'")" = 1; \
+	  owner_key=$$(uuidgen); printf "CREATE ROLE nums_watch LOGIN PASSWORD '%s';\n" "$$owner_key" | db; \
+	  db -c 'GRANT SELECT ON public.nums_target, public.reactions, public.nums_effects TO nums_watch; GRANT UPDATE(comment) ON public.reactions TO nums_watch; GRANT UPDATE(row_stamp) ON public.nums_effects TO nums_watch'; \
+	  printf 'postgresql://nums_watch:%s@127.0.0.1:%s/postgres' "$$owner_key" "$$port" >"$$work/owner-url"; \
+	  mv "$$work/offline" "$$work/first"; mv "$$work/instance.offline" "$$work/instance"; \
+	  printf '%s' "$$work" | ./ck run ground/nums-watch.ck >"$$work/watcher.raw" & watcher=$$!; \
+	  await_marker() { tries=0; while ! test -s "$$work/$$1"; do tries=$$((tries+1)); \
+	    if ! kill -0 "$$watcher" 2>/dev/null || test "$$tries" -gt 1200; then echo "missing event $$1"; head -c 256 "$$work/watcher.raw"; exit 1; fi; sleep 0.1; done; }; \
+	  owner_pid() { db -c "SELECT pid FROM pg_stat_activity WHERE usename='nums_watch' AND query LIKE 'SELECT command_id%'"; }; \
+	  listener_pid() { db -c "SELECT pid FROM pg_stat_activity WHERE usename='nums_watch' AND query='LISTEN nums_effects'"; }; \
+	  await_marker listening; owner=$$(owner_pid); listener=$$(listener_pid); test -n "$$owner"; test -n "$$listener"; \
+	  activity() { db -c "SELECT query_start FROM pg_stat_activity WHERE pid=$$owner"; }; last_query=$$(activity); \
+	  db -c 'BEGIN; NOTIFY nums_effects; ROLLBACK'; sleep 1; test ! -f "$$work/notification"; test "$$last_query" = "$$(activity)"; \
+	  echo "Idle waits and a rolled-back notification left the work session idle."; \
+	  run_effect n interrupted_live; await_marker pending; test "$$(pending)" = 1; current=$$(ls -i "$$work/artifacts"); test "$$current" != "$$markers"; \
+	  snapshot() { db -c 'SELECT e.command_id,e.fingerprint,e.state,e.row_stamp,e.pending,r.xmin,r.comment FROM public.nums_effects e JOIN public.reactions r ON r.id=e.command_id WHERE e.pending IS NOT NULL'; }; \
+	  pinned=$$(snapshot); test -n "$$pinned"; \
+	  reset_markers() { for marker in disconnected unavailable listening pending lost; do if test -f "$$work/$$marker"; then mv "$$work/$$marker" "$$work/$$marker.previous"; fi; done; }; \
+	  recovered() { await_marker listening; await_marker pending; next_owner=$$(owner_pid); test -n "$$next_owner"; test "$$next_owner" != "$$owner"; owner=$$next_owner; \
+	    listener=$$(listener_pid); test -n "$$listener"; test "$$pinned" = "$$(snapshot)"; test "$$current" = "$$(ls -i "$$work/artifacts")"; }; \
+	  break_owner() { test "$$(db -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename='nums_watch' AND pid=$$owner")" = t; }; \
+	  reset_markers; break_owner; await_marker disconnected; recovered; cp "$$work/pending" "$$work/replayed"; \
+	  echo "The same NUMS process replaced an idle work connection. The pending command, row version and publication survived."; \
+	  interrupt_locked() { reset_markers; db <"$$work/control" >"$$work/locks" & blocker=$$!; exec 3>"$$work/control"; \
+	    printf 'BEGIN; %s;\n' "$$1" >&3; wait_locks "granted AND mode='$$2'" 1; db -c 'NOTIFY nums_effects'; \
+	    tries=0; while test "$$(db -c "SELECT count(*) FROM pg_locks WHERE pid=$$owner AND NOT granted")" = 0; do \
+	      tries=$$((tries+1)); test "$$tries" -lt 100 || exit 1; sleep 0.02; done; \
+	    break_owner; echo 'ROLLBACK;' >&3; exec 3>&-; wait "$$blocker"; await_marker disconnected; recovered; cmp "$$work/replayed" "$$work/pending"; }; \
+	  interrupt_locked 'LOCK TABLE public.nums_effects IN ACCESS EXCLUSIVE MODE' AccessExclusiveLock; \
+	  interrupt_locked 'SELECT command_id FROM public.nums_effects FOR UPDATE' RowShareLock; test -s "$$work/partial"; \
+	  echo "A blocked ledger scan and a blocked delivery both recovered the original receipt."; \
+	  reset_markers; pg_ctl -D "$$work/db" -m immediate -w stop; await_marker unavailable; \
+	  pg_ctl -D "$$work/db" -o "-h 127.0.0.1 -k $$work -p $$port" -l "$$work/log" -w start; recovered; cmp "$$work/replayed" "$$work/pending"; \
+	  echo "PostgreSQL restarted with an outstanding acknowledgement. Command, fingerprint, request, row version, file and receipt agree."; \
+	  db -c 'GRANT UPDATE(pending) ON public.nums_effects TO nums_watch; NOTIFY nums_effects'; await_marker applied; \
+	  test "$$(pending)" = 0; test "$$current" = "$$(ls -i "$$work/artifacts")"; test "$$(owner_pid)" = "$$owner"; \
+	  echo "The open owner recovered an interrupted publication and retried its acknowledgement without rewriting."; \
+	  reset_markers; test "$$(db -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename='nums_watch' AND pid=$$listener")" = t; \
+	  await_marker lost; await_marker listening; next=$$(listener_pid); test -n "$$next"; test "$$next" != "$$listener"; test "$$(owner_pid)" = "$$owner"; \
+	  run_effect y reversed_live; await_marker reversed; test "$$(pending)" = 0; retired=$$(ls -i "$$work/artifacts"); test "$$retired" != "$$current"; \
+	  mv "$$work/notification" "$$work/prior-wake"; db -c "SELECT pg_notify('nums_effects',i::text) FROM generate_series(1,4096) AS i" >/dev/null; \
+	  await_marker notification; printf stop >"$$work/stop"; wait "$$watcher"; watcher=; \
+	  sed 's/^node //' "$$work/watcher.raw" | ./ck text lens/show-canonical.ck lens/all.ck; \
+	  test "$$retired" = "$$(ls -i "$$work/artifacts")"; test "$$rows" = "$$(db -c 'SELECT id,xmin,comment FROM public.reactions ORDER BY id')"; \
+	  observe 'applied,applied,reversed,reversed,reversed|2'; echo "Listener restored on the existing work session. Duplicate wakeups preserved files and business rows."; \
+	  mv "$$work/stop" "$$work/earlier-stop"; \
+	  negative_watch() { reset_markers; printf '%s' "$$work" | ./ck run ground/nums-watch.ck >"$$work/$$1.raw" & watcher=$$!; \
+	    await_marker listening; owner=$$(owner_pid); test -n "$$owner"; \
+	    if test "$$1" = changed; then db -c "UPDATE public.nums_target SET instance='different'"; else printf stop >"$$work/cancel"; fi; \
+	    break_owner; wait "$$watcher"; watcher=; \
+	    sed 's/^node //' "$$work/$$1.raw" | ./ck text lens/show-canonical.ck lens/all.ck >"$$work/$$1.view"; cat "$$work/$$1.view"; \
+	    grep -Fqx "(list \"$$2\" no)" "$$work/$$1.view"; test "$$retired" = "$$(ls -i "$$work/artifacts")"; }; \
+	  negative_watch changed 'wrong destination'; db -c "UPDATE public.nums_target SET instance='$$instance'"; \
+	  negative_watch cancel stopped; test "$$(pending)" = 0; test "$$rows" = "$$(db -c 'SELECT id,xmin,comment FROM public.reactions ORDER BY id')"; \
 	  echo "NUMS recovered both lost replies, serialized writers and preserved the later edit."
 .PHONY: identity-execution
 identity-execution: ck

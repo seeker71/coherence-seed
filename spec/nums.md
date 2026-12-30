@@ -2582,7 +2582,7 @@ restarts PostgreSQL and takes the execution pin and instance file offline.
 It swaps tickets, cancels one command before publication and finishes
 the other. Independent reads compare the surviving row versions across
 retries. Recovery still requires the adapter, a connection and the
-journal. The owner chooses when to retry.
+journal. The owner can reopen the session without individual tickets.
 
 `(call (nums.effect-transaction) journal request reversing adapter)` records
 intent before beginning work. Pass the same direction again after an
@@ -2611,6 +2611,88 @@ This protocol covers process restarts with intact storage. It needs a
 destination that remembers commands. It gives no delivery guarantee for
 arbitrary network sends or host power loss. Existing database calls opt in
 by using the adapter. The exercise uses a dedicated schema.
+
+### How does an owner recover pending files at startup?
+
+Load the network environment and NUMS history. Open the owner's connection
+with `(call (step (read (file "data/postgres-start.ck"))) target journal output)`.
+The target is a parsed PostgreSQL source. The result holds the live link
+and a list of recovery events. Use the link for the session and close it
+with `network.shut`. Use one private journal and output directory per
+ledger. Ordinary connections have no recovery authority.
+
+The schema in `ground/nums-live.ck` gives the ledger a nullable `pending`
+request ID, a format check and a partial index. Projected writes and
+compensations store that ID within their business transaction. An
+existing database needs this schema before opting in. Keep the matching
+adapter version with the journal. A deployment must finish outstanding
+work with the adapter pinned by its requests.
+
+The opener scans pending commands in key order, one page at a time.
+`nums.effect-dispatch` opens each local intent by key and ID. It reports
+unavailable intents and incompatible adapters and continues to later
+commands. `nums.effect-deliver` locks the ledger row, checks the
+destination, fingerprint, current state and local reversal receipt,
+and verifies the business row. It publishes or withdraws the file
+under the directory lock before clearing the pending ID in PostgreSQL.
+A competing owner can find the command already settled. Recovery never
+submits a business write. Retrying a lost acknowledgement compares the
+file bytes before replacing anything.
+
+Inspect the returned events for pending and uncertain outcomes.
+Coordinate restores across the database, journal and output.
+
+### How does an open owner recover new work?
+
+Use the session returned by `data/postgres-start.ck`. Its fields are the
+work link, startup events, owner binding and destination ID. The binding
+covers the endpoint, user, transport settings, directories, live link
+and destination. The destination ID identifies the single nonempty
+instance row in `public.nums_target`. Keep it stable across restarts
+and distinct across deployments. The binding excludes the password.
+
+```text
+(call (step (read (file "data/postgres-watch.ck")))
+  target session journal output waitMillis observer)
+```
+
+The result is `(list status currentSession)`. Use the returned session
+for subsequent work. A disconnected link is retired. If the observer
+stops during replacement, the session can be `no`. Close only a returned
+live link. The observer takes `reason events currentSession` and returns
+whether to continue. A callback that uses the work link uses the
+current session and finishes its queries and transactions before returning.
+
+The watcher uses the unnamed statement and checks ReadyForQuery before
+scanning. An open transaction returns `busy` with the caller's link.
+A mismatched owner returns `wrong owner`. A replacement connection
+reports the original database identity before any work is resumed.
+A mismatch returns `wrong destination` and leaves the ledger untouched.
+
+A separate listener commits `LISTEN nums_effects` before each catch-up
+scan. The writer sets the pending ID and sends a notification within the
+same transaction. A rollback sends no hint. A hint can repeat or coalesce.
+Only verified pending ledger rows can move a file.
+
+* `listening` follows subscription. `notification` follows listener input.
+  A positive wait interval in milliseconds bounds idle waits. An `idle`
+  callback allows cancellation without a database scan. Readable work
+  sockets are checked for a disconnect even with no notification.
+* `lost` signals listener loss. `disconnected` retires the work link.
+  `unavailable` signals a failed connection or subscription. Returning
+  yes allows NUMS to retry with delays from 100 to 1,600 milliseconds.
+  A replacement work connection starts with a new listener and catch-up
+  scan. Completed events from earlier pages accompany an interrupted scan.
+* A scan error or unsynchronized protocol needs owner attention.
+  Inspect pending and uncertain outcomes. After repairing a blocked
+  publication, an operator can issue `NOTIFY nums_effects` to retry it.
+
+Recovery resumes the durable NUMS command by its request ID and
+fingerprint. A PostgreSQL backend, uncommitted transaction, savepoint,
+temporary table or arbitrary caller statement cannot be restored by
+this protocol. The watcher never resubmits a business write. Keep the
+pinned adapter with outstanding work. The live comparison is part of
+`make -s identity-postgres`.
 
 ### Which declaration ran before and after an edit?
 
