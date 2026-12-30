@@ -818,7 +818,10 @@ It also cuts the forms of an answer at each place and reads them octet by octet,
 holds which requests come twice and when a kept connection is lent, refused or ended.
 `ground/network-writes.ck` replays what PostgreSQL 14 sent a worker, `ground/network-dialogue.ck`: a visit that is new, one met
 again, one whose row was taken away meanwhile and one another writer added first. The steps and the answers must be the recorded
-ones. It also loses the link at each step, lets the database refuse, and takes the row away until the tries end.
+ones. The first-key cases
+replay both answers to the letter-folding probe. With folding the worker
+checks ownership under the lock. Without it the worker refuses before
+submitting the change. It also loses the link at each step, lets the database refuse, and takes the row away until the tries end.
 
 `ground/network-form.ck` also reads database answers that are whole, empty, refused and cut short, the values of data requests and
 their bounds, and which route takes a path. The sign-in is compared with the example of RFC 7677, and with
