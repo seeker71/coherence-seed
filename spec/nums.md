@@ -2281,14 +2281,19 @@ reducers and the slot table when used. The folding comparison in
 `ground/nums-incremental-measure.ck` changes each rule in turn and
 checks the refusal and the restored result.
 
-Each plan carries a Form recipe that compares every recorded value with
-both the live cell and its approval. An absent rule requires an absent or
-false approval. Revocation invalidates reuse even when the rule is unchanged.
+Each plan carries a Form recipe that checks each distinct dependency
+against both the live cell and its approval. Construction clears the
+markers for this plan's keys inside an `all`, then keeps the first read
+of each key. A later read of the same key with a different value faults.
+Leaving the search restores any markers the caller held. The ordered
+reads, including repeats, remain the evidence for independent replay.
+
+An absent rule requires an absent or false approval.
+Revocation invalidates reuse even when the rule is unchanged.
 The same check applies to ordinary plans and kind tests. A miss searches
 earlier versions before lowering again. Rollback can reuse the original
-version. The ordered reads remain available for independent replay.
-A local approval covers the key, inputs,
-plan and previous versions. An unapproved cache row faults. Each complete
+version. A local approval covers the key, inputs, plan and previous
+versions. An unapproved cache row faults. Each complete
 function keeps a reference to each approved row it used. Rollback restores
 the earlier explanation before another installation. An unseen function
 cannot obtain replay evidence merely by matching a stored executable.
