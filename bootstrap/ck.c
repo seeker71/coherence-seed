@@ -2104,9 +2104,9 @@ COLD Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64_t
 }
 /* The machine's value is the walker's: the leaf of the cell of frame reads it between two asks, so an ask leaves it as it found it. An
  * answer of nothing leaves its reason, as the operation walked would: code that answers that nothing hands back that reason. */
-/* Hints hold no roots. Recheck a foreign lane’s visibility on the slow path, even for a full ID match. */
-COLD Ret resolve_id(const uint8_t *id, uint8_t *slot) { catalogue_ids(); H h = byid(id); memcpy(slot, &h, sizeof h);
-  if (!h) { fault(S_NO_NODE); faulted(); } return (Ret){ h, 4 }; }
+static int same_id(H h, const uint8_t *id) { return nd[h].ida && !memcmp(NID(h), id, 32); }  /* Hints hold no roots. */
+COLD Ret resolve_id(const uint8_t *id, uint8_t *slot, H h) { if (shared && known(h) && same_id(h, id)) { fb->me.hits++; return (Ret){ h, 4 }; }
+  catalogue_ids(); h = byid(id); memcpy(slot, &h, sizeof h); if (!h) { fault(S_NO_NODE); faulted(); } return (Ret){ h, 4 }; }
 COLD Ret request(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64_t a5, int64_t op, int64_t cm) {
   if ((op & 255) == ASK_GIVE) return code_gives((uint64_t)a0);   /* the machine's value and reason move with what is kept */
   if ((op & 255) == ASK_ROOM_TRAIL) {   /* code's room store grows the trail the way the walker does, and declines only when that growth cannot stand */
@@ -2119,7 +2119,7 @@ COLD Ret request(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int
 }
 static Ret CK_LEAF_ABI serve(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64_t a5, int64_t op, int64_t cm) {
   if (op == NODE && cm == 1) { const uint8_t *id = (const uint8_t *)(uintptr_t)a0; H h; uint8_t *slot = fb->me.constants + sizeof h * idstart(id, sizeof fb->me.constants / sizeof h);
-    fb->me.resolves++; memcpy(&h, slot, sizeof h); if (h && h >= lb && h < nn && nd[h].ida && !memcmp(NID(h), id, 32)) { fb->me.hits++; return (Ret){ h, 4 }; } return resolve_id(id, slot); }
+    fb->me.resolves++; memcpy(&h, slot, sizeof h); if (h && h >= lb && h < nn && same_id(h, id)) { fb->me.hits++; return (Ret){ h, 4 }; } return resolve_id(id, slot, h); }
   if (op == BLUEPRINT && !W->loose) { if (cm == 1) return (Ret){ E(INT), 4 }; if (cm == 257 && a0 > 0 && a0 >= lb && (uint64_t)a0 < nn && nd[a0].bp) return (Ret){ nd[a0].bp, 4 }; }
   return request(a0, a1, a2, a3, a4, a5, op, cm); }
 /* A binding's cost (spec/framebuffer.md): steps, the walker's steps that began in an activation of its recipe, or of a recipe with no
