@@ -302,7 +302,8 @@ packages_arm = case "$$(uname -m)" in arm64|aarch64) true;; *) false;; esac
 
 # The wrong programs are built and run this many at once, of the three languages together, each in a folder of its own: each
 # takes one of the turns of a pipe and gives it back, so one that never ends (stopped by the alarm) holds one turn and no
-# more. drained NAME fails when one of its drivers accepts a mutation, times out or dies by a signal,
+# more. Its limit is 40 s of the processor, so other work on the machine does not spend it, and 600 s by the clock for one
+# that only waits. drained NAME fails when one of its drivers accepts a mutation, times out or dies by a signal,
 # and names each planted run whose own process ended with anything but 0, and with what it ended.
 MUTANTS_AT_ONCE := 12
 define verify_packages
@@ -344,7 +345,11 @@ define verify_packages
   pool=; pooled() { dd bs=1 count=1 <&9 > /dev/null 2>&1; { ( "$$@" ) || : > "$$work/$$1.failed"; printf . >&9; } & pool="$$pool $$!:$$1:$$2"; }; \
   drained() { unwell=; for p in $$pool; do r=0; wait "$${p%%:*}" || r=$$?; [ "$$r" = 0 ] || { unwell=yes; echo "packages: the planted run $${p#*:} (process $${p%%:*}) ended with $$r"; }; done; pool=; [ -z "$$unwell" ] && [ ! -e "$$work/$$1.failed" ]; }; \
   refused_program() { language=$$1; mutation=$$2; shift 2; status=0; \
-    perl -e '$$p = fork; defined $$p or exit 125; if (!$$p) { exec @ARGV; exit 127 } $$SIG{ALRM} = sub { kill 9, $$p; waitpid($$p,0); exit 124 }; alarm 40; waitpid($$p,0); exit(($$? & 127) ? 128 + ($$? & 127) : $$? >> 8)' "$$@" > "$$d/refusal.out" 2>&1 || status=$$?; \
+    perl -MPOSIX=WNOHANG -e '$$p = fork; defined $$p or exit 125; if (!$$p) { exec @ARGV; exit 127 } $$began = time; \
+      while (1) { for (1 .. 20) { $$r = waitpid $$p, WNOHANG; $$s = $$?; last if $$r; select undef, undef, undef, 0.05 } last if $$r; \
+        $$waited = time - $$began; $$used = 0; $$used = $$used * 60 + $$_ for split /[:-]/, `ps -o time= -p $$p`; \
+        if ($$used > 40 || $$waited > 600) { kill 9, $$p; waitpid $$p, 0; printf "stopped after %.0f s of the processor and %d s by the clock\n", $$used, $$waited; exit 124 } } \
+      exit(($$s & 127) ? 128 + ($$s & 127) : $$s >> 8)' "$$@" > "$$d/refusal.out" 2>&1 || status=$$?; \
     case "$$language/$$status" in Go/1|Go/2|Rust/1|Rust/101|TypeScript/1) return 0;; esac; \
     echo "packages: $$language mutation $$mutation needed a refusal, got status $$status"; head -c 320 "$$d/refusal.out"; return 1; }; \
   packages=$$(compiled all | cut -f1 | tr '\n' ' '); test -n "$$packages" || { echo "the packages written for the compilers were not answered (saved(\"compiled\"))"; exit 1; }; \
