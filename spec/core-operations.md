@@ -1484,6 +1484,13 @@ An argument that may give several answers is bound before the call, so each of t
 `ground/value-calls.ck` and `ground/method-calls.ck` run code and walker beside each other over
 what is called, how the call stands in its body and what is given.
 
+Form and NUMS share the argument spread recipe in `form/spread.ck`. Each loader binds
+it in its own layer so the target can see the other definitions there. The numeric
+entry `nums.spread` forwards existing calls to `op.spread`. The ARM64 compiler checks
+the recipe visible to the caller before specializing it. A replacement stays with
+the walker. `ground/nums-compiled.ck` exercises a replacement and checks that native
+input validation observes a change to a held value.
+
 On ARM64, pushed calls and yielding recipes reserve space for the return PC and continuation
 pointers. The compiler moves locals that overlap those slots above them and allocates temporary
 values after the locals. The frame must fit both. The argument mask still describes arguments.
