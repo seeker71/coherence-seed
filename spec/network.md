@@ -203,6 +203,10 @@ What differs from the Python service:
 
 ### Keys
 
+**What is shared here is tended by everyone.** Whoever has a name here, by a key or a `claim_token`, may refine any public node or idea and may join or part public nodes, whoever made them. Two things stay with the
+person they belong to: a contributor's own profile, and what is said in that person's name. Your name goes with each change, and the state before it is kept beside it. A parted edge comes back whole in the answer,
+so sending it to `POST /api/edges` joins it again. For a node, whoever runs the service finds the earlier state in `graph_node_revisions`; sending its values with `PATCH` brings it back, and that is a change like any other.
+
 **A proof is believed, a claim never.** Every route that writes asks one place who the request proves to be: `network.proven-names`, with `network.operator?` beside it.
 A proof is a contributor's key (`Authorization: Bearer` or `X-API-Key`), that contributor's `claim_token` (a member of the body, or `X-Claim-Token` where there is no body; the body goes first),
 or the operator's key and the admin's key. A name, a mail address, a wallet, a public key, a device, an `author_id` and `X-Contributor-Id` are claims: they are kept as such, and open nothing.
@@ -213,7 +217,7 @@ Python service writes, so a key given by either one is taken by the other. Only 
 in the one answer that gives it, and nowhere else.
 
 A name nobody has yet is given to whoever asks first. It is held as soon as a key or a row is here under it, with or without `contributor:` before the id and
-whatever the case of its letters. A new name holds no `/`, `:`, `,` or backslash, and `system`, `operator`, `admin`, `anonymous` and `coherence` are kept for the service. A name whose contributor is
+whatever the case of its letters. One address belongs to one node: what is already the `slug` or `presence_slug` of a node is no new name (409), and neither is it the id of a new idea. A new name holds no `/`, `:`, `,` or backslash, and `system`, `operator`, `admin`, `anonymous` and `coherence` are kept for the service. A name whose contributor is
 here without a key is given only to who shows the `claim_token` that [graduate](#people) gave, or `NETWORK_ADMIN_KEY` in `X-Admin-Key`; anyone else is told 409, and how to claim it.
 Python gives such a name to whoever asks. Once there is a key, another key needs one of that name that still stands, or the admin's. A name whose keys were all taken back stays held.
 A person sees and takes back only keys of their own name; the key of another is answered 404.
@@ -235,7 +239,7 @@ What differs from the Python service:
 
 ### People
 
-`network/weave.ck` writes the people of the network. `graduate` makes a contributor of a visitor, with an id from the name and the device. The answer holds a `claim_token`, which is kept only as a digest
+`network/weave.ck` writes the people of the network. Whichever route brings somebody new, the row is made in one place, `network.person-arrives`, alone with the name. `graduate` makes a contributor of a visitor, with an id from the name and the device. The answer holds a `claim_token`, which is kept only as a digest
 and proves that contributor from then on. Who sends a proof is told their own id. Without one there is always somebody new, also for a name, a device or an address that is here already:
 the id then ends in letters of its own. An address, a public key and a wallet are kept as `unverified` and shown by no route. Python answers with the contributor who has that address.
 
@@ -245,21 +249,21 @@ The routes that show nodes leave out `email`, `unverified` and `claim_digest`; P
 
 ### Joining and refining
 
-`network/ties.ck` writes edges and changes nodes. Each route asks for a proof (401), and then whose the thing is (403):
+`network/ties.ck` writes edges and changes nodes. Each route asks who you are (401 without a proof):
 
-| what | who may |
+| what | who |
 |---|---|
-| `POST /api/edges` | anyone proven; from a contributor only that contributor |
-| `DELETE /api/edges/{edge_id}` | who made it, or the contributor it starts at |
+| `POST /api/edges` | anyone with a name here; an edge that starts at a contributor is that person's own word |
+| `DELETE /api/edges/{edge_id}` | anyone with a name here; an edge that starts at a contributor is parted by that person or by who made it |
 | `POST`, `DELETE /api/inspired-by` | the contributor it starts at; `DELETE` also who made it |
-| `PATCH` of a contributor | that contributor |
-| `PATCH` of another node, or of an idea | who made it |
+| `PATCH` of a contributor | that person; one nobody has claimed yet (`claimed` is false) is tended by anyone with a name here |
+| `PATCH` of another node, or of an idea | anyone with a name here |
 
-The operator and the admin may do each of these. A maker is kept as the whole node id (`created_by` of an edge, `made_by` of an idea). What Python wrote there is a claim of the sender and is not believed,
-so older edges and nodes are for the operator, and for whom an edge starts at.
+What is somebody else's own is answered 403; the operator and the admin may do each of these. A maker is kept as the whole node id (`created_by` of an edge, `made_by` of an idea).
 
 A private kind (`NETWORK_PRIVATE_TYPES`, and every kind that begins with `household` or `grocery` and `service_request`, also when the setting leaves one out) is told as one that is not there, by reads and writes alike (`network.closed-type`).
-The properties sent with `PATCH` are laid over those kept; together they have at most 65,536 octets. What the keys, the claims and the cleaning read (`network.guarded-names`) cannot be sent.
+The properties sent with `PATCH` are laid over those kept; together they have at most 65,536 octets. What the keys, the claims and the cleaning read (`network.guarded-names`) is kept as it is: sent back unchanged it is passed over, and with another value it is 422.
+A node is found by its id or its `slug`, as by `GET`. An address that belongs to another node is 409. What changes nothing writes nothing: the answer is 200 with the node as it stands, and `1.0` and `1` are one number.
 The row as it was before each change goes to `graph_node_revisions` in the same transaction, with the names of what changed; Python keeps the row as it is afterwards. The answer to a removed edge holds the whole edge.
 
 `POST /api/inspired-by` keeps the name as given and does not look for it on the web, as Python does, so `presences` and `creations` are empty and the weight is 0.4. A name that is here already
@@ -267,14 +271,14 @@ is met again, whatever its letters' case. It does not attune the node to concept
 
 ### Ideas, voices and arrivals
 
-`network/planting.ck` keeps ideas. Anyone may offer one, as in Python; its id has letters, digits, `-`, `.` and `_` only, so that no idea can stand where a contributor would. With a proof its maker is kept, who may change it.
+`network/planting.ck` keeps ideas. Anyone may offer one, as in Python; its id has letters, digits, `-`, `.` and `_` only, so that no idea can stand where a contributor would. With a proof its maker is kept, and anyone with a name here may [refine it](#joining-and-refining).
 The answer is the node of the idea; the scores are in `GET /api/ideas/{idea_id}`. `interfaces`, `tags`, `open_questions` and the check of a pillar are left out.
 
-`network/voicing.ck` keeps voices, reactions and messages. An `author_id` is kept only with that contributor's proof; otherwise the words are kept under the name given, without an id, and the answer is 201 all the same. Who speaks without an `author_id` and without a proof
+`network/voicing.ck` keeps voices, reactions and messages. An `author_id`, with or without `contributor:` before it, is kept as that person's id with that contributor's proof; otherwise the words are kept under the name given, without an id, and the answer is 201 all the same. Who speaks without an `author_id` and without a proof
 becomes a [contributor](#people) by name and device when nobody is here under that id, and the answer holds the `claim_token` once. A reaction to a concept, an idea, a spec, a contributor, a community, an asset or a voice asks that it is here (404); the
 other kinds are pages without a row, and nothing is looked for. A message needs a proof. A `from_node` that names a contributor or the service itself needs that one's (403); a machine's name is kept with anyone's. `sent_by` in the payload tells who was proven, whatever was sent there.
 
-`network/interest.ck` keeps who feels drawn: a node of the kind `interested-person`, a contributor as `graduate` makes one, and an edge to each role whose concept is here. That kind is private besides those of `NETWORK_PRIVATE_TYPES`
+`network/interest.ck` keeps who feels drawn: a node of the kind `interested-person`, a contributor as `graduate` makes one, and an edge to each role whose concept is here. Without `consent_share_name` the contributor is called `someone`, in the name and in the id. That kind is private besides those of `NETWORK_PRIVATE_TYPES`
 (`network.kinds-apart`), so no route for nodes and edges shows it. Python's shows these people with address, place and message whatever they consented to.
 
 ### What is cleared away
