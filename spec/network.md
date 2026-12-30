@@ -26,7 +26,8 @@ Then open `http://127.0.0.1:8010/substrate/form`.
 | `GET` and `POST /api/federation/nodes`, `GET /api/federation/nodes/count` | the machines that lend a hand; one makes itself known; how many there are |
 | `GET /api/federation/nodes/{node_id}/messages` | what was written to a machine or to all, which counts as read from then on unless `mark_read=false` |
 | `GET /api/workspaces`, `/api/workspaces/{workspace_id}`, `/api/workspaces/{workspace_id}/vitality` | the workspaces, one of them, its vitality |
-| `GET /api/health`, `/api/native/health`, `/api/health/pulse`, `/api/ready` | whether the database answers and holds the graph tables; `/api/ready` answers 503 until it does |
+| `GET /api/health`, `/api/native/health`, `/api/health/pulse`, `/api/ready` | whether the database answers and holds the graph tables, with the version and how long the worker that answers has run; 503 and `degraded` when it does not; `/api/ready` answers 503 until it does |
+| `GET /api/substrate/cell/{domain}/{name}` | one named cell with the numbers of its blueprint, its base, and the recipes that read and make it; the name may hold slashes |
 | `GET /api/health/persistence`, `/api/health/db-contention` | the tables the service rests on; the oldest transaction and the waiters on locks |
 | `GET /api/pulse/self`, `/api/pulse/now`, `/api/pulse/peers` | the breath of this instance and the last one held of each peer |
 | `GET /api/substrate/lattice/stats` | counts of cells, recipes and blueprints |
@@ -89,7 +90,9 @@ The routes ask what Coherence Network's own native routes ask. The paths under `
 service answers, such as `/api/ideas/progress`, are rows of `network.elsewhere`, looked at before `{idea_id}`. `/api/providers/stats` reads
 measurements that the other service keeps in files, and `/api/inventory/system-lineage` the files of its specs; both stay there. `/api/profile/{entity_id}`
 tells a hash that `/verify` and `/sign` work out again from what that process holds, so the profile stays beside them. Every other request, of any method, is handed to
-the service `NETWORK_UPSTREAM` names, so one address answers for both. Without that setting it is answered 404.
+the service `NETWORK_UPSTREAM` names, so one address answers for both.
+Without that setting nothing is handed on: a path this service does not know is answered 404, a known path with a method it does not take 405 with the methods it takes in `Allow`,
+and a question only another service could answer 501. `OPTIONS` names the methods of each path this service answers, from the same table (`network.ways-here`), and any origin may ask.
 
 | Status | Its reason |
 | --- | --- |
@@ -126,9 +129,8 @@ What is still to come is in `make ask Q='saved("open-gaps")'`.
 - A contributor without a stored id has one worked out from the name, the same each time. Python makes up another for each answer.
   Contributors, assets and contributions tell when they were stored, where Python tells the moment of the question.
 - The log of a task comes from its row. Python looks first for a file on its own disk.
-- What a runner tells of its work is held in the memory of the Python process. So `/api/agent/tasks/active` and `/activity` are answered
-  here, as empty, while no task is stored, and go to `NETWORK_UPSTREAM` once there is one. An idea through a lens this service does not
-  know goes there too. The header `X-Live-Mark`, by which a page asks Python whether anything moved, is not sent here.
+- What a runner tells of its work is held in the memory of the Python process. No runner tells
+  this service anything, so `/api/agent/tasks/active` and `/activity` are empty here. The header `X-Live-Mark`, by which a page asks Python whether anything moved, is not sent here.
 - Who is present is held by one process here, for at most 10,000 heartbeats in all; past that a new one is answered 503 until older
   ones are over, while those already counted go on. So one client that makes up visitors can fill it for a while. The name of what is
   met has 512 octets at most. Those the other service was told of are not known here.
@@ -137,7 +139,7 @@ What is still to come is in `make ask Q='saved("open-gaps")'`.
 - `/api/runtime/events` reads the newest 5000 events as Python does, which keeps what it read for 45 seconds; here each request asks.
 
 - The flow of an idea is told from the rows of the moment; Python keeps an answer for 30 seconds and more. All ideas at once, an idea
-  nobody stored, more than 200 files of evidence, and any flow once contributions or evidence are stored in the database, go to `NETWORK_UPSTREAM`.
+  nobody stored, more than 200 files of evidence, and any flow once contributions or evidence are stored in the database, go to `NETWORK_UPSTREAM`; without it they are answered 501.
 - The pages of the vision are made of all nodes that name them, where Python looks among the 500 of each type that changed last. A property that is no text
   is told as JSON writes it (`true`, not `True`).
 - The news is put in order by the moment it was published, where Python compares the dates as they are spelled. `refresh=true` asks no source. An order by a
@@ -152,8 +154,8 @@ What is still to come is in `make ask Q='saved("open-gaps")'`.
 - An organ of the mesh is told by the newest it said, and the one heard last comes first. Python goes on to the older events, so there the
   oldest one it looks at counts, and is the time the organ was seen.
 
-- `/api/federation/nodes` is answered here while no task is stored. What each machine did for the tasks is in the memory of the Python
-  process, so with tasks the request goes to `NETWORK_UPSTREAM`. The machines come in the order they were first known.
+- `/api/federation/nodes` tells every machine as idle: what each did for the tasks was in the memory of the Python process.
+  The machines come in the order they were first known.
 - `limit` counts the unread messages of a machine, so poll after poll reaches the oldest. Python takes the newest `limit` first and leaves out
   the read ones after, so an unread message behind them is never shown.
 - A message written with `POST /api/federation/nodes/{node_id}/messages` is kept as a row and found by the readers of messages. It is not put into the graph of recipes on a disk, so the answer has no `graph_ack`,
@@ -303,6 +305,7 @@ They are read from the environment. A wrong one ends the start with its name, an
 | `NETWORK_RETENTION_DAYS` | after how many days what belongs to nobody is [cleared away](#what-is-cleared-away), 0 to 36500; it needs `NETWORK_WRITES` | `0`: everything is kept |
 | `NETWORK_SPARK` | the folder a resident model takes requests from, the `QWEN_DIR` of [`make qwen-serve`](qwen.md) | the page of a wish says the model is asleep |
 | `NETWORK_INSTANCE` | the name this instance gives in its pulse | `local` |
+| `NETWORK_VERSION` | the name of what runs here, told by `/api/health` | none: `null` |
 | `NETWORK_PRIVATE_TYPES` | the node types no route shows, as a JSON list | `["grocery_spend","household_gathering","household_member","household_place","service_request"]` |
 
 The list names what belongs to the household and the groceries: the nodes of a household's members hold their tokens. A list given
@@ -533,7 +536,7 @@ One more worker holds the playground and who is present, since what one request 
 others hand it those requests over a port only this machine reaches.
 Each data worker builds the same playground route table without the atlas payload. When no
 upstream is configured and neither table matches, the worker can answer 404 locally and
-reuse a persistent connection. HEAD and OPTIONS still go through the playground on a data
+reuse a persistent connection. HEAD goes through the playground on a data
 route miss so that the owner can handle those methods. A full relay queue rejects handoffs
 with 503 while local misses still receive 404.
 
