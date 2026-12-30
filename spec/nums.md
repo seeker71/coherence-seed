@@ -4036,6 +4036,51 @@ has no value. A non-indexable receiver faults with `e.kind`. The language row
 string literals into parenthesized concatenations between complete UTF-8
 characters and escape sequences. Comment continuations stay inside the comment.
 
+### Where does the compiler spend its work?
+
+Use `make -s profile-shared` for package totals, then ask
+`make -s profile-lowering` for individual sites. To inspect just the
+compiler in a fresh environment, use
+
+```sh
+printf '?nums/compile.ck\n' | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-package-measure.ck
+```
+
+Each tab-separated line names the package, zero-based body position,
+lower or reuse, elapsed nanoseconds, dependency reads including repeats,
+replay steps, owner, method (a dash for a function), then the site, plan
+and dependency chain IDs. Earlier sites can supply plans. A site timing
+covers lookup and lowering. It excludes replay, formatting and the fresh
+lowering comparison. These checks can affect later timings. Compare
+several runs and keep the package order with a measurement.
+
+`(nums.measure-lowering site)` takes a body site from
+`(nums.body-sites package yes)`. The sample keeps the site, whether it
+required fresh work, elapsed time, actual inputs and replay. Follow
+the replay to see the source, rule, operands and emitted node for each
+step. The query checks the plan against fresh lowering and the reads
+against replay. It populates the ordinary plan history. Ordinary builds
+do not collect these samples.
+
+On Apple silicon, `make -s profile-compiler` runs the native compiler on
+the declarations in `ground/nums-compiler-cases.ck`. Each CSV row gives
+the time and retired instructions for obtaining code, the time for a
+typed call and IDs for the declaration, code, answer, execution and
+compiler inputs. Counters come from the Darwin process sampler. Startup
+is outside the measurement. Each case runs once, with the compiler
+environment shared in row order. The comparison forces the reference
+call tree through frames, requires an answer, checks the code against
+the execution record and refuses a native fallback. Compare code and
+answers across builds. The execution and inputs can change with the
+compiler.
+
+The AArch64 compiler walks the pending functions by cursor. A duplicate
+or a function with no callees advances the cursor. New callees follow
+the remaining queue. The comparison checks the order on a shared callee
+reached both directly and through another function. During assembly,
+encoded words pass through while labels and jumps still use the layout
+and displacement rules.
+
 ### Asking the compiler about shared plans
 
 Run `make -s bench-shared` to time an initial build, a repeated build
