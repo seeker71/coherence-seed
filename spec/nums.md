@@ -4246,9 +4246,20 @@ lists, missing and repeated names, false and zero values.
 The AArch64 compiler walks the pending functions by cursor. A duplicate
 or a function with no callees advances the cursor. New callees follow
 the remaining queue. The comparison checks the order on a shared callee
-reached both directly and through another function. During assembly,
-encoded words pass through while labels and jumps still use the layout
-and displacement rules.
+reached both directly and through another function.
+
+During AArch64 label placement, a mark records the current instruction
+position without consuming a word. An encoded word or a jump consumes one
+position. When the following item is already encoded, the compiler scans
+to the next structured item or the end and advances by the span length.
+This keeps jumps and labels on the ordinary path and avoids a recursive
+call for each word in a run.
+
+Before invoking a sampled AArch64 program, the compiler profile walks the
+captured assembly one item at a time. It checks the final position,
+each label's last recorded offset and the packed bytes against the
+published program. Synthetic inputs exercise nonzero starts, repeated
+and adjacent labels, jumps, trailing words and wrapping positions.
 
 ### Asking the compiler about shared plans
 
