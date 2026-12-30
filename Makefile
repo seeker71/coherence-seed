@@ -241,6 +241,12 @@ header: ck
 # nums/kinds.ck is its answer, and that the key moves with a node file and with ck.
 KINDS := nums/kinds.ck
 kinds: $(KINDS)
+.PHONY: profile-kinds
+profile-kinds: ck
+	@set -eu; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; ulimit -s 65520; \
+	  $(KIND_FILES) >"$$work/files"; \
+	  printf 'rounds\n%s/files\n' "$$work" | CK_MEMORY_BYTES=1073741824 ./ck text nums/kind-check.ck
+
 $(KINDS): ck $(filter-out ./nums/kinds.ck,$(shell $(FIND_NODES) -print))
 	@set -eu; $(SAID) ulimit -s 65520; export CK_MEMORY_BYTES=1073741824; \
 	  work=$$(mktemp -d .ck-kinds.XXXXXXXX); trap 'rm -rf "$$work"' EXIT; \
