@@ -14,6 +14,7 @@ Then open `http://127.0.0.1:8010/substrate/form`.
 | --- | --- |
 | `GET /api/ideas`, `/api/ideas/{idea_id}`, `/api/ideas/resonance` | ideas ranked and paged, one idea, the ideas active in a window of hours |
 | `GET /api/graph/nodes`, `/api/graph/nodes/{node_id}`, `/api/graph/nodes/count` | nodes by type, phase, words and workspace; one node by id or slug; counts by type |
+| `GET /api/graph/nodes/{node_id}/revisions` | what a node was before each of its changes, newest first: [its history](#what-a-node-was) |
 | `GET /api/ideas/{idea_id}/children`, `/api/ideas/{idea_id}/activity`, `/api/ideas/{idea_id}/specs` | what belongs to an idea: the ideas under it, what happened to it, its specs |
 | `GET /api/edges`, `/api/edges/{edge_id}`, `/api/graph/nodes/{node_id}/edges`, `/api/concepts/{concept_id}/edges` | edges by type and end, one edge, the edges at a node, each with a few words of the nodes it joins |
 | `GET /api/concepts/{concept_id}`, `/api/concepts/domain/{domain}` | one concept with its story, the concepts of a domain |
@@ -68,7 +69,7 @@ Then open `http://127.0.0.1:8010/substrate/form`.
 | `GET` and `POST /spark`, `GET` and `POST /spark/{tag}`, `GET /spark/{tag}/still` | [a wish](#a-wish): the page it is written on, the wish sent, looked at, forgotten |
 | `POST /api/onboard`, `POST` and `GET /api/auth/keys`, `DELETE /api/auth/keys/{key_id}`, `GET /api/auth/whoami` | [a contributor's keys](#keys): asked for, listed, taken back, and who a key says is here |
 | `POST /api/contributors/graduate`, `POST /api/contributors/claim-by-identity` | [a visitor becomes a contributor](#people), and is found again |
-| `POST /api/edges`, `DELETE /api/edges/{edge_id}`, `PATCH /api/graph/nodes/{node_id}` | [joining and refining nodes](#joining-and-refining), with a contributor's key |
+| `POST /api/edges`, `DELETE /api/edges/{edge_id}`, `PATCH /api/graph/nodes/{node_id}`, `POST /api/graph/nodes/{node_id}/revisions/{revision_number}/restore` | [joining and refining nodes](#joining-and-refining), with a contributor's key |
 | `POST /api/inspired-by`, `DELETE /api/inspired-by/{edge_id}` | who inspired a contributor, by name |
 | `POST /api/ideas`, `PATCH /api/ideas/{idea_id}` | [an idea kept, and changed](#ideas-voices-and-arrivals) |
 | `POST /api/concepts/{concept_id}/voices`, `POST /api/reactions/{entity_type}/{entity_id}`, `POST /api/federation/nodes/{node_id}/messages` | a voice, a reaction and a message kept |
@@ -115,7 +116,10 @@ What is still to come is in `make ask Q='saved("open-gaps")'`.
 
 ### Where the answers differ from the Python service
 
-- A name written in another language is that service's own work: a request with `lang` or `Accept-Language` for one goes to
+- `/api/concepts`, `/api/concepts/domain/{domain}` and `/api/concepts/{concept_id}` tell `name` and `description` in the language of `lang`, else in the first one of
+  `Accept-Language` that is among `network.tongues`, from the `canonical` row of `entity_views`; without one they come as they were written. Python has a missing wording made by a machine.
+  One concept asked for without a language comes in the one it was last written in, as in Python, and `language_meta` says which.
+- Elsewhere a name written in another language is that service's own work: a request with `lang` or `Accept-Language` for one goes to
   `NETWORK_UPSTREAM`.
 - `/api/graph/nodes/{node_id}/edges` takes an old name of a node as well as its present one. The Python service looks for old names
   too, in a way that finds none in PostgreSQL.
@@ -169,7 +173,7 @@ What is still to come is in `make ask Q='saved("open-gaps")'`.
   so one a part of a second later is later; Python leaves that to the rules of the database.
 
 - Traces of visits, the nodes whose id begins with `anonymous-meeting:`, are in no list, count, search or neighbourhood (`network.gathered?`), as in Python's list. One of them is told by its id.
-- The concept, scene and story lists answer in English whatever `lang` says. `/api/concepts/stats` tells `user_edges` and `user_concepts` as 0, since no route makes them.
+- The scene and story lists answer in English whatever `lang` says. `/api/concepts/stats` tells `user_edges` and `user_concepts` as 0, since no route makes them.
 - `/api/resolve/query` looks for up to eight telling words of the question inside the name, the words, the story, the tagline and the note of a node, so `sing` is met in `singing`. Two of them have to be there, or
   the only one. Python takes whole words, asks for two also of a question with one, and reads what a presence has made as well.
 - A place that is not here, or is private, answers with no name and no presences. A presence whose node is not here is left out.
@@ -205,7 +209,7 @@ What differs from the Python service:
 
 **What is shared here is tended by everyone.** Whoever has a name here, by a key or a `claim_token`, may refine any public node or idea and may join or part public nodes, whoever made them. Two things stay with the
 person they belong to: a contributor's own profile, and what is said in that person's name. Your name goes with each change, and the state before it is kept beside it. A parted edge comes back whole in the answer,
-so sending it to `POST /api/edges` joins it again. For a node, whoever runs the service finds the earlier state in `graph_node_revisions`; sending its values with `PATCH` brings it back, and that is a change like any other.
+so sending it to `POST /api/edges` joins it again. For a node, everyone can see [what it was](#what-a-node-was), and whoever may tend it can bring that back; that is a change like any other.
 
 **A proof is believed, a claim never.** Every route that writes asks one place who the request proves to be: `network.proven-names`, with `network.operator?` beside it.
 A proof is a contributor's key (`Authorization: Bearer` or `X-API-Key`), that contributor's `claim_token` (a member of the body, or `X-Claim-Token` where there is no body; the body goes first),
@@ -265,6 +269,16 @@ A private kind (`NETWORK_PRIVATE_TYPES`, and every kind that begins with `househ
 The properties sent with `PATCH` are laid over those kept; together they have at most 65,536 octets. What the keys, the claims and the cleaning read (`network.guarded-names`) is kept as it is: sent back unchanged it is passed over, and with another value it is 422.
 A node is found by its id or its `slug`, as by `GET`. An address that belongs to another node is 409. What changes nothing writes nothing: the answer is 200 with the node as it stands, and `1.0` and `1` are one number.
 The row as it was before each change goes to `graph_node_revisions` in the same transaction, with the names of what changed; Python keeps the row as it is afterwards. The answer to a removed edge holds the whole edge.
+
+### What a node was
+
+`GET /api/graph/nodes/{node_id}/revisions` tells the changes of a node with `limit` (20, at most 100) and `offset`: `revision_number`, `captured_at`, `author` (null when nobody knows), `fields_changed` and `snapshot`.
+`snapshot` is the state before that change, with the fields `GET` of the node shows and no others. A row of Python holds the state after its change (its id is a UUID with hyphens, `network.kept-after?`), so
+the state before is taken from the row of the number below it. Where that one is not there, as before the first, `snapshot` is null.
+
+`POST .../revisions/{revision_number}/restore` brings that state back: name, description, phase and properties, also taking out what came later. It needs no body. It goes the way of `PATCH`: whoever may refine
+the node may do it, their name is kept with it, and the state it replaces is one more revision, so it can be undone the same way. What `PATCH` may not change stays as it is now. A snapshot that is null is 409,
+and so is an address that belongs to another node by now.
 
 `POST /api/inspired-by` keeps the name as given and does not look for it on the web, as Python does, so `presences` and `creations` are empty and the weight is 0.4. A name that is here already
 is met again, whatever its letters' case. It does not attune the node to concepts anew.
