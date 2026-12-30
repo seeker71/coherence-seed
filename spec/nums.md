@@ -1914,6 +1914,32 @@ The following paths run on that catalogue. The ground programs with the prefix
   counts compiler calls across unrelated edits, callee replacement and rollback.
   It also checks an indirect caller and a call whose missing target appears.
 
+Both CPU backends run `run.optimize` on a declaration before emission.
+It admits a single return over signed 32- or 64-bit parameters of one kind.
+Parameter reads, addition, subtraction, multiplication and calls whose bodies
+and arguments pass the same test are pure here. A cycle, a conversion, a
+possible effect or an unknown operation leaves the declaration to the ordinary
+compiler. Calls by ID go through `run.call-target` even when inlined.
+
+Within the pass, an expression and its argument values identify a computation.
+The index follows digest bits and checks the whole key. Its entries leave with
+the pass. Equal addends share one scaled expression. Positive constant factors
+combine only while the coefficient fits a signed 32-bit immediate. An inlined
+result can add at most one operand to the weight of its inputs. Commutative
+operations evaluate the side needing more registers first. Arm uses its existing
+depth-indexed register bank. The x86 scalar emitter can keep a left result in
+R11 across a right expression using RAX and R10. A tree needing more registers
+can still take the procedure path.
+
+For ahead-of-time preparation, call `(run.compile-unit entries)` with an ordered
+list of registered IDs in a start. It returns the corresponding artifacts when
+every entry has native code. The same publications serve later `run.code-of`
+lookups. A restart can reuse the prepared code when that start qualifies for a
+[saved image](framebuffer.md). Replacement still checks the original reads.
+The artifacts describe a compilation and are never an unchecked way to install
+executable bytes. `ground/nums-compiled.ck` compares execution with frames,
+checks replacement after preparation and exercises expression sharing.
+
 `run.explain-code` takes an entry registered by `run.declare`. For a native
 program it returns a `nums.artifact` node. The entry stays fixed. Content
 identifies the source declaration. The semantic digest covers the declaration and
