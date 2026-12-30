@@ -1508,7 +1508,10 @@ For a successful unit it examines the normalized descendants once and requests s
 entries for calls removed by normalization, since the walker can still take those paths.
 The IDs scanned inside units and the IDs tried for standalone entry are separate sets.
 A shared callee can still be inlined into more than one caller.
-A plain list requests specific attachments.
+A plain list requests specific attachments. On ARM64 both direct request forms include
+reachable method implementations. A caller outside that forward path needs its own
+request. The watcher supplies a recipe for its roots and can also include callers
+of methods reached from those roots.
 
 When a prepared recipe resolves a callable, a numeric ID can go straight to its
 binding. A nested call to `nums.search-function` hands construction of a new recipe
