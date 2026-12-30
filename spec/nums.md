@@ -1883,6 +1883,15 @@ The following paths run on that catalogue. The ground programs with the prefix
     startup install the optimizer when the recorded work pays for it.
     The NUMS compiler comparison checks this separation against floating-point
     dispatch and compares installed reductions with their interpreted results.
+    Form also limits which local closures it specializes at a dynamic
+    call. It counts captured arguments together with supplied arguments.
+    For a leading local binding it looks for a matching first local slot.
+    For a body without local bindings it checks that the supplied slots
+    cover the argument reads. Other bodies keep the general set of choices.
+    A skipped specialization leaves the ordinary call available. An unused
+    argument may be absent, and a missing argument still faults when read.
+    This keeps the binary floating-point handlers out of the unary backend
+    call in `run.machine` while preserving them for `run.math`.
   - The encoder's `encode`, `pieces`, `invert` and `bytes`, the runtime's number of a literal
     and its float encoder reach the package as `Services`, which `nums/run.ck` hands to
     `jit.setup` with the runtime's tables of operators, compound writes and steps.
@@ -1964,8 +1973,10 @@ The following paths run on that catalogue. The ground programs with the prefix
   Wider calls bind from left to right, extending the list once per pair
   and once for any last operand. A missing answer or fault stops the call.
   In reference mode `run.enter` goes straight to frames. Otherwise it
-  passes a current native value directly to `run.finish-entry`. For a
-  miss or a nonanswer it shares `run.resolve-attempt` with `run.attempt`.
+  checks the current attempt with `run.returned?`. Form can install the
+  nonempty check and status comparison together. A native value passes
+  directly to `run.finish-entry`. For a miss or a nonanswer it shares
+  `run.resolve-attempt` with `run.attempt`.
   Only an empty attempt requests a lookup and invocation.
   `run.machine-inputs` converts arguments in order against the signature
   using the same slot conversions as frames. A plain `int` parameter accepts
