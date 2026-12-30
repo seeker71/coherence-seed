@@ -1783,12 +1783,15 @@ UNITS := $(sort recheck ground-isolated ground-isolated-slow ground-files ground
 run_dir = t=$$(if [ "$$(uname -s)" = Darwin ]; then mktemp -d /tmp/ck.XXXXXX; else mktemp -d; fi) || exit 1; live() { awk '/^done /{d[$$2]=1;next} /^[0-9]/{p[NR]=$$1} END{for(i in p) if(!(p[i] in d)) print p[i]}' "$$1"; }; $(call guard,$$t) trap 'for g in $$(live "$$t/groups" 2>/dev/null); do kill -KILL -- -$$g 2>/dev/null; done; kill $$(cat "$$t/run.pid" 2>/dev/null) 2>/dev/null; rm -rf "$$t"' EXIT; trap 'exit 1' INT TERM;
 pace_sampler = ref=$$(cat "$(VERDICTS)/pace" 2> /dev/null); (perl -MTime::HiRes=time,sleep -e '($$f, $$p, $$ref) = @ARGV; $$s = $$last = time; $$paced = 0; while (kill 0, $$p) { $$a = time; system $$^X, "-e", q{$$x = 0; $$x += $$_ for 1 .. $(PACE_WORK)}; last if $$?; $$now = time; $$d = $$now - $$a; (undef,undef,$$u,$$k) = times; $$cpu = $$u + $$k - $$prior; $$prior = $$u + $$k; $$cpu = $$d if $$cpu <= 0 || $$cpu > $$d; $$base = $$ref > 0 && $$ref < $$cpu ? $$ref : $$cpu; $$paced += ($$now - $$last) * $$base / $$d; $$last = $$now; open F, ">>", $$f or exit; printf F "%.3f %.3f %.4f\n", $$now - $$s, $$paced, $$cpu; close F; sleep 2.4 }' "$$t/pace" $$$$ "$${ref:-0}" > /dev/null 2>&1 &);
 define run_open
-run=/ck.run.$$$$; prev=$$(cat $(2) 2> /dev/null); [ -z "$$prev" ] || $(call fb,list) 2> /dev/null | grep -q "^$$prev  pid " || $(call fb,drop "$$prev") 2> /dev/null; (CK_FB=$$run CK_MEMORY_BYTES=268435456 ./ck run ground/run.ck > "$$t/run.out" 2>&1 & echo $$! > "$$t/run.pid"); echo $$run > $(2); \
+run=/ck.run.$$$$; prev=$$(cat $(2) 2> /dev/null); [ -z "$$prev" ] || $(call fb,list) 2> /dev/null | grep -q "^$$prev  pid " || $(call fb,drop "$$prev") 2> /dev/null; opened=$$(date +%s); \
+  ( { CK_FB=$$run CK_MEMORY_BYTES=268435456 ./ck run ground/run.ck > "$$t/run.out" 2>&1 & echo $$! > "$$t/run.pid"; status=0; wait $$! || status=$$?; echo $$status > "$$t/run.status"; } > /dev/null 2>&1 & ); \
+  until [ -s "$$t/run.pid" ]; do sleep 0.01; done; echo $$run > $(2); \
+  how() { sleep 0.2; echo "status $$(cat "$$t/run.status" 2> /dev/null || echo unknown) (over 128: the signal that ended it), $$(( $$(date +%s) - opened )) s after its start and $$n looks for its region"; }; \
   ask() { printf '%s\n%s' $$run "$$1" | ./ck text region/ask.ck region/all.ck 2> /dev/null; }; \
   n=0; until $(call fb,show $$run) > /dev/null 2>&1 || [ $$n -gt 200 ]; do \
-    if ! kill -0 "$$(cat "$$t/run.pid")" 2>/dev/null; then cat "$$t/run.out" >&2; exit 1; fi; \
+    if ! kill -0 "$$(cat "$$t/run.pid")" 2>/dev/null; then echo "$(1): the run $$run ended before its region was seen, with $$(how); it said:" >&2; cat "$$t/run.out" >&2; exit 1; fi; \
     n=$$((n+1)); sleep 0.05; done; \
-  begun=$$(ask yes | tr -d '\n'); case "$$begun" in '(list "node"'*) ;; *) ended=ended; ! kill -KILL $$(cat "$$t/run.pid") 2> /dev/null || ended="did not start"; $(call fb,drop $$run) 2> /dev/null; \
+  begun=$$(ask yes | tr -d '\n'); case "$$begun" in '(list "node"'*) ;; *) ended="ended with $$(how)"; ! kill -KILL $$(cat "$$t/run.pid") 2> /dev/null || ended="did not start in $$(( $$(date +%s) - opened )) s"; $(call fb,drop $$run) 2> /dev/null; \
     echo "$(1): the run $$run ($$(cat "$$t/run.pid")) $$ended, so it takes no row (region/asking.ck, ask.started): $$begun; it said: $$(head -c 600 "$$t/run.out" | tr '\n' ' ')"; exit 1;; esac; \
   tell() { ! kill -0 $$$$ 2> /dev/null && exit 1; [ ! -s "$$t/untold" ] || return 0; ask "(note \"run\" (all (choice (let rows (held \"run\") (child rows (range 0 (count rows)))) (quote (list \"$$1\" \"$$2\" $$3 $$4 \"$$short\")))))" > "$$t/told.$$1" || :; \
     grep -q '^(list "node"' "$$t/told.$$1" || echo "$$1 $$2: $$(tr -d '\n' < "$$t/told.$$1")" >> "$$t/untold"; rm -f "$$t/told.$$1"; };
@@ -1835,7 +1838,7 @@ $(run_dir) start=$$(date +%s); failed=; $(pace_sampler) short=none; $(4); $(call
     case $$r in ok) ;; STOPPED*) failed="$$failed $$target"; echo "$(1): $$target still ran after $(LIMIT) s, counted at the pace of a quiet run; it was stopped, with every process it started";; *) failed="$$failed $$target";; esac; \
     $(told) done; \
   $(run_close) $(5); $(declines_said) \
-  [ ! -s "$$t/untold" ] || { failed="$$failed rows"; echo "$(1): the run $$run took no row it was told: $$(tr '\n' ';' < "$$t/untold")"; }; \
+  [ ! -s "$$t/untold" ] || { failed="$$failed rows"; echo "$(1): the run $$run took no row it was told, and its process ended with $$(how): $$(tr '\n' ';' < "$$t/untold")"; }; \
   echo "$(1): its flows took $$total s by the clock, $$paced s at the pace of a quiet run$$([ -n "$$failed" ] && echo "; failed:$$failed" || echo ", each within its $(LIMIT) s")"; [ -z "$$failed" ]
 endef
 # The plants of the watch, which check-live runs in the deep run: a flow that waits on a child of its own past its limit, and one
@@ -1942,7 +1945,7 @@ define lanes_run
       awk 'BEGIN { printf "  %-34s %6s %10s %10s %9s %9s %6s %8s %8s\n", "target", "starts", "M steps", "M all", "k uses", "k by code", "code%", "runs%", "cpu s" } { printf "  %-34s %6d %10.1f %10.1f %9.0f %9.0f %6.1f %8.1f %8.1f\n", $$1, $$2, $$3 / 1e6, $$9 / 1e6, $$4 / 1e3, $$5 / 1e3, ($$7 ? 100 * $$6 / $$7 : 0), ($$8 ? 100 * $$7 / $$8 : 0), $$8 / 1e3; p += $$2; s += $$3; a += $$9; u += $$4; r += $$5; c += $$6; m += $$7; q += $$8 } END { printf "  %-34s %6d %10.1f %10.1f %9.0f %9.0f %6.1f %8.1f %8.1f\n", "all", p, s / 1e6, a / 1e6, u / 1e3, r / 1e3, (m ? 100 * c / m : 0), (q ? 100 * m / q : 0), q / 1e3 }'; \
     cat "$$t"/*.walked 2> /dev/null | awk '{ s[$$9] += $$1; u[$$9] += $$2; r[$$9] += $$3; a[$$9] += $$8; p[$$9]++ } END { for (k in s) printf "%s %d %d %d %d %d\n", k, p[k], s[k], u[k], r[k], a[k] }' | sort -k6 -rn | head -12 | \
       awk 'BEGIN { printf "  %-44s %6s %10s %10s %9s %9s\n", "program", "starts", "M steps", "M all", "k uses", "k by code" } { printf "  %-44s %6d %10.1f %10.1f %9.0f %9.0f\n", $$1, $$2, $$3 / 1e6, $$6 / 1e6, $$4 / 1e3, $$5 / 1e3 }'; fi; \
-  [ ! -s "$$t/untold" ] || { echo "$$name: the run $$run ($$(cat "$$t/run.pid")) took no row it was told, so an ask of it answered nothing (region/asking.ck, ask.start-patience): $$(tr '\n' ';' < "$$t/untold")"; exit 1; }; \
+  [ ! -s "$$t/untold" ] || { echo "$$name: the run $$run ($$(cat "$$t/run.pid")) took no row it was told, so an ask of it answered nothing (region/asking.ck, ask.start-patience), and its process ended with $$(how): $$(tr '\n' ';' < "$$t/untold")"; exit 1; }; \
   [ "$$(awk '$$4 == "ok" || $$4 == "kept" || $$4 == "left"' "$$t/times" | wc -l | tr -d ' ')" = $(words $(UNITS)) ] || { echo "$$name: failed, stopped, left processes or not run: $$(for target in $(UNITS); do grep -Eq "^[0-9]+ [0-9]+ $$target (ok|kept|left)$$" "$$t/times" || printf '%s ' $$target; done)"; exit 1; }; \
   if [ -z "$$deep" ] && [ -z "$$reused" ]; then mean=$$(awk '{ s += $$3 } END { if (NR) printf "%.4f", s / NR }' "$$t/pace" 2> /dev/null); if [ -n "$$mean" ] && awk -v m=$$mean -v r="$${ref:-0}" 'BEGIN { exit !(r == 0 || m < r) }'; then echo $$mean > "$$V/pace"; fi; fi; \
   [ "$$held" = '(list "node" yes)' ] || { echo "$$name: the lanes it ran at once differ from the limit it chose, or the choice differs from its reference over a quiet and a loaded machine (ground/run.ck, run.lanes-held): $$held"; exit 1; }; \
