@@ -2899,7 +2899,10 @@ It reads the tracked node files and selects the
 
 * **compile** lowers every function and concrete method into a Form plan.
   File reads, installation and native code generation are outside the timer.
-* **resolve** runs the direct declaration resolver on each loaded package.
+* **resolve** measures `write.resolve` on the package with its names
+  restored. Before compiling, the driver requires the result to equal
+  the original stored nodes. It uses the compiled Form resolver from the
+  editing path. Building the named view is outside the resolution timer.
 * **direct** and **eager** each run every registered fixture sixteen
   times. [The fixtures](../ground/nums-package-measure.ck) include small
   accessors, boundary inputs and larger computations. A type-only package reports zero
@@ -3888,9 +3891,15 @@ printf 'nums/write.ck\nnums/lang-python.ck\n' | ./ck text nums/write-text.ck
 
 - **Names are beside.** A package is written with names (`write.named`, parameters and locals by
   name); `nums/resolve.ck` turns them into places and gives the names as rows keyed by declaration
-  and method, kept in `nums/names.ck`, and puts them back (`write.named-package`). For each of
-  `nums/write.ck`, `nums/part.ck` and `nums/resolve.ck`, putting the names back and resolving
-  again gives the stored nodes, so a package is edited through its named view:
+  and method, kept in `nums/names.ck`, and puts them back (`write.named-package`).
+  For each package the resolver clears the rows for its declaration owners,
+  then groups the supplied names by owner in source order. The first row
+  matching the method wins. Parameter and local names are separate. When a spelling repeats, only the first slot
+  uses it in the body. Later references retain their numeric positions so
+  resolving them selects the original slot. The names list keeps every spelling.
+  Literal payloads stay untouched. The package benchmarks check the round trip
+  against the stored nodes before compiling. Edit a package through its named view
+  with these commands.
 
   ```sh
   printf 'nums/part.ck\n' | ./ck text nums/named-view.ck > part.txt      # edit part.txt
