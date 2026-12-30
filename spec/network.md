@@ -602,7 +602,10 @@ taking its first client. Both processors use the same entry IDs from `network/wo
 the next wait back to the caller. The worker also names request parsing, TLS input and database
 helpers as compilation roots so the walker can enter their code independently when a larger unit
 declines. A helper compiled inside another unit may otherwise have no entry of its own.
-PostgreSQL column kinds supply `emit.call-rows` for dispatch to the matching reader.
+PostgreSQL column kinds and writers supply `emit.call-rows` for dispatch to the matching recipe.
+Where the class of the receiver decides what a call reaches, the unit holds the methods of the
+classes declared and opened by then, and the call chooses among them. A class that comes later is
+answered by the walker (`ground/method-calls.ck`).
 For infrequent work such as opening a link, `network.seldom` resolves a recipe ID through
 `nums.search-callable`, keeping that work outside the loop compilation unit. The compiler builds
 its own helpers first.
@@ -623,10 +626,13 @@ prepared for TLS saved the same way. The door to the host opens after the start,
 The worker then resolves the socket and parent process calls once. Their addresses
 stay in process-local cells. Calls without a resolved address still use the symbol name.
 After preparation the data worker keeps one part of the periodic compiler check and leaves the
-other out. It never compiles while it serves, since that would stop it for seconds. It does let go
-of code that has given its calls back to the walker more than 32 times: such a call is made twice,
-and the walker then tries no code beneath it. `saved("declined")` over the worker's region says
-which recipes gave back and why.
+other out. It never compiles while it serves, since that would stop it for seconds. What it does is
+look again at code that has given more than 32 calls back to the walker since the last look, for such a
+call is made twice. Where four in five calls or more end as code, it stays as it is. Where fewer do,
+each call given back leaves the next 256 to the walker (`delay`, `spec/framebuffer.md`). Code that
+served none of them rests: it is taken away for a second, and after each rest that did not help for
+twice as long, up to 64 seconds. So code that met an unusual run of requests returns by itself. `saved("declined")` over the
+worker's region says which recipes gave back and why.
 
 Each worker holds up to 256 clients: those that greet, send a request, take a reply, stay idle or close, and those whose
 request was handed on. When every place is held, a new client takes the place of the one with the least time left, and
