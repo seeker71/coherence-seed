@@ -1117,11 +1117,13 @@ identity-execution: ck
 	  digest=$$(sed -n 's/^node \[#1 \([0-9a-f]*\)\]$$/\1/p' "$$work/6"); test "$${#digest}" = 64; \
 	  printf x >>"$$work/$$digest"; refuse 7; \
 	  echo "execution identity: cold query, nested edit, restart and rollback agree. Stale owner, wrong result and corrupt history refused."
-.PHONY: profile-lowering profile-compiler
+.PHONY: profile-lowering profile-compiler profile-compiler-calls
 profile-lowering: ck
 	@{ printf '?'; git ls-files '*.ck'; } | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-package-measure.ck
 profile-compiler: ck
-	@CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-compiler-profile.ck
+	@CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-compiler-profile.ck </dev/null
+profile-compiler-calls: ck
+	@printf '!' | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-compiler-profile.ck
 
 .PHONY: bench-shared plan-bindings expression-bindings profile-shared
 profile-shared: ck

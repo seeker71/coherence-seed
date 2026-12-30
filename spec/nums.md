@@ -4181,6 +4181,38 @@ the execution record and refuses a native fallback. Compare code and
 answers across builds. The execution and inputs can change with the
 compiler.
 
+To inspect real compiler calls on Apple silicon, run
+`make -s profile-compiler-calls > /tmp/compiler-calls.ck`. Read the
+result with `./ck text lens/to-words.ck lens/all.ck < /tmp/compiler-calls.ck`.
+Each case holds the label, original declaration, execution ID, code ID,
+answer ID and observations. Each observation holds the body index, the
+complete site from `nums.body-sites` and a `nums.call-sample` with the
+number of answers, arguments of the first answer and that answer. The
+site includes the owner and function. Its index is local to this package.
+A recursive call can answer before its caller. Failed alternatives give
+no answer. A sample carries real values and can contain private inputs.
+It does not capture the surrounding store for replay of stateful calls.
+
+To observe a source package, hold its nodes at
+`(tuple nums.sample-calls nums.load-search)` during loading. The loader
+wraps guarded function recipes as it installs them. It gives each concrete
+method its own observer under both lookup keys. Template instances retain
+their normal dispatch. Clear the selection
+after loading. Set `nums.sample-calls` to a fresh request key during the
+work of interest and to `no` afterwards. Read
+`(held (tuple nums.call-sample request (tuple owner fn)))` for the
+sample. For a method, use the pair of its class and method name as the
+owner. Notes survive backtracking. Reusing a request accumulates answers.
+An ordinary load installs no observers. A restored compiler cannot be
+instrumented this way. Keep timing runs separate from collection.
+
+The compiler profile checks each case against the reference evaluator,
+requires a sampled compilation matching the published code, and replays
+the first successful operand lookup against an independent linear scan.
+The lookup checks the first two slots directly when both exist, then
+searches the tail in order. The comparison also covers short and unequal
+lists, missing and repeated names, false and zero values.
+
 The AArch64 compiler walks the pending functions by cursor. A duplicate
 or a function with no callees advances the cursor. New callees follow
 the remaining queue. The comparison checks the order on a shared callee
