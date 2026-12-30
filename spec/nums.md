@@ -1806,9 +1806,15 @@ The following paths run on that catalogue. The ground programs with the prefix
   name, a number and the inverse) and the target's facts (`Fact`: a role and its value, such as
   which registers hold the region, the count, the answer and its kind, the arguments, the temps
   and the homes of each family, and how the stack floor is read) are rows, and each row keeps
-  itself where the compiler reads it. `encode`, `bytes` and `pieces` are functions. Packing
-  reuses a word by format, base and resolved operands. Direct and inverse conditions read
-  the current rows before lookup.
+  itself where the compiler reads it. `encode`, `bytes` and `pieces` are functions.
+  The `arm.pack` method checks arity before looking up a word by format, base,
+  instruction and the binding of `arm.number-of`. On a miss it can pack integer
+  operands directly when every field is present and none is inverted. It checks
+  their ranges before keeping the word. This shortcut belongs to the resolver
+  loaded with the compiler. A replacement can depend on mutable state even when
+  it returns its input once. Other calls resolve the operands before lookup by
+  format, base and resolved values. Named and inverse conditions therefore read
+  the current rows. Dispatch still selects the current method on a hit.
   `arm.bytes` selects each octet with a logical shift and a mask derived
   from the byte width. It emits the low four bytes of each word in
   little-endian order. On AArch64, `ground/nums-compiled.ck` compares
