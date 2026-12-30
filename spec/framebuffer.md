@@ -357,7 +357,8 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   stands, is settled as it is made, but for what a member's walked program makes (The commit,
   below). Any other is working: it is found by the process's own
   by-content and by-id, no other member can hold it, and a fail gives it back. When the whole working set leaves,
-  a dense content index can be cleared in one pass. With a retained prefix, entries leave
+  the working index can shrink before it is cleared. Its active size follows the discarded batch
+  with room to grow. The reserved storage remains available. With a retained prefix, entries leave
   newest first so each probe still reaches the older entries. A
   settled node lies below every choice point's mark, so no fail reaches it, and the substrate's
   by-content and by-id find it. That holds because no choice opens again once closed: a cut stops

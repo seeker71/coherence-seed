@@ -438,7 +438,7 @@ static Node *nd; static uint8_t *bytes, *tb, *text, *tbits;
 static Binding nobody, *charged = &nobody;   /* the binding the step now running counts for: a recipe's steps and the nodes they make are its binding's cost */
 static H *kids, *tab, *idtab, *stab, *sidt, *seen, *argp, *opened, *tk, *aft, *noted, *hand; static uint32_t *pnum, *fcell; static H *held;
 static Frame *fr; static Link *lk; static Activation *act; static ChoicePoint *cp; static Gathered *coll; static Code *born; static Binding *bd, *out; static Trail *trail; static uint8_t *rooms, *susp; static uint32_t *pend; static RoomTrail *rtrail; static Give *gives; static uint8_t *ids;
-static uint64_t *fx, *bykey, passing, passend; static int acted, unkept; static uint64_t peeked, own_rooms; enum { FX = 11, READS = 1 << 24 };   /* the rows of effects; the walker passes over those from byte passing to passend (below) */
+static uint64_t *fx, *bykey, passing, passend; static int acted, unkept; static uint64_t peeked, own_rooms; enum { FX = 11, WORK_MIN = 1024, READS = 1 << 24 };   /* the rows of effects; the walker passes over those from byte passing to passend (below) */
 #define N(i) (fb->a[i].n)
 #define SA(s) (A_COUNT + (s))                 /* a substrate area, numbered after the process's own */
 #define AR(i) ((i) < A_COUNT ? &fb->a[i] : &sub->a[(i) - A_COUNT])
@@ -763,7 +763,7 @@ static void tables(void *fn, int op, int a, H from, H to) {   /* the seed's leaf
   if (r.k || r.v != (int64_t)to) die("the leaf of word-table did not put the nodes in their table, or take them out"); }
 static void regrow(int a, H *t, H from, H to, uint64_t want) {   /* a table by content made again for want, with [from, to); the first holds what a start makes before an image (catalogue, region/rest.ck) */
   if (from > to) die("cannot rebuild the content table below the lane's settled prefix");
-  uint64_t c = AR(a)->n ? AR(a)->n : a == A_BY_CONTENT ? 1024 : 16384; while (want * 2 > c) c *= 2;
+  uint64_t c = AR(a)->n ? AR(a)->n : a == A_BY_CONTENT ? WORK_MIN : 16384; while (want * 2 > c) c *= 2;
   room(a, c); memset(t, 0, (size_t)c * sizeof *t); AR(a)->n = c; if (to > from) tables(table_leaf(), 0, a, from, to);
 }
 static inline H found(const H *t, uint64_t c, uint64_t *i, int comp, H bp, const void *payload, uint64_t n, int far) {   /* or where it would go; */
@@ -1172,7 +1172,7 @@ static void kept_room(H h, ChoicePoint *q, uint64_t *rtop, int rooting) {
   uint64_t at; memcpy(&at, bytes + nd[h].off, 8);
   if (at >= q->mtake && at < N(A_ROOMS)) { if (rooting) root(((Room *)(rooms + at))->bp); if (at + roomlen(at) > *rtop) *rtop = at + roomlen(at); } }
 static void forgot(H h, H from, H top) { uint64_t i;   /* A whole dense discard needs no second pass over the payloads. */
-  if (from == sw && (uint64_t)(top - from) * 64 >= tcap) { if (h == from) memset(tab, 0, tcap * sizeof *tab); }
+  if (from == sw && top - from >= 16) { if (h == from) { while (tcap > WORK_MIN && top - from < tcap / 8) tcap /= 2; memset(tab, 0, tcap * sizeof *tab); } }
   else { uint64_t s = hash(nd[h].comp, nd[h].bp, payload_of(h), nd[h].n); i = s & (tcap - 1); while (tab[i] && tab[i] != h) i = (i + 1) & (tcap - 1); if (tab[i] == h) tab[i] = 0; }   /* the working indexes forget h, newest first */
   if (nd[h].ida && icap) { for (i = idstart(NID(h), icap); idtab[i] && idtab[i] != h; i = (i + 1) & (icap - 1)) {} if (idtab[i] == h) idtab[i] = TOMB; } }
 static void rekey(int a, void *t, H h, H n, int values) {   /* what a table keyed by handle holds for h goes with it to n; values: it holds a node, forwarded here */
