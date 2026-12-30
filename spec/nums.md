@@ -1855,7 +1855,10 @@ The following paths run on that catalogue. The ground programs with the prefix
     `jit.setup` with the runtime's tables of operators, compound writes and steps.
   - Records have named parts. A rule binds every part it builds before it puts them together,
     so a part that does not lower fails the whole function and never leaves a gap in its code.
-    Code is laid out with fresh labels and jumps that name them, resolved once the words stand.
+    `jit.place-marks` records each label at its instruction position. `jit.without-marks`
+    keeps the words and unresolved jumps in order. NUMS can compile this pass independently
+    of the target encoder. `jit.assemble` resolves each jump relative to its position in that
+    list, so consecutive labels occupy no instruction slots.
   - Where there is more than one way, ordered choice takes the first that holds: a constant is
     one move, an inverted move, or a move and up to three keeps; an immediate is tried before
     a register. An operand is compiled once and both forms are chosen over its code, so the
