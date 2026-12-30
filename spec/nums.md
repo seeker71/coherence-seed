@@ -2207,7 +2207,10 @@ installed lowering must both match. Negative operands, a negative
 difference, overflow and zero divisors keep the original operation.
 A folded comparison can select an arm of a conditional. A constructor
 with a fixed shape and only literal or quoted fields becomes a single
-quoted value. Dynamic shapes retain their checks and dynamic fields
+quoted value. For a fixed shape with one field read from an argument or
+local slot, a truthy value lets the returning recipe build the record
+directly. A false or absent value takes the original builder so delayed
+execution keeps its failure reason. Dynamic shapes retain their checks and dynamic fields
 retain their ordered combinations.
 
 Literal leaves take part in equality and negation so that the AnTT-derived
