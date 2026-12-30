@@ -1877,6 +1877,12 @@ The following paths run on that catalogue. The ground programs with the prefix
     An empty index needs no lookup. After reducing a child, insertion uses
     the current root so it keeps any entries the child added. Leaving the
     pass restores the enclosing root on both success and decline.
+    The optimizer calls `run.argument-weight` and `run.index-value` by
+    name. The compiler can follow this recursion without considering
+    unrelated runtime closures as possible callees. This lets ordinary
+    startup install the optimizer when the recorded work pays for it.
+    The NUMS compiler comparison checks this separation against floating-point
+    dispatch and compares installed reductions with their interpreted results.
   - The encoder's `encode`, `pieces`, `invert` and `bytes`, the runtime's number of a literal
     and its float encoder reach the package as `Services`, which `nums/run.ck` hands to
     `jit.setup` with the runtime's tables of operators, compound writes and steps.
