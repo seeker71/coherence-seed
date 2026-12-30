@@ -504,8 +504,8 @@ The first process reserves the public port and starts the playground. Beside it,
 data workers share, keeps it and ends; then the data workers start and find it there, and with them the process that [clears away and gathers news](#what-is-cleared-away).
 That one compiles nothing ahead and nobody waits for it. What hangs on the settings, such as
 the ciphers for TLS, the stories and the evidence, each worker still makes ready itself. With one worker there is no
-preparation. If it fails or takes longer than ten minutes, or if the compiled code cannot be kept, each worker compiles for
-itself, and the terminal says so. The first data worker to finish TLS
+preparation. If it fails or takes longer than 45 minutes, or if the compiled code cannot be kept, each worker compiles for
+itself, and the terminal says so, with the seconds it ran. The first data worker to finish TLS
 preparation, route setup and its initial database connection attempt starts listening. Connections can be
 refused until then. Check `/api/ready` for database readiness. Each worker has its own nodes and database
 connection. Data workers and their replacements share the listening socket. A worker that ends is started
