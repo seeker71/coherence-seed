@@ -61,6 +61,8 @@ Then open `http://127.0.0.1:8010/substrate/form`.
 | `GET` and `POST /spark`, `GET` and `POST /spark/{tag}`, `GET /spark/{tag}/still` | [a wish](#a-wish): the page it is written on, the wish sent, looked at, forgotten |
 | `POST /api/onboard`, `POST` and `GET /api/auth/keys`, `DELETE /api/auth/keys/{key_id}`, `GET /api/auth/whoami` | [a contributor's keys](#keys): asked for, listed, taken back, and who a key says is here |
 | `POST /api/contributors/graduate`, `POST /api/contributors/claim-by-identity` | [a visitor becomes a contributor](#people), and is found again |
+| `POST /api/edges`, `DELETE /api/edges/{edge_id}`, `PATCH /api/graph/nodes/{node_id}` | [joining and refining nodes](#joining-and-refining), with a contributor's key |
+| `POST /api/inspired-by`, `DELETE /api/inspired-by/{edge_id}` | who inspired a contributor, by name |
 | `GET /substrate/form?expression=..&mode=..` | the page, with the answer and the examples |
 | `POST /api/substrate/form` | the answer as JSON, for `{"expression": "..", "mode": ".."}` |
 | `GET /api/substrate/form?expression=..&mode=..` | the same answer |
@@ -212,6 +214,18 @@ an address rewrite that contributor's place, skills and consents.
 of the others: a wallet is public, and the address behind it is not. Neither route proves who is asking, and an id opens nothing by itself.
 
 The routes that show nodes leave out `email` and `claim_digest`, which Python's show.
+
+### Joining and refining
+
+`network/ties.ck` writes edges and changes nodes. All three routes ask for a contributor's key, which Python did not. The kinds of `NETWORK_PRIVATE_TYPES`,
+and besides them every kind that begins with `household_` or `grocery_` and `service_request`, are not found by any of these routes, even when the setting
+leaves one out. An edge is kept as made by the contributor whose key it was. The properties sent with `PATCH` are laid over those kept; the rest stay as they were written.
+What a contributor is found by (`email`, `public_key`, `wallet_address`) and `claim_digest` are changed only with that contributor's own key, also when the contributor holds none yet:
+otherwise anyone could write an address into a row and then claim it. The name of a contributor who holds a key asks for that key.
+
+`POST /api/inspired-by` keeps the name as given and does not look for it on the web, as Python does, so `presences` and `creations` are empty and the weight is 0.4. A name that is here already
+is met again, whatever its letters' case. The contributor must be here. As in Python no key is asked for, and `DELETE` takes away an edge of this type only.
+Neither edits the history of revisions nor attunes the node to concepts anew.
 
 ### What is cleared away
 
