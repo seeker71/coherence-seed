@@ -4100,7 +4100,16 @@ check-bare: ck check-c
 	  short=$$(printf %s "$$base" | cut -c1-7); \
 	  if [ "$$n" -gt "$$m" ]; then echo "parts by name: $$n reads of a part by a bare number, $$((n - m)) more than the $$m of the tree this came from ($(BASE), $$short); name the parts (make ask Q='saved(\"bare-reads-by-file\")' says where they are)"; exit 1; \
 	  elif [ "$$n" -lt "$$m" ]; then echo "parts by name: $$n reads of a part by a bare number are left in the stored nodes, $$((m - n)) fewer than the $$m of the tree this came from ($(BASE), $$short)"; \
-	  else echo "parts by name: $$n reads of a part by a bare number are left in the stored nodes, as many as in the tree this came from ($(BASE), $$short)"; fi
+	  else echo "parts by name: $$n reads of a part by a bare number are left in the stored nodes, as many as in the tree this came from ($(BASE), $$short)"; fi; \
+	  for q in undescribed misnamed; do \
+	    [ -n "$$(printf 'saved("%s")\nnetwork/wire.ck\n' $$q | ./ck text nums/ask.ck)" ] || { echo "names: a package given without nums/names.ck was not seen to be $$q"; exit 1; }; \
+	    { printf 'saved("%s")\n' $$q; $(NODE_FILES) | grep -v '^ground/'; } | ./ck text nums/ask.ck | cut -f1 | LC_ALL=C sort -u > "$$work/$$q"; \
+	    { printf 'saved("%s")\n' $$q; grep -v '^ground/' "$$work/names" | sed "s|^|$$work/tree/|"; } | ./ck text nums/ask.ck | cut -f1 | LC_ALL=C sort -u > "$$work/$$q.base"; \
+	    if grep -q '^fault ' "$$work/$$q" "$$work/$$q.base"; then echo "names: saved(\"$$q\") was not answered"; exit 1; fi; \
+	    new=$$(LC_ALL=C comm -23 "$$work/$$q" "$$work/$$q.base"); \
+	    [ -z "$$new" ] || { echo "names: $$q here and not in the tree this came from ($(BASE), $$short), so no language can show the package (nums/names.ck):"; printf '  %s\n' $$new | head -12; exit 1; }; \
+	  done; \
+	  echo "names: $$(wc -l < "$$work/undescribed" | tr -d ' ') entries without a description and $$(wc -l < "$$work/misnamed" | tr -d ' ') without a name for each parameter and binding, none of them new"
 
 # make recheck (in make check-deep) runs the C walker alone over the stored nodes and the answers a run gave. Each row runs in
 # folders of its own under the seed alone (CK_NO_BOOT), so no start is entered, no kept code is read and no verdict is asked,

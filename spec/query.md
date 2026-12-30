@@ -974,6 +974,9 @@ Run these on the current tree to see which files contribute each result.
    (`saved("words-lacking")`); over the packages the writer shows, nothing.
    `saved("words-unused")` lists lexicon entries that no supplied stored file outside the lexicon
    reaches. A name used only by an external caller can appear in this result.
+   `saved("undescribed")` lists the entries of the packages given to it that `nums/names.ck` has no description for, and
+   `saved("misnamed")` those it does not name each parameter and binding of; a package is written in no language while it
+   holds one it uses. `make check-bare` asks both of this tree and of the tree it came from, and names what is new.
 4. **Every use of a word**: `lines {., count(open *** [. = 'r.while])} [.1 > 0] | rsort(.1)` answers
    `nums/compile.ck 3` first, in 3 s.
 5. **The members of a package with their declared kinds, and those with none**:
