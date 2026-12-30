@@ -17,6 +17,12 @@ Then open `http://127.0.0.1:8010/substrate/form`.
 | `GET /api/ideas/{idea_id}/children`, `/api/ideas/{idea_id}/activity`, `/api/ideas/{idea_id}/specs` | what belongs to an idea: the ideas under it, what happened to it, its specs |
 | `GET /api/edges`, `/api/edges/{edge_id}`, `/api/graph/nodes/{node_id}/edges`, `/api/concepts/{concept_id}/edges` | edges by type and end, one edge, the edges at a node, each with a few words of the nodes it joins |
 | `GET /api/concepts/{concept_id}`, `/api/concepts/domain/{domain}` | one concept with its story, the concepts of a domain |
+| `GET /api/concepts`, `/api/concepts/scenes`, `/api/concepts/stories` | the concepts, scenes and stories, newest change first, with `limit` and, for the concepts, `offset` |
+| `GET /api/concepts/search` | the concepts whose name or words hold `q`, then those with it among their keywords |
+| `GET /api/concepts/stats` | how many concepts, kinds of relation and axes there are |
+| `GET /api/places/{place_id}/presences` | who is rooted at a place |
+| `GET /api/interest/community`, `/api/interest/stats` | who feels drawn and may be found, and how many there are ([below](#who-feels-drawn)) |
+| `POST /api/resolve/query` (with `NETWORK_WRITES`) | the concepts and presences that hold the words of a question, and the edges among them; it writes nothing |
 | `GET /api/concepts/{concept_id}/voices`, `/api/concepts/voices/recent` | what people said of a concept |
 | `GET /api/concepts/{concept_id}/carried-by`, `/api/presences/{presence_id}/resonances`, `/api/presences/{presence_id}/places` | who resonates with a concept, what a presence resonates with and where it is rooted |
 | `GET /api/reactions/recent`, `/api/reactions/{entity_type}/{entity_id}`, with `/summary` or `/threads` | reactions, counted or as conversations |
@@ -26,7 +32,8 @@ Then open `http://127.0.0.1:8010/substrate/form`.
 | `GET` and `POST /api/federation/nodes`, `GET /api/federation/nodes/count` | the machines that lend a hand; one makes itself known; how many there are |
 | `GET /api/federation/nodes/{node_id}/messages` | what was written to a machine or to all, which counts as read from then on unless `mark_read=false` |
 | `GET /api/workspaces`, `/api/workspaces/{workspace_id}`, `/api/workspaces/{workspace_id}/vitality` | the workspaces, one of them, its vitality |
-| `GET /api/health`, `/api/native/health`, `/api/health/pulse`, `/api/ready` | whether the database answers and holds the graph tables; `/api/ready` answers 503 until it does |
+| `GET /api/health`, `/api/native/health`, `/api/health/pulse`, `/api/ready` | whether the database answers and holds the graph tables, with the version and how long the worker that answers has run; 503 and `degraded` when it does not; `/api/ready` answers 503 until it does |
+| `GET /api/substrate/cell/{domain}/{name}` | one named cell with the numbers of its blueprint, its base, and the recipes that read and make it; the name may hold slashes |
 | `GET /api/health/persistence`, `/api/health/db-contention` | the tables the service rests on; the oldest transaction and the waiters on locks |
 | `GET /api/pulse/self`, `/api/pulse/now`, `/api/pulse/peers` | the breath of this instance and the last one held of each peer |
 | `GET /api/substrate/lattice/stats` | counts of cells, recipes and blueprints |
@@ -59,6 +66,13 @@ Then open `http://127.0.0.1:8010/substrate/form`.
 | `GET /api/agent/tasks/active`, `/api/agent/tasks/activity` | what is at work and what happened, while no task is stored |
 | `POST` and `GET /api/presence/{entity_type}/{entity_id}`, `GET /api/presence/summary` | that someone is here, and how many are, over the last 90 seconds |
 | `GET` and `POST /spark`, `GET` and `POST /spark/{tag}`, `GET /spark/{tag}/still` | [a wish](#a-wish): the page it is written on, the wish sent, looked at, forgotten |
+| `POST /api/onboard`, `POST` and `GET /api/auth/keys`, `DELETE /api/auth/keys/{key_id}`, `GET /api/auth/whoami` | [a contributor's keys](#keys): asked for, listed, taken back, and who a key says is here |
+| `POST /api/contributors/graduate`, `POST /api/contributors/claim-by-identity` | [a visitor becomes a contributor](#people), and is found again |
+| `POST /api/edges`, `DELETE /api/edges/{edge_id}`, `PATCH /api/graph/nodes/{node_id}` | [joining and refining nodes](#joining-and-refining), with a contributor's key |
+| `POST /api/inspired-by`, `DELETE /api/inspired-by/{edge_id}` | who inspired a contributor, by name |
+| `POST /api/ideas`, `PATCH /api/ideas/{idea_id}` | [an idea kept, and changed](#ideas-voices-and-arrivals) |
+| `POST /api/concepts/{concept_id}/voices`, `POST /api/reactions/{entity_type}/{entity_id}`, `POST /api/federation/nodes/{node_id}/messages` | a voice, a reaction and a message kept |
+| `POST /api/interest/register` | someone who feels drawn arrives |
 | `GET /substrate/form?expression=..&mode=..` | the page, with the answer and the examples |
 | `POST /api/substrate/form` | the answer as JSON, for `{"expression": "..", "mode": ".."}` |
 | `GET /api/substrate/form?expression=..&mode=..` | the same answer |
@@ -82,7 +96,9 @@ The routes ask what Coherence Network's own native routes ask. The paths under `
 service answers, such as `/api/ideas/progress`, are rows of `network.elsewhere`, looked at before `{idea_id}`. `/api/providers/stats` reads
 measurements that the other service keeps in files, and `/api/inventory/system-lineage` the files of its specs; both stay there. `/api/profile/{entity_id}`
 tells a hash that `/verify` and `/sign` work out again from what that process holds, so the profile stays beside them. Every other request, of any method, is handed to
-the service `NETWORK_UPSTREAM` names, so one address answers for both. Without that setting it is answered 404.
+the service `NETWORK_UPSTREAM` names, so one address answers for both.
+Without that setting nothing is handed on: a path this service does not know is answered 404, a known path with a method it does not take 405 with the methods it takes in `Allow`,
+and a question only another service could answer 501. `OPTIONS` names the methods of each path this service answers, from the same table (`network.ways-here`), and any origin may ask.
 
 | Status | Its reason |
 | --- | --- |
@@ -119,9 +135,8 @@ What is still to come is in `make ask Q='saved("open-gaps")'`.
 - A contributor without a stored id has one worked out from the name, the same each time. Python makes up another for each answer.
   Contributors, assets and contributions tell when they were stored, where Python tells the moment of the question.
 - The log of a task comes from its row. Python looks first for a file on its own disk.
-- What a runner tells of its work is held in the memory of the Python process. So `/api/agent/tasks/active` and `/activity` are answered
-  here, as empty, while no task is stored, and go to `NETWORK_UPSTREAM` once there is one. An idea through a lens this service does not
-  know goes there too. The header `X-Live-Mark`, by which a page asks Python whether anything moved, is not sent here.
+- What a runner tells of its work is held in the memory of the Python process. No runner tells
+  this service anything, so `/api/agent/tasks/active` and `/activity` are empty here. The header `X-Live-Mark`, by which a page asks Python whether anything moved, is not sent here.
 - Who is present is held by one process here, for at most 10,000 heartbeats in all; past that a new one is answered 503 until older
   ones are over, while those already counted go on. So one client that makes up visitors can fill it for a while. The name of what is
   met has 512 octets at most. Those the other service was told of are not known here.
@@ -130,7 +145,7 @@ What is still to come is in `make ask Q='saved("open-gaps")'`.
 - `/api/runtime/events` reads the newest 5000 events as Python does, which keeps what it read for 45 seconds; here each request asks.
 
 - The flow of an idea is told from the rows of the moment; Python keeps an answer for 30 seconds and more. All ideas at once, an idea
-  nobody stored, more than 200 files of evidence, and any flow once contributions or evidence are stored in the database, go to `NETWORK_UPSTREAM`.
+  nobody stored, more than 200 files of evidence, and any flow once contributions or evidence are stored in the database, go to `NETWORK_UPSTREAM`; without it they are answered 501.
 - The pages of the vision are made of all nodes that name them, where Python looks among the 500 of each type that changed last. A property that is no text
   is told as JSON writes it (`true`, not `True`).
 - The news is put in order by the moment it was published, where Python compares the dates as they are spelled. `refresh=true` asks no source. An order by a
@@ -145,13 +160,25 @@ What is still to come is in `make ask Q='saved("open-gaps")'`.
 - An organ of the mesh is told by the newest it said, and the one heard last comes first. Python goes on to the older events, so there the
   oldest one it looks at counts, and is the time the organ was seen.
 
-- `/api/federation/nodes` is answered here while no task is stored. What each machine did for the tasks is in the memory of the Python
-  process, so with tasks the request goes to `NETWORK_UPSTREAM`. The machines come in the order they were first known.
+- `/api/federation/nodes` tells every machine as idle: what each did for the tasks was in the memory of the Python process.
+  The machines come in the order they were first known.
 - `limit` counts the unread messages of a machine, so poll after poll reaches the oldest. Python takes the newest `limit` first and leaves out
   the read ones after, so an unread message behind them is never shown.
-- Writing a message, `POST /api/federation/nodes/{node_id}/messages`, stays with `NETWORK_UPSTREAM`: its id comes from a recipe and an index on that service's disk,
-  and those who listen there are told at once. A message is read here by its row. `since` compares moments by their octets,
+- A message written with `POST /api/federation/nodes/{node_id}/messages` is kept as a row and found by the readers of messages. It is not put into the graph of recipes on a disk, so the answer has no `graph_ack`,
+  and no open stream is told of it. A message is read here by its row. `since` compares moments by their octets,
   so one a part of a second later is later; Python leaves that to the rules of the database.
+
+- Traces of visits, the nodes whose id begins with `anonymous-meeting:`, are in no list, count, search or neighbourhood (`network.gathered?`), as in Python's list. One of them is told by its id.
+- The concept, scene and story lists answer in English whatever `lang` says. `/api/concepts/stats` tells `user_edges` and `user_concepts` as 0, since no route makes them.
+- `/api/resolve/query` looks for up to eight telling words of the question inside the name, the words, the story, the tagline and the note of a node, so `sing` is met in `singing`. Two of them have to be there, or
+  the only one. Python takes whole words, asks for two also of a question with one, and reads what a presence has made as well.
+- A place that is not here, or is private, answers with no name and no presences. A presence whose node is not here is left out.
+
+### Who feels drawn
+
+`GET /api/interest/community` tells those who set `consent_findable`. The name, the place and the skills are told only with the consent for each; without it the name is "A resonant soul". What a person offers and
+the roles they feel are told of everyone who may be found, as in Python. The address, the message and the consents are told to nobody. In `GET /api/interest/stats` a region counts only for a person who shares the
+place; Python counts it for all.
 
 ### Routes that write
 
@@ -174,12 +201,94 @@ What differs from the Python service:
 - A concept is counted with its entries in PostgreSQL's order. Where the day's concepts are not an object of numbers, the view is still counted.
 - `GET /api/meetings/anonymous-traces`, the list of all visits, is answered by `NETWORK_UPSTREAM`.
 
+### Keys
+
+**A proof is believed, a claim never.** Every route that writes asks one place who the request proves to be: `network.proven-names`, with `network.operator?` beside it.
+A proof is a contributor's key (`Authorization: Bearer` or `X-API-Key`), that contributor's `claim_token` (a member of the body, or `X-Claim-Token` where there is no body; the body goes first),
+or the operator's key and the admin's key. A name, a mail address, a wallet, a public key, a device, an `author_id` and `X-Contributor-Id` are claims: they are kept as such, and open nothing.
+Names and ids are compared whole; nothing is cut off what was sent.
+
+`network/keys.ck` gives a contributor a key, lists those that person has, takes one back and says who is asking. The rows are those the
+Python service writes, so a key given by either one is taken by the other. Only the SHA-256 digest of a key is stored; the key itself is
+in the one answer that gives it, and nowhere else.
+
+A name nobody has yet is given to whoever asks first. It is held as soon as a key or a row is here under it, with or without `contributor:` before the id and
+whatever the case of its letters. A new name holds no `/`, `:`, `,` or backslash, and `system`, `operator`, `admin`, `anonymous` and `coherence` are kept for the service. A name whose contributor is
+here without a key is given only to who shows the `claim_token` that [graduate](#people) gave, or `NETWORK_ADMIN_KEY` in `X-Admin-Key`; anyone else is told 409, and how to claim it.
+Python gives such a name to whoever asks. Once there is a key, another key needs one of that name that still stands, or the admin's. A name whose keys were all taken back stays held.
+A person sees and takes back only keys of their own name; the key of another is answered 404.
+
+Every text has a longest length, asked before its letters are gone through. A form has at most 32,768 octets, one for an idea or a node 65,536, and at most 64 levels (`network.form-within`); beyond that it is 422.
+
+Two requests may ask for one free name at the same moment. Each takes a lock of PostgreSQL by that name before it writes, and afterwards
+makes sure its row is the only one, so the first is given the key and the other one is told 409. `network.alone` names what a change is to be
+alone with. The Python service takes no such lock, and what is made sure of afterwards holds beside it too.
+
+What differs from the Python service:
+
+- The key, the contributor's node and the link to an identity are kept together or not at all. Python gives the key also where the others fail.
+- No row is added to `graph_node_revisions` for a new contributor, and no `X-Attributed-To` header is sent back.
+- A header whose octets are not UTF-8 counts as not sent, except `X-Admin-Key`, which is then refused.
+- An object that says one member twice is refused, and half of a surrogate pair is refused with 422.
+- What may be a letter in a name goes by Unicode 17.
+- `/api/auth/keys/recover`, `/api/auth/verify/` and `/api/identity/` are not here; a lost key is given anew by the admin.
+
+### People
+
+`network/weave.ck` writes the people of the network. `graduate` makes a contributor of a visitor, with an id from the name and the device. The answer holds a `claim_token`, which is kept only as a digest
+and proves that contributor from then on. Who sends a proof is told their own id. Without one there is always somebody new, also for a name, a device or an address that is here already:
+the id then ends in letters of its own. An address, a public key and a wallet are kept as `unverified` and shown by no route. Python answers with the contributor who has that address.
+
+`claim-by-identity` tells the id, the name and the inviter of whom a key or a `claim_token` proves. For an address, a key of another kind or a wallet it is the same 404, known or not.
+
+The routes that show nodes leave out `email`, `unverified` and `claim_digest`; Python's show the address.
+
+### Joining and refining
+
+`network/ties.ck` writes edges and changes nodes. Each route asks for a proof (401), and then whose the thing is (403):
+
+| what | who may |
+|---|---|
+| `POST /api/edges` | anyone proven; from a contributor only that contributor |
+| `DELETE /api/edges/{edge_id}` | who made it, or the contributor it starts at |
+| `POST`, `DELETE /api/inspired-by` | the contributor it starts at; `DELETE` also who made it |
+| `PATCH` of a contributor | that contributor |
+| `PATCH` of another node, or of an idea | who made it |
+
+The operator and the admin may do each of these. A maker is kept as the whole node id (`created_by` of an edge, `made_by` of an idea). What Python wrote there is a claim of the sender and is not believed,
+so older edges and nodes are for the operator, and for whom an edge starts at.
+
+A private kind (`NETWORK_PRIVATE_TYPES`, and every kind that begins with `household` or `grocery` and `service_request`, also when the setting leaves one out) is told as one that is not there, by reads and writes alike (`network.closed-type`).
+The properties sent with `PATCH` are laid over those kept; together they have at most 65,536 octets. What the keys, the claims and the cleaning read (`network.guarded-names`) cannot be sent.
+The row as it was before each change goes to `graph_node_revisions` in the same transaction, with the names of what changed; Python keeps the row as it is afterwards. The answer to a removed edge holds the whole edge.
+
+`POST /api/inspired-by` keeps the name as given and does not look for it on the web, as Python does, so `presences` and `creations` are empty and the weight is 0.4. A name that is here already
+is met again, whatever its letters' case. It does not attune the node to concepts anew.
+
+### Ideas, voices and arrivals
+
+`network/planting.ck` keeps ideas. Anyone may offer one, as in Python; its id has letters, digits, `-`, `.` and `_` only, so that no idea can stand where a contributor would. With a proof its maker is kept, who may change it.
+The answer is the node of the idea; the scores are in `GET /api/ideas/{idea_id}`. `interfaces`, `tags`, `open_questions` and the check of a pillar are left out.
+
+`network/voicing.ck` keeps voices, reactions and messages. An `author_id` is kept only with that contributor's proof; otherwise the words are kept under the name given, without an id, and the answer is 201 all the same. Who speaks without an `author_id` and without a proof
+becomes a [contributor](#people) by name and device when nobody is here under that id, and the answer holds the `claim_token` once. A reaction to a concept, an idea, a spec, a contributor, a community, an asset or a voice asks that it is here (404); the
+other kinds are pages without a row, and nothing is looked for. A message needs a proof. A `from_node` that names a contributor or the service itself needs that one's (403); a machine's name is kept with anyone's. `sent_by` in the payload tells who was proven, whatever was sent there.
+
+`network/interest.ck` keeps who feels drawn: a node of the kind `interested-person`, a contributor as `graduate` makes one, and an edge to each role whose concept is here. That kind is private besides those of `NETWORK_PRIVATE_TYPES`
+(`network.kinds-apart`), so no route for nodes and edges shows it. Python's shows these people with address, place and message whatever they consented to.
+
 ### What is cleared away
 
 With `NETWORK_RETENTION_DAYS` or `NETWORK_NEWS_SOURCES` one more process stands beside the workers (`network/gather.ck`). It answers nobody. With a number of days it clears away: at the start and every six hours it takes out
-what is older than those days and belongs to nobody: the measured requests in `runtime_events`, the views in `asset_view_events` without a
+what is older than those days and belongs to nobody: the measured requests in `runtime_events` (`network.measured?`), the views in `asset_view_events` without a
 contributor, and the visits without a name that nobody came back to with one. It goes on in steps of a thousand rows, each kept by itself with a rest
 after it, over a link of its own. What the database did not do is tried again after ten minutes. `network.trimmings` has the kinds.
+
+A measured request is a row whose `source` is `web` or `web_api`, as the website and Python's middleware write them, or whose notes carry the `tracking_kind`
+`api_route_request` or `api_route_request_aggregate`, Python's mark for one request and for a minute of them. Whatever else that table holds stays for good, above all what the organs of the
+mesh say of themselves (`/api/hati/mesh/organs/announce`, `/organs/heartbeat` and `/channels/offer`): that is its memory, not a measurement. The three routes write rows with neither mark.
+`GET /api/hati/mesh/organs` reads the newest notes of all organs together, four for each organ asked for and 100 at least, along the index on `recorded_at`, and takes from them the last word of each organ.
+Its time follows the requests that lie between those notes, not the notes kept before them. An organ silent for longer than those notes reach is not listed, as in Python.
 
 ### The news
 
@@ -225,13 +334,16 @@ They are read from the environment. A wrong one ends the start with its name, an
 | `NETWORK_COMMIT_EVIDENCE` | the folder with the JSON files of commit evidence; each worker reads it once, at its start | the flow of an idea goes to `NETWORK_UPSTREAM`, or is answered 404 |
 | `NETWORK_NEWS_SOURCES` | the file with the [sources of news](#the-news), the `news-sources.json` of the Python service | `/api/news/feed` goes to `NETWORK_UPSTREAM`, or is answered 404 |
 | `NETWORK_NEWS_ROOTS` | a PEM file with the roots those sources are trusted by | the machine's own |
+| `NETWORK_OPERATOR_KEY` | the key `X-API-Key` holds for the operator, who is told apart by `whoami` and given nothing more by it; only its digest is held | nobody is the operator |
+| `NETWORK_ADMIN_KEY` | the key `X-Admin-Key` holds to give a further key for a name that is held; only its digest is held | every `X-Admin-Key` is refused |
 | `NETWORK_RETENTION_DAYS` | after how many days what belongs to nobody is [cleared away](#what-is-cleared-away), 0 to 36500; it needs `NETWORK_WRITES` | `0`: everything is kept |
 | `NETWORK_SPARK` | the folder a resident model takes requests from, the `QWEN_DIR` of [`make qwen-serve`](qwen.md) | the page of a wish says the model is asleep |
 | `NETWORK_INSTANCE` | the name this instance gives in its pulse | `local` |
-| `NETWORK_PRIVATE_TYPES` | the node types no route shows, as a JSON list | `["grocery_spend"]` |
+| `NETWORK_VERSION` | the name of what runs here, told by `/api/health` | none: `null` |
+| `NETWORK_PRIVATE_TYPES` | the node types no route shows, as a JSON list | `["grocery_spend","household_gathering","household_member","household_place","service_request"]` |
 
-`NETWORK_PRIVATE_TYPES` is `private_graph_types` of Coherence Network's `native_api.json`: a type added there is
-added here too.
+The list names what belongs to the household and the groceries: the nodes of a household's members hold their tokens. A list given
+here takes the place of this one, so it names them too.
 
 ### What a worker remembers
 
@@ -426,8 +538,8 @@ The first process reserves the public port and starts the playground. Beside it,
 data workers share, keeps it and ends; then the data workers start and find it there, and with them the process that [clears away and gathers news](#what-is-cleared-away).
 That one compiles nothing ahead and nobody waits for it. What hangs on the settings, such as
 the ciphers for TLS, the stories and the evidence, each worker still makes ready itself. With one worker there is no
-preparation. If it fails or takes longer than ten minutes, or if the compiled code cannot be kept, each worker compiles for
-itself, and the terminal says so. The first data worker to finish TLS
+preparation. If it fails or takes longer than 45 minutes, or if the compiled code cannot be kept, each worker compiles for
+itself, and the terminal says so, with the seconds it ran. The first data worker to finish TLS
 preparation, route setup and its initial database connection attempt starts listening. Connections can be
 refused until then. Check `/api/ready` for database readiness. Each worker has its own nodes and database
 connection. Data workers and their replacements share the listening socket. A worker that ends is started
@@ -458,7 +570,7 @@ One more worker holds the playground and who is present, since what one request 
 others hand it those requests over a port only this machine reaches.
 Each data worker builds the same playground route table without the atlas payload. When no
 upstream is configured and neither table matches, the worker can answer 404 locally and
-reuse a persistent connection. HEAD and OPTIONS still go through the playground on a data
+reuse a persistent connection. HEAD goes through the playground on a data
 route miss so that the owner can handle those methods. A full relay queue rejects handoffs
 with 503 while local misses still receive 404.
 
