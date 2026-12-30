@@ -330,6 +330,13 @@ refusal in one function is read with care (a later refusal can be its consequenc
 A region is asked (`region/ask.ck`) only while its process runs, so after a run the cells are read by the run's own
 last step.
 
+When several parameters need checks, the successful path moves directly to the next test.
+A refusal that returns resumes at the following test, so each mismatch is reported once in
+parameter order. Both paths finish before the one copy of the body. This keeps a code writer
+such as the pack in `x64.assemble` on a single path when the seed inspects the recipe.
+`ground/nums-compiled-agrees.ck` compares the chain with separate checks, including a
+returning fault handler and the order of the recorded surprises.
+
 Every such parameter is tested, also those that every caller in the closed world already pays
 (`nums/kind-check.ck` lists them when its input is a line `paid` and a line that names a stored list of the node files). Entering those without their test was built and taken
 out again: the table of them, read by `nums/search.ck` at its start, made the start depend on the directory it runs
