@@ -256,7 +256,15 @@ of another kind faults with `(list e.parameter-kind OWNER i KIND value)`, the ow
 | a union, written or named | any of its members, when each has a test |
 | `node` | a composite that is not a list |
 | `b.leaf` | a leaf, of whatever blueprint |
-| `b.anything`, an interface, `b.any`, a function type | not tested |
+| `b.anything`, an interface without a nontrivial `blueprint.test`, `b.any`, a function type | not tested |
+
+The loader builds the two fixed choices for a union and a memberless object
+directly from their tests. An interface test already uses argument zero.
+At that position the loader keeps the test body. At other positions it
+substitutes the argument outside quotations. Installation still reads the
+current declarations and refusal policy. The reference in
+`ground/nums-incremental-measure.ck` compares the resulting nodes with
+template expansion and substitution.
 
 A `node` is a composite. A reader that takes any value declares `b.anything`.
 The BML integer reader takes the packed token from `bmf.span` as a leaf, as do
@@ -264,6 +272,13 @@ its byte readers. The TypeScript writer represents `b.leaf` as
 `Node | string | number | boolean | Entry` so a computed packing blueprint can return
 a native value. A kind without a declaration or a language row defaults to the
 lens's node type (`write.type`).
+
+During one call to `nums.declare-types`, the first replacement that
+requires proof retirement resets the shared proofs. Each affected type
+still clears its own entries. This reuse holds because no declaration in
+the loop creates a proof. Installation, which can create proofs, follows
+the declaration pass. The next call starts with no assumption about what
+is still valid, including during rollback.
 
 ## A refusal is a signal
 
