@@ -2071,12 +2071,10 @@ COLD Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64_t
     if (!c) return (Ret){ ntk, num ? 0 : 3 };
     H g = cm >> 8 & 1 ? known(a0) : mki(a0);
     if (g) { room(A_GATHERING_CHILDREN, (uint64_t)ntk + 1); tk[ntk++] = g; }
-    return (Ret){ 0, 4 };
-  }
+    return (Ret){ 0, 4 }; }
   if (op == LIST) {
     if (c != 1 || cm != 1 || a0 < 0 || (uint64_t)a0 > ntk) { fault(S_KIND); faulted(); }
-    x = mk(1, E(LIST), tk + a0, ntk - (uint32_t)a0, &why); ntk = (uint32_t)a0; return (Ret){ x, 4 };
-  }
+    x = mk(1, E(LIST), tk + a0, ntk - (uint32_t)a0, &why); ntk = (uint32_t)a0; return (Ret){ x, 4 }; }
   if (coding && c == 2 && (op == NOTE || op == HOLD)) {
     H key = cm >> 8 & 1 ? known(a0) : mki(a0), value = cm >> 9 & 1 ? known(a1) : mki(a1);
     if (key && value) { touch(A_CELLS, key); uint32_t *e = journal(op == NOTE ? J_NOTE : J_HOLD);   /* in the cell at once, and in the journal */
@@ -2121,6 +2119,8 @@ static Ret CK_LEAF_ABI serve(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int
   if (op == NODE && cm == 1) { const uint8_t *id = (const uint8_t *)(uintptr_t)a0; H h; uint8_t *slot = fb->me.constants + sizeof h * idstart(id, sizeof fb->me.constants / sizeof h);
     fb->me.resolves++; memcpy(&h, slot, sizeof h); if (h && h >= lb && h < nn && same_id(h, id)) { fb->me.hits++; return (Ret){ h, 4 }; } return resolve_id(id, slot, h); }
   if (op == BLUEPRINT && !W->loose) { if (cm == 1) return (Ret){ E(INT), 4 }; if (cm == 257 && a0 > 0 && a0 >= lb && (uint64_t)a0 < nn && nd[a0].bp) return (Ret){ nd[a0].bp, 4 }; }
+  if (op == HELD && cm == 257 && !W->loose) { H key = known(a0), value;
+    if (key && (value = in_cell(key))) { if (who) who->path_cell = 1; read_cell(key, W->env); return (Ret){ value, 4 }; } }
   return request(a0, a1, a2, a3, a4, a5, op, cm); }
 /* A binding's cost (spec/framebuffer.md): steps, the walker's steps that began in an activation of its recipe, or of a recipe with no
  * binding that it called; made, the nodes those steps made; uses, the times it was applied. under is looked at, not counted: at

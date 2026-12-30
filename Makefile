@@ -225,7 +225,9 @@ header: ck
 	$(PORT) > .ck-port && mv .ck-port ice/port.ck
 	@set -eu; work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; $(start_cpus); \
 	  for cpu in $$cpus; do $(start_runner); $(START_ICE) > "$$work/start.ck"; mv "$$work/start.ck" "$$ice"; done
-	@if cmp -s .ck-seed-was ice/seed.ck; then rm -f .ck-seed-was; else rm -f .ck-seed-was; echo "header: the seed moved; its leaves are made again on it"; $(HEADER_AGAIN) header; fi
+	@set -e; next=cipher-ice; \
+	  if ! cmp -s .ck-seed-was ice/seed.ck; then echo "header: the seed moved; its leaves are made again on it"; next=header; fi; \
+	  rm -f .ck-seed-was; $(HEADER_AGAIN) --no-print-directory "$$next"
 
 # nums/kinds.ck is what nums/kind-check.ck infers from the component packages of the tree (spec/kinds.md): the packages it
 # was asked over, the kind rows, the conflicts, every field that has no proof with its reason, and the fields of each

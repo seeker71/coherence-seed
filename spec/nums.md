@@ -2122,8 +2122,9 @@ reason, and `r.outcome` is the try: it answers a list of `node` and its part's a
 Form's `outcome` does (a writer writes it with the try of its language, `attempt` in each runtime).
 `r.make` constructs a value for each combination of its field arguments. When a constructor
 copies consecutive trailing fields from the same argument at their original positions, the
-builder receives that argument once and reads those fields in order. The earlier arguments
-keep their evaluation order, and the copied fields keep their shape and index checks.
+builder receives the source and shape once. Each copied field checks against that same shape
+argument, so generated code can reuse its handle. Earlier arguments
+keep their evaluation order. The builder reads the copied fields in order and checks each index.
 `r.lambda` is a function written where it is used: its parameters are locals, and it keeps the values
 it reads from around it. `r.last` answers a value and says whether it is the function's last one, so that
 nothing after it is asked for. Both are lowered in `nums/blueprints.ck` and written by the language rows
