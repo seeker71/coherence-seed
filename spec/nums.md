@@ -113,8 +113,12 @@ A counted loop continues through its post expression. A do loop enters the body 
 `nums/procedure-x86.ck` owns the register, extension and operator tables and builds
 the native frame. Its layouts list starts with the result, followed by parameters and
 locals. Each slot uses eight bytes. Calls evaluate arguments in order and save each
-result before filling the argument registers. For a call by ID the x86-64 emitter
-resolves the declaration in the current compiler era and emits its procedure.
+result before filling the argument registers. Wider internal calls leave all operands
+on the stack. The callee copies them into slots below the frame pointer, and the
+caller removes the saved operands and the two metadata words on return. The
+external entry still takes up to six register arguments. For a call by ID the emitter
+resolves the declaration in the current compiler era. The linker emits each distinct
+direct callee once per procedure, sharing it across call sites and conditional arms.
 An active declaration cannot be expanded again through a cycle of IDs.
 An explicit `r.callee` reloads the region pointer saved below the slots and enters
 through the stack-space check. `ground/profile-clock.ck` compares a call by content
@@ -2025,8 +2029,8 @@ describes a check and does not authorize another installation.
   cast to an integer by nearest. A quoted declaration compiles into the same leaf.
   Two reads of `r.callee` in one equality identify the same declaration. The
   comparison checks both the result and the presence of native code.
-  The AArch64 cases include a balanced sum with 128 calls and an internal
-  eight-argument call whose final argument calls a helper. The comparison
+  Both backends compile a balanced sum with 128 calls and an internal
+  eight-argument recursive call whose final argument calls a helper. AArch64
   also checks the refusal when a deeper expression needs another register.
 
 If NUMS still needs frames during ordinary execution, `run.signal` records the
@@ -2138,8 +2142,9 @@ reason, and `r.outcome` is the try: it answers a list of `node` and its part's a
 Form's `outcome` does (a writer writes it with the try of its language, `attempt` in each runtime).
 `r.make` constructs a value for each combination of its field arguments. When a constructor
 copies consecutive trailing fields from the same argument at their original positions, the
-builder receives that argument once and reads those fields in order. The earlier arguments
-keep their evaluation order, and the copied fields keep their shape and index checks.
+builder receives the source and shape once. Each copied field checks against that same shape
+argument, so generated code can reuse its handle. Earlier arguments
+keep their evaluation order. The builder reads the copied fields in order and checks each index.
 `r.lambda` is a function written where it is used: its parameters are locals, and it keeps the values
 it reads from around it. `r.last` answers a value and says whether it is the function's last one, so that
 nothing after it is asked for. Both are lowered in `nums/blueprints.ck` and written by the language rows
