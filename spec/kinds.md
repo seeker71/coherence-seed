@@ -82,8 +82,16 @@ among the stored node files, but those under a prefix that a row of `nums/scope.
    declared kind while every call pays it, or, declared `b.any`, the join of what its calls give it;
 3. a result starts at `b.void` and becomes the join of the kind of every `r.return` value of the function; a local
    becomes the join of the kind of every value it is bound to;
-4. a round computes every result and local from the round before and stops when none moved. Kinds only rise, so
-   it stops; a recursive function whose only returns are recursive stays `b.void` and gets no row.
+4. each round reads the preceding round's results, locals, caller parameters and bindings. The first
+   change publishes every slot, including bindings whose absence had a different meaning from their
+   initial kind. Only this first publication schedules a second full pass. Later changes wake the
+   declaration itself and the declarations that read it. Reads on a path that failed still count.
+   The solver keeps the original declaration order and publishes only after the whole round has read.
+   A change of trust starts again with the full set. A recursive function whose only returns are
+   recursive stays `b.void` and gets no row.
+
+In `check` mode the solver computes every declaration once more from the settled table, ignoring
+the scheduling decisions. A missing answer faults with the declaration. A difference includes both answers.
 
 A slot gets a row only where the proved kind is tighter than the declared one: a `b.any` that is proved to be
 something, or a `list` that is proved to be a `(list K)` of a known `K`. The row is `(write.row KEY KIND)`, the shape
