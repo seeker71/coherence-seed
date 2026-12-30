@@ -99,6 +99,12 @@ steps belong to the complete walk that produced them, so an edited body cannot i
 previous return or binding steps. `ground/kind-projections.ck` replaces a recursive body with
 a local integer, changes the local to text and restores each earlier body in one session.
 
+A complete call-site scan replaces the previous index. The same applies to scanning packages
+for functions passed as values and scanning files for external callers. Each traversal shares
+its visited set only within that scan. This lets the same session see a caller again, remove
+one or restore one. A body edit alone cannot tell the solver which callers still exist.
+Supply the complete current scope when rebuilding these indexes.
+
 A request for rounds or paid parameters ends after inference. Requests for field evidence and
 reason totals also compute the field accounting. Writing or checking the table and reporting
 conflicts still include the checks for stale reasons.
