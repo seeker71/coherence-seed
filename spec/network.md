@@ -60,6 +60,7 @@ Then open `http://127.0.0.1:8010/substrate/form`.
 | `POST` and `GET /api/presence/{entity_type}/{entity_id}`, `GET /api/presence/summary` | that someone is here, and how many are, over the last 90 seconds |
 | `GET` and `POST /spark`, `GET` and `POST /spark/{tag}`, `GET /spark/{tag}/still` | [a wish](#a-wish): the page it is written on, the wish sent, looked at, forgotten |
 | `POST /api/onboard`, `POST` and `GET /api/auth/keys`, `DELETE /api/auth/keys/{key_id}`, `GET /api/auth/whoami` | [a contributor's keys](#keys): asked for, listed, taken back, and who a key says is here |
+| `POST /api/contributors/graduate`, `POST /api/contributors/claim-by-identity` | [a visitor becomes a contributor](#people), and is found again |
 | `GET /substrate/form?expression=..&mode=..` | the page, with the answer and the examples |
 | `POST /api/substrate/form` | the answer as JSON, for `{"expression": "..", "mode": ".."}` |
 | `GET /api/substrate/form?expression=..&mode=..` | the same answer |
@@ -181,7 +182,9 @@ What differs from the Python service:
 Python service writes, so a key given by either one is taken by the other. Only the SHA-256 digest of a key is stored; the key itself is
 in the one answer that gives it, and nowhere else.
 
-A name nobody has a key for is given to whoever asks first. After that another key for it needs a key of that name that still stands, or
+A name nobody has yet is given to whoever asks first. A name whose contributor is here without a key is given only to who shows the
+`claim_token` that [graduate](#people) gave, or the mail address in that contributor's row; anyone else is told 409, and how to claim it. An address the service made
+up (`..@coherence.network`) proves nothing. Python gives such a name to whoever asks. Once there is a key, another key for it needs a key of that name that still stands, or
 `NETWORK_ADMIN_KEY` in `X-Admin-Key`. A name whose keys were all taken back stays held. A name in `X-Contributor-Id` is a claim: it is told as
 one and opens nothing. A person sees and takes back only keys of their own name; the key of another is answered 404.
 
@@ -197,6 +200,18 @@ What differs from the Python service:
 - An object that says one member twice is refused, and half of a surrogate pair is refused with 422.
 - What may be a letter in a name goes by Unicode 17.
 - `/api/auth/keys/recover`, `/api/auth/verify/` and `/api/identity/` stay with `NETWORK_UPSTREAM`.
+
+### People
+
+`network/weave.ck` writes the people of the network. `graduate` makes a contributor of a visitor: by a mail address, a public key or a wallet the id comes from
+the digest of that, and otherwise from the name and the device. The answer to the one who made it holds a `claim_token`, which is kept only as a digest
+and is what `POST /api/onboard` takes for a first key. A contributor who is here already is told by id and not changed: Python lets anyone who knows
+an address rewrite that contributor's place, skills and consents.
+
+`claim-by-identity` tells the id, the name and the inviter to who knows an address, a key or a wallet. It repeats what was sent and tells none
+of the others: a wallet is public, and the address behind it is not. Neither route proves who is asking, and an id opens nothing by itself.
+
+The routes that show nodes leave out `email` and `claim_digest`, which Python's show.
 
 ### What is cleared away
 
