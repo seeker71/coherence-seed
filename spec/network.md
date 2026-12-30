@@ -338,7 +338,7 @@ They are read from the environment. A wrong one ends the start with its name, an
 | `NETWORK_COMMIT_EVIDENCE` | the folder with the JSON files of commit evidence; each worker reads it once, at its start | the flow of an idea goes to `NETWORK_UPSTREAM`, or is answered 404 |
 | `NETWORK_NEWS_SOURCES` | the file with the [sources of news](#the-news), the `news-sources.json` of the Python service | `/api/news/feed` goes to `NETWORK_UPSTREAM`, or is answered 404 |
 | `NETWORK_NEWS_ROOTS` | a PEM file with the roots those sources are trusted by | the machine's own |
-| `NETWORK_OPERATOR_KEY` | the key `X-API-Key` holds for the operator, who is told apart by `whoami` and given nothing more by it; only its digest is held | nobody is the operator |
+| `NETWORK_OPERATOR_KEY` | the key `X-API-Key` holds for the operator, who is told apart by `whoami` and may do what any [person here](#people) may; only its digest is held | nobody is the operator |
 | `NETWORK_ADMIN_KEY` | the key `X-Admin-Key` holds to give a further key for a name that is held; only its digest is held | every `X-Admin-Key` is refused |
 | `NETWORK_RETENTION_DAYS` | after how many days what belongs to nobody is [cleared away](#what-is-cleared-away), 0 to 36500; it needs `NETWORK_WRITES` | `0`: everything is kept |
 | `NETWORK_SPARK` | the folder a resident model takes requests from, the `QWEN_DIR` of [`make qwen-serve`](qwen.md) | the page of a wish says the model is asleep |
