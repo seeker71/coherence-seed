@@ -1862,6 +1862,15 @@ The following paths run on that catalogue. The ground programs with the prefix
     the frame. Compiled code changes nothing outside its own frame and registers before it
     answers; the cells its notes write are put back when it declines, so the whole call can run
     again on frames.
+  - The AArch64 whole-number bank uses X9 through X15 and X17. X16 stays
+    available to the templates. X17 holds a temporary only between calls.
+    The eighth temporary can supply the final argument or take the result
+    of a nested call. At most seven earlier whole-number values need saving.
+    The frame keeps its existing spill offsets. The compiler checks the
+    depth against both spill regions before emitting a save or reload.
+    A refusal at a depth beyond both banks records the expression, depth
+    and both register lists in `jit.register-pressure` beside the declaration.
+    See `run.refused` and the fallback query below.
   Parameters and locals stay unboxed in registers for the whole call, integers and hardware
   floats each in their homes, values being computed in temps saved beside the frame across a
   call. Integers are kept at their width after every operation. Signed division
@@ -2010,6 +2019,9 @@ describes a check and does not authorize another installation.
   cast to an integer by nearest. A quoted declaration compiles into the same leaf.
   Two reads of `r.callee` in one equality identify the same declaration. The
   comparison checks both the result and the presence of native code.
+  The AArch64 cases include a balanced sum with 128 calls and an internal
+  eight-argument call whose final argument calls a helper. The comparison
+  also checks the refusal when a deeper expression needs another register.
 
 If NUMS still needs frames during ordinary execution, `run.signal` records the
 phase, declaration, inputs, reason, host and declaration epoch in the region.
