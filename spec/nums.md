@@ -1920,7 +1920,7 @@ The following paths run on that catalogue. The ground programs with the prefix
   by −1 checks the minimum word separately. Division by zero, out-of-range shifts
   and failed conversions return a [kind 5 reason](core-operations.md) through the
   same restore path as a value. A compiled caller forwards it before using the
-  result register. At the outer boundary `run.attempt` restores the corresponding
+  result register. At the outer boundary `run.resolve-attempt` restores the corresponding
   nothing or fault, including the distinction between `e.kind` and the text `"kind"`.
   A function's first call asks `run.compiler` and caches the code for that declaration.
   Both `run.attempt` and `run.on-machine` take the declaration, arguments
@@ -1942,6 +1942,16 @@ The following paths run on that catalogue. The ground programs with the prefix
   Explicit requests, misses, foreign programs and wider calls go through
   `run.on-machine`. The result layout and any ABI conversion are applied
   by `run.finish-entry` before the caller sees the answer.
+  `run.call` resolves the target before evaluating operands. An empty
+  argument list needs no collection. For one argument, a `let` binds
+  each answer in the caller's scope before constructing its tuple.
+  This keeps choices and effects outside the tuple's collection scope.
+  Wider calls bind from left to right, extending the list once per pair
+  and once for any last operand. A missing answer or fault stops the call.
+  In reference mode `run.enter` goes straight to frames. Otherwise it
+  passes a current native value directly to `run.finish-entry`. For a
+  miss or a nonanswer it shares `run.resolve-attempt` with `run.attempt`.
+  Only an empty attempt requests a lookup and invocation.
   `run.machine-inputs` converts arguments in order against the signature
   using the same slot conversions as frames. A plain `int` parameter accepts
   only an `int`. The caller checks the converted count before entering code
