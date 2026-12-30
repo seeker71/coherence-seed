@@ -84,7 +84,7 @@ among the stored node files, but those under a prefix that a row of `nums/scope.
    becomes the join of the kind of every value it is bound to;
 4. each round reads the preceding round's results, locals, caller parameters and bindings. The first
    change publishes every slot, including bindings whose absence had a different meaning from their
-   initial kind. The next round visits every declaration again. After that, each change wakes the
+   initial kind. Only this first publication schedules a second full pass. Later changes wake the
    declaration itself and the declarations that read it. Reads on a path that failed still count.
    The solver keeps the original declaration order and publishes only after the whole round has read.
    A change of trust starts again with the full set. A recursive function whose only returns are
