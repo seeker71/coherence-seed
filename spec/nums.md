@@ -3893,9 +3893,14 @@ printf 'nums/write.ck\nnums/lang-python.ck\n' | ./ck text nums/write-text.ck
 - **Names are beside.** A package is written with names (`write.named`, parameters and locals by
   name); `nums/resolve.ck` turns them into places and gives the names as rows keyed by declaration
   and method, kept in `nums/names.ck`, and puts them back (`write.named-package`).
-  For each package the resolver clears the rows for its declaration owners,
-  then groups the supplied names by owner in source order. The first row
-  matching the method wins. Parameter and local names are separate. When a spelling repeats, only the first slot
+  `write.named-packages` scans the supplied names once for a batch of packages.
+  It preserves package order, empty packages and repeated declarations.
+  The single-package operation uses the same path. Within Form's `all`,
+  `write.group-names` first holds an empty list for each declaration owner,
+  then adds the selected rows in source order. It splits each interval in
+  half to keep stack depth logarithmic. Leaving the search restores the
+  previous cells. The first row matching the method wins.
+  Parameter and local names are separate. When a spelling repeats, only the first slot
   uses it in the body. Later references retain their numeric positions so
   resolving them selects the original slot. The names list keeps every spelling.
   Literal payloads stay untouched. The package benchmarks check the round trip
