@@ -63,6 +63,9 @@ Then open `http://127.0.0.1:8010/substrate/form`.
 | `POST /api/contributors/graduate`, `POST /api/contributors/claim-by-identity` | [a visitor becomes a contributor](#people), and is found again |
 | `POST /api/edges`, `DELETE /api/edges/{edge_id}`, `PATCH /api/graph/nodes/{node_id}` | [joining and refining nodes](#joining-and-refining), with a contributor's key |
 | `POST /api/inspired-by`, `DELETE /api/inspired-by/{edge_id}` | who inspired a contributor, by name |
+| `POST /api/ideas`, `PATCH /api/ideas/{idea_id}` | [an idea kept, and changed](#ideas-voices-and-arrivals) |
+| `POST /api/concepts/{concept_id}/voices`, `POST /api/reactions/{entity_type}/{entity_id}`, `POST /api/federation/nodes/{node_id}/messages` | a voice, a reaction and a message kept |
+| `POST /api/interest/register` | someone who feels drawn arrives |
 | `GET /substrate/form?expression=..&mode=..` | the page, with the answer and the examples |
 | `POST /api/substrate/form` | the answer as JSON, for `{"expression": "..", "mode": ".."}` |
 | `GET /api/substrate/form?expression=..&mode=..` | the same answer |
@@ -153,8 +156,8 @@ What is still to come is in `make ask Q='saved("open-gaps")'`.
   process, so with tasks the request goes to `NETWORK_UPSTREAM`. The machines come in the order they were first known.
 - `limit` counts the unread messages of a machine, so poll after poll reaches the oldest. Python takes the newest `limit` first and leaves out
   the read ones after, so an unread message behind them is never shown.
-- Writing a message, `POST /api/federation/nodes/{node_id}/messages`, stays with `NETWORK_UPSTREAM`: its id comes from a recipe and an index on that service's disk,
-  and those who listen there are told at once. A message is read here by its row. `since` compares moments by their octets,
+- A message written with `POST /api/federation/nodes/{node_id}/messages` is kept as a row and found by the readers of messages. It is not put into the graph of recipes on a disk, so the answer has no `graph_ack`,
+  and no open stream is told of it. A message is read here by its row. `since` compares moments by their octets,
   so one a part of a second later is later; Python leaves that to the rules of the database.
 
 ### Routes that write
@@ -227,12 +230,29 @@ otherwise anyone could write an address into a row and then claim it. The name o
 is met again, whatever its letters' case. The contributor must be here. As in Python no key is asked for, and `DELETE` takes away an edge of this type only.
 Neither edits the history of revisions nor attunes the node to concepts anew.
 
+### Ideas, voices and arrivals
+
+`network/planting.ck` keeps ideas. Anyone may offer one, as in Python; its id has letters, digits, `-`, `.` and `_` only, so that no idea can stand where a contributor would. A change asks for a
+contributor's key or the operator's. The answer is the node of the idea; the scores are in `GET /api/ideas/{idea_id}`. `interfaces`, `tags`, `open_questions` and the check of a pillar are left out.
+
+`network/voicing.ck` keeps voices, reactions and messages. Who speaks without an `author_id` becomes a [contributor](#people) by name and device, and the answer holds the `claim_token` once. An `author_id` of a contributor
+who holds a key is kept only when that key comes with it; otherwise the words are kept under the name given, without the id. Python lets anyone speak in anyone's name.
+
+`network/interest.ck` keeps who feels drawn: a node of the kind `interested-person`, a contributor by mail address, and an edge to each role whose concept is here. That kind is private besides those of `NETWORK_PRIVATE_TYPES`
+(`network.kinds-apart`), so no route for nodes and edges shows it. Python's shows these people with address, place and message whatever they consented to.
+
 ### What is cleared away
 
 With `NETWORK_RETENTION_DAYS` or `NETWORK_NEWS_SOURCES` one more process stands beside the workers (`network/gather.ck`). It answers nobody. With a number of days it clears away: at the start and every six hours it takes out
-what is older than those days and belongs to nobody: the measured requests in `runtime_events`, the views in `asset_view_events` without a
+what is older than those days and belongs to nobody: the measured requests in `runtime_events` (`network.measured?`), the views in `asset_view_events` without a
 contributor, and the visits without a name that nobody came back to with one. It goes on in steps of a thousand rows, each kept by itself with a rest
 after it, over a link of its own. What the database did not do is tried again after ten minutes. `network.trimmings` has the kinds.
+
+A measured request is a row whose `source` is `web` or `web_api`, as the website and Python's middleware write them, or whose notes carry the `tracking_kind`
+`api_route_request` or `api_route_request_aggregate`, Python's mark for one request and for a minute of them. Whatever else that table holds stays for good, above all what the organs of the
+mesh say of themselves (`/api/hati/mesh/organs/announce`, `/organs/heartbeat` and `/channels/offer`): that is its memory, not a measurement. The three routes write rows with neither mark.
+`GET /api/hati/mesh/organs` reads the newest notes of all organs together, four for each organ asked for and 100 at least, along the index on `recorded_at`, and takes from them the last word of each organ.
+Its time follows the requests that lie between those notes, not the notes kept before them. An organ silent for longer than those notes reach is not listed, as in Python.
 
 ### The news
 
