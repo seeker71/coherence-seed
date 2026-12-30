@@ -1015,10 +1015,28 @@ identity-postgres: ck
 	  reject_ticket() { if run_effect "$$1" mismatch >"$$work/refusal"; then exit 1; fi; cmp "$$work/expected" "$$work/mismatch.raw"; }; \
 	  reject_ticket m; mv "$$work/post-4" "$$work/original"; cp "$$work/post-5" "$$work/post-4"; reject_ticket j; mv "$$work/original" "$$work/post-4"; \
 	  echo "Changed pin and another command's valid ticket refused before compensation."; observe 'applied,applied,applied,reversed|3'; \
-	  run_effect j cancel; observe 'applied,applied,reversed,reversed|2'; markers=$$(ls -i "$$work/artifacts"); test "$$markers" != "$$withdrawn"; \
-	  run_effect k replay; observe 'applied,applied,reversed,reversed|2'; test "$$markers" = "$$(ls -i "$$work/artifacts")"; \
+	  run_effect j cancel; observe 'applied,applied,reversed,reversed|2'; \
+	  pending() { db -c 'SELECT count(*) FROM public.nums_effects WHERE pending IS NOT NULL'; }; \
+	  test "$$(pending)" = 2; restart; mv "$$work/post-4" "$$work/away4"; mv "$$work/post-5" "$$work/away5"; \
+	  db -c "INSERT INTO public.nums_effects(command_id,fingerprint,state,pending) SELECT '/'||lpad(to_hex(i),64,'0'),'orphan','applied','/'||repeat('0',64) FROM generate_series(1,65) AS i"; \
+	  db -c 'ALTER TABLE public.nums_effects ADD CONSTRAINT interrupt_ack CHECK (pending IS NOT NULL) NOT VALID'; \
+	  if db -c "INSERT INTO public.nums_effects VALUES ('bad','bad','applied',NULL,'bad')" >"$$work/invalid" 2>&1; then exit 1; fi; \
+	  db -c "UPDATE public.nums_effects SET state='applied' WHERE pending IS NOT NULL AND state='reversed'"; \
+	  run_effect '!' stale >"$$work/stale-start" || { tail -c 512 "$$work/stale-start"; exit 1; }; \
+	  grep -q 'stale reversal' "$$work/stale.view"; test "$$(grep -c '"apply"' "$$work/stale.view")" = 1; test "$$(pending)" = 67; \
+	  echo "Local withdrawal blocked a stale applied ledger state."; \
+	  db -c "UPDATE public.nums_effects SET state='reversed' WHERE pending IS NOT NULL AND fingerprint <> 'orphan' AND NOT EXISTS (SELECT 1 FROM public.reactions WHERE id=command_id)"; \
+	  run_effect '!' unconfirmed >"$$work/first-start" || { tail -c 512 "$$work/first-start"; exit 1; }; test "$$(pending)" = 67; \
+	  test "$$(grep -c 'unavailable intent' "$$work/unconfirmed.view")" = 65; test "$$(grep -c '"withdraw"' "$$work/unconfirmed.view")" = 1; \
+	  test "$$(grep -c '"acknowledge"' "$$work/unconfirmed.view")" = 2; markers=$$(ls -i "$$work/artifacts"); test "$$markers" != "$$withdrawn"; \
+	  echo "Two files recorded beyond a page of unavailable intents. Both acknowledgements interrupted."; \
+	  db -c "ALTER TABLE public.nums_effects DROP CONSTRAINT interrupt_ack; DELETE FROM public.nums_effects WHERE fingerprint='orphan'"; \
+	  restart; run_effect '!' startup >"$$work/startup.log" & recovering=$$!; run_effect '!' concurrent; wait "$$recovering"; cat "$$work/startup.log"; \
+	  test "$$(pending)" = 0; test "$$markers" = "$$(ls -i "$$work/artifacts")"; \
+	  run_effect '!' idle; grep -q '(list "startup" (list))' "$$work/idle.view"; test "$$markers" = "$$(ls -i "$$work/artifacts")"; \
+	  mv "$$work/away4" "$$work/post-4"; mv "$$work/away5" "$$work/post-5"; run_effect k replay; observe 'applied,applied,reversed,reversed|2'; test "$$markers" = "$$(ls -i "$$work/artifacts")"; \
 	  rows=$$(db -c 'SELECT id,xmin,comment FROM public.reactions ORDER BY id'); run_effect p finish; \
-	  complete=$$(ls -i "$$work/artifacts"); test "$$complete" != "$$markers"; run_effect p repeated; test "$$complete" = "$$(ls -i "$$work/artifacts")"; \
+	  complete=$$(ls -i "$$work/artifacts"); test "$$complete" = "$$markers"; run_effect p repeated; test "$$complete" = "$$(ls -i "$$work/artifacts")"; \
 	  test "$$rows" = "$$(db -c 'SELECT id,xmin,comment FROM public.reactions ORDER BY id')"; observe 'applied,applied,reversed,reversed|2'; \
 	  test "$$(db -c "SELECT count(*) FROM public.reactions WHERE comment='later edit'")" = 1; \
 	  echo "NUMS recovered both lost replies, serialized writers and preserved the later edit."

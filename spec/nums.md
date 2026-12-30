@@ -2582,7 +2582,7 @@ restarts PostgreSQL and takes the execution pin and instance file offline.
 It swaps tickets, cancels one command before publication and finishes
 the other. Independent reads compare the surviving row versions across
 retries. Recovery still requires the adapter, a connection and the
-journal. The owner chooses when to retry.
+journal. The owner can reopen the session without individual tickets.
 
 `(call (nums.effect-transaction) journal request reversing adapter)` records
 intent before beginning work. Pass the same direction again after an
@@ -2611,6 +2611,38 @@ This protocol covers process restarts with intact storage. It needs a
 destination that remembers commands. It gives no delivery guarantee for
 arbitrary network sends or host power loss. Existing database calls opt in
 by using the adapter. The exercise uses a dedicated schema.
+
+### How does an owner recover pending files at startup?
+
+Load the network environment and NUMS history. Open the owner's connection
+with `(call (step (read (file "data/postgres-start.ck"))) target journal output)`.
+The target is a parsed PostgreSQL source. The result holds the live link
+and a list of recovery events. Use the link for the session and close it
+with `network.shut`. Use one private journal and output directory per
+ledger. Ordinary connections have no recovery authority.
+
+The schema in `ground/nums-live.ck` gives the ledger a nullable `pending`
+request ID, a format check and a partial index. Projected writes and
+compensations store that ID within their business transaction. An
+existing database needs this schema before opting in. Keep the matching
+adapter version with the journal. A deployment must finish outstanding
+work with the adapter pinned by its requests.
+
+The opener scans pending commands in key order, one page at a time.
+`nums.effect-dispatch` opens each local intent by key and ID. It reports
+unavailable intents and incompatible adapters and continues to later
+commands. `nums.effect-deliver` locks the ledger row, checks the
+destination, fingerprint, current state and local reversal receipt,
+and verifies the business row. It publishes or withdraws the file
+under the directory lock before clearing the pending ID in PostgreSQL.
+A competing owner can find the command already settled. Recovery never
+submits a business write. Retrying a lost acknowledgement compares the
+file bytes before replacing anything.
+
+Inspect the returned events for pending and uncertain outcomes. Correct
+the reported cause and reopen the session. Concurrent changes behind
+the scan cursor are eligible on the next open. There is no background
+poller. Coordinate restores across the database, journal and output.
 
 ### Which declaration ran before and after an edit?
 
