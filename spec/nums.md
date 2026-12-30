@@ -1745,6 +1745,10 @@ The following paths run on that catalogue. The ground programs with the prefix
   and applies the integer policy. A `Table` layout stores an index into a numeric codebook.
   Magnitudes in `nums/magnitude.ck` are sequences of bytes. Integer products, sums and
   quotient/remainder can span multiple machine words before the target rounds.
+  Named Form recipes take the operands and carry at each step. This keeps
+  decoding, digit arithmetic and nearest-codebook search available to the
+  native compiler without capturing a local loop. Subtraction faults with
+  `e.negative-magnitude` for a wider subtrahend or a final borrow.
   Whole-byte shifts copy the surviving bytes. Multiplication sums one output column
   at a time and carries into the next. For a divisor of at most 55 bits, long division
   takes one byte per step. The remainder is smaller than the divisor, so appending
@@ -1930,9 +1934,13 @@ The following paths run on that catalogue. The ground programs with the prefix
   the current publication or passes the key, era and history to `run.code-of`
   for dependency checks. This lets Form compile the lookup independently
   of the code that publishes a replacement.
-  `run.on-machine` reads parameter layouts from the signature. For up to
-  eight arguments it steps a stored call with the current program and
-  converted values. Wider calls build the operand list at invocation time.
+  `run.machine-inputs` converts arguments in order against the signature
+  using the same slot conversions as frames. A plain `int` parameter accepts
+  only an `int`. The caller checks the converted count before entering code
+  and preserves the distinction between an unsupported slot and an empty
+  conversion. For up to eight arguments, `run.on-machine` steps a stored
+  call with the current program and converted values. Wider calls build
+  the operand list at invocation time.
   A float instance's machine form is the compiler applied
   to the function that returns the operator on its two parameters, and it is given only what
   its form would take: numbers of its layout, ints and integer layouts.
