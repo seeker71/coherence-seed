@@ -1809,6 +1809,12 @@ The following paths run on that catalogue. The ground programs with the prefix
   itself where the compiler reads it. `encode`, `bytes` and `pieces` are functions. Packing
   reuses a word by format, base and resolved operands. Direct and inverse conditions read
   the current rows before lookup.
+  `arm.bytes` selects each octet with a logical shift and a mask derived
+  from the byte width. It emits the low four bytes of each word in
+  little-endian order. On AArch64, `ground/nums-compiled.ck` compares
+  the walked recipe, its native image, the compiler service and the
+  service after removing the image. It also checks fixed bytes, bad
+  arguments and restoration of any previous fast binding.
 - `nums/instructions.ck` shares scalar laws and structural hints with the query engine.
   It defines the record for a native call that still needs frames, and keeps repeated
   events in a list of trees. Appending joins equal-sized trees, leaving the newest
@@ -4206,6 +4212,13 @@ call tree through frames, requires an answer, checks the code against
 the execution record and refuses a native fallback. Compare code and
 answers across builds. The execution and inputs can change with the
 compiler.
+
+The profile loads host metrics before the compiler. Both install an Arm
+encoder. That order leaves the compiler’s binding visible to the runtime
+when it chooses which recipes to compile. The timing target uses the seed
+alone. For a normal start, run `./ck text ground/nums-compiler-profile.ck </dev/null`
+with a named `CK_FB` region and inspect `saved("walked")` there. Check the
+uses, native answers and fallbacks for `arm.bytes` alongside its walked steps.
 
 To inspect real compiler calls on Apple silicon, run
 `make -s profile-compiler-calls > /tmp/compiler-calls.ck`. Read the

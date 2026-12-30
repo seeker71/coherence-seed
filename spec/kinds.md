@@ -367,12 +367,15 @@ differ by: the 31% once read from that counter is not there. The steps are the m
 
 ## Checked where a function answers
 
-The same wrap holds the declared result (`nums.result-check`). A result whose kind has a test is tested with that
-test, and another kind is refused with `(list e.result-kind OWNER no KIND value)`. Two things keep it true to what ran before:
+The entry guard checks the declared result in the returning recipe. It binds each answer once,
+tests its kind and, on a mismatch, reports `(list e.result-kind OWNER no KIND value)`.
+The compiler can lower both the successful path and the refusal without entering a second
+recipe. When collecting surprises, the handler records the mismatch and the caller receives
+the original value.
 
-- **Nothing passes with its reason.** A function may answer nothing (`(r.call nothing reason)`); that is not a kind.
-  The check asks first whether there is a value at all, before any operation reads it, so the reason arrives as it
-  was given; `no`, which is a value, is told from nothing by `(count (all value))` and is tested like any other.
+- **Nothing passes with its reason.** A failed kind test on a truthy answer goes directly
+  to the handler. For a false or absent answer, `(count (all value))` distinguishes a present
+  `no` from nothing. A missing answer keeps its reason.
 - **What the tree already shows is not tested.** `nums.result-held?` reads the returned expression: a literal of the
   kind, arithmetic, a comparison, `r.all`, a make of the declared shape, a parameter the entry tested as the same
   kind, a call of a function declared to answer the same kind (it is held there), a form that answers no value
