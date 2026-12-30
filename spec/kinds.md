@@ -261,10 +261,23 @@ of another kind faults with `(list e.parameter-kind OWNER i KIND value)`, the ow
 The loader builds the two fixed choices for a union and a memberless object
 directly from their tests. An interface test already uses argument zero.
 At that position the loader keeps the test body. At other positions it
-substitutes the argument outside quotations. Installation still reads the
-current declarations and refusal policy. The reference in
-`ground/nums-incremental-measure.ck` compares the resulting nodes with
-template expansion and substitution.
+substitutes the argument outside quotations. It checks that the saved
+substitution was issued for that body and position. A test that always
+rejects produces the expression `(quote no)`. A bare `no` here means
+the loader has no check to apply.
+
+The loader reads the current declaration and refusal policy at each
+installation. During bootstrap it lowers interface tests directly.
+Once `nums/revisions.ck` has registered the lowering rules, interface
+tests and ordinary bodies use the same plan compiler in `nums/search.ck`.
+A test plan belongs to the function that implements `blueprint.test`.
+Its history includes the lowering inputs and a recipe that reads those
+cells together. NUMS checks the exact history against its approval
+before running that recipe. A changed input calls for a fresh check.
+
+The comparison in `ground/nums-incremental-measure.ck` checks placement
+against direct substitution, reinstalls a function across interface
+changes and rollback, and exercises refusal of altered plans and rules.
 
 A `node` is a composite. A reader that takes any value declares `b.anything`.
 The BML integer reader takes the packed token from `bmf.span` as a leaf, as do
