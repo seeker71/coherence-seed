@@ -61,6 +61,7 @@ Then open `http://127.0.0.1:8010/substrate/form`.
 | `GET /api/agent/tasks`, `/api/agent/tasks/{task_id}`, `/api/agent/tasks/{task_id}/log` | the tasks of the agents, one of them, and what it said |
 | `GET /api/agent/tasks/count` | how many tasks have each status and what changed lately |
 | `GET /api/ideas/count`, `/api/pipeline/pulse` | how many ideas there are by how far they are proven; where the work on them stands, kind by kind, which ideas move, and the first thing that holds the work up |
+| `GET /api/doors` | whether the [doors people use](#the-doors) are open, as each device that looks at them said last |
 | `GET /api/news/feed` | the [news](#the-news) that is held, the newest first, of all sources or of those with a word in their name |
 | `GET /api/vision/aligned` | who and what is aligned with the vision: communities, places, gatherings, practices and networks |
 | `GET /api/vision/{domain}/hub`, `/realize` | what the page of a domain is made of, and how its vision becomes real |
@@ -297,7 +298,7 @@ other kinds are pages without a row, and nothing is looked for. A message needs 
 
 ### What is cleared away
 
-With `NETWORK_RETENTION_DAYS` or `NETWORK_NEWS_SOURCES` one more process stands beside the workers (`network/gather.ck`). It answers nobody. With a number of days it clears away: at the start and every six hours it takes out
+With `NETWORK_RETENTION_DAYS`, `NETWORK_NEWS_SOURCES` or `NETWORK_DOORS` one more process stands beside the workers (`network/gather.ck`). It answers nobody. With a number of days it clears away: at the start and every six hours it takes out
 what is older than those days and belongs to nobody: the measured requests in `runtime_events` (`network.measured?`), the views in `asset_view_events` without a
 contributor, and the visits without a name that nobody came back to with one. It goes on in steps of a thousand rows, each kept by itself with a rest
 after it, over a link of its own. What the database did not do is tried again after ten minutes. `network.trimmings` has the kinds.
@@ -307,6 +308,29 @@ A measured request is a row whose `source` is `web` or `web_api`, as the website
 mesh say of themselves (`/api/hati/mesh/organs/announce`, `/organs/heartbeat` and `/channels/offer`): that is its memory, not a measurement. The three routes write rows with neither mark.
 `GET /api/hati/mesh/organs` reads the newest notes of all organs together, four for each organ asked for and 100 at least, along the index on `recorded_at`, and takes from them the last word of each organ.
 Its time follows the requests that lie between those notes, not the notes kept before them. An organ silent for longer than those notes reach is not listed, as in Python.
+
+### The doors
+
+With `NETWORK_DOORS` the same process looks at the pages and answers people come for, and says on the mesh what it saw (`network/doors.ck`).
+The file has `doors`, each with a `name`, a `url` and the texts it `holds`, and `broken`, the texts of a page that went wrong. A door is open when it
+answers 200 and its body has every text of `holds` and none of `broken`; they are searched as they are written. Other members are passed over, and the file is read anew for each round.
+
+A round begins half a minute after the start, and then five minutes after the last one ended. It comes before clearing away and before the next source of news, so it waits for one of those at
+most. A door has 15 seconds in all. Where one was closed, the closed ones are asked once more 20 seconds later, and only that second look counts.
+Where no door answers and no name server says where any of them is, this side is blind, and nothing is claimed of the doors.
+
+The process speaks as the organ `nums-<NETWORK_INSTANCE>`, through the rows of `/api/hati/mesh/organs/announce` and `/organs/heartbeat`, with one text as its active channel:
+
+    doors 9/9 open
+    doors 7/9 open; closed: Website (answered 502), Ideas page (no answer)
+    doors unseen
+
+It writes when the text changed, else a quarter of an hour after it last wrote. What the database did not keep is said again after the next round.
+
+Any organ whose active channels have a text that begins with `doors ` is a witness: a phone, a laptop, this process. `GET /api/doors` tells the last word of
+each: `said`, `open` and `of` (null where it saw nothing), the `closed` doors with their reasons, `last_seen_at`, and `fresh`, which is so for 45 minutes. `overall` counts the fresh ones:
+`closed` where one of them saw a closed door, else `open` where one saw them, else `unseen`.
+It reads the newest 800 notes of all organs, or as many as `reach` says, 100 to 800. A channel may hold a comma: such a list is kept as a JSON list, others with commas between.
 
 ### The news
 
@@ -351,12 +375,13 @@ They are read from the environment. A wrong one ends the start with its name, an
 | `NETWORK_FIELD_STORIES` | the folders with the traces of the stories, as a JSON list | the traces go to `NETWORK_UPSTREAM`, or are answered 404 |
 | `NETWORK_COMMIT_EVIDENCE` | the folder with the JSON files of commit evidence; each worker reads it once, at its start | the flow of an idea goes to `NETWORK_UPSTREAM`, or is answered 404 |
 | `NETWORK_NEWS_SOURCES` | the file with the [sources of news](#the-news), the `news-sources.json` of the Python service | `/api/news/feed` goes to `NETWORK_UPSTREAM`, or is answered 404 |
-| `NETWORK_NEWS_ROOTS` | a PEM file with the roots those sources are trusted by | the machine's own |
+| `NETWORK_DOORS` | the file with the [doors people use](#the-doors); it needs `DATABASE_URL` and `NETWORK_WRITES` | nobody here looks at them; `/api/doors` tells what others saw |
+| `NETWORK_NEWS_ROOTS` | a PEM file with the roots those sources and the doors are trusted by | the machine's own |
 | `NETWORK_OPERATOR_KEY` | the key `X-API-Key` holds for the operator, who is told apart by `whoami` and may do what any [person here](#people) may; only its digest is held | nobody is the operator |
 | `NETWORK_ADMIN_KEY` | the key `X-Admin-Key` holds to give a further key for a name that is held; only its digest is held | every `X-Admin-Key` is refused |
 | `NETWORK_RETENTION_DAYS` | after how many days what belongs to nobody is [cleared away](#what-is-cleared-away), 0 to 36500; it needs `NETWORK_WRITES` | `0`: everything is kept |
 | `NETWORK_SPARK` | the folder a resident model takes requests from, the `QWEN_DIR` of [`make qwen-serve`](qwen.md) | the page of a wish says the model is asleep |
-| `NETWORK_INSTANCE` | the name this instance gives in its pulse | `local` |
+| `NETWORK_INSTANCE` | the name this instance gives in its pulse, and as an organ of the mesh | `local` |
 | `NETWORK_VERSION` | the name of what runs here, told by `/api/health` | none: `null` |
 | `NETWORK_PRIVATE_TYPES` | the node types no route shows, as a JSON list | `["grocery_spend","household_gathering","household_member","household_place","service_request"]` |
 
@@ -553,7 +578,7 @@ that stands, tags in a table of their own, scores that tie or are null, words ou
 ## The workers
 
 The first process reserves the public port and starts the playground. Beside it, one process loads and compiles the code that all
-data workers share, keeps it and ends; then the data workers start and find it there, and with them the process that [clears away and gathers news](#what-is-cleared-away).
+data workers share, keeps it and ends; then the data workers start and find it there, and with them the process that [clears away, looks at the doors and gathers news](#what-is-cleared-away).
 That one compiles nothing ahead and nobody waits for it. What hangs on the settings, such as
 the ciphers for TLS, the stories and the evidence, each worker still makes ready itself. With one worker there is no
 preparation. If it fails or takes longer than 45 minutes, or if the compiled code cannot be kept, each worker compiles for
@@ -657,8 +682,13 @@ out as multicast, elsewhere from `/etc/resolv.conf`.
   it counts even where the server cannot say the other. Where the kind that came first is out of reach, as an address of version 6
   is on a machine without one, the other kind has its whole turn and is asked for again in the next. If it never comes, the
   addresses known before are used, else what is there, for a second.
-- A server that is silent for a second, or cannot say, is left for the next. There are three turns in all, or one for each server where
-  there are more, and ten seconds. A server that was silent is asked behind the others for half a minute.
+- A server that is silent for a second, or cannot say, is left for the next. With one server there are three turns, with more two for each, and ten seconds in
+  all. From the second round on a turn waits two seconds, and the last question listens until the ten are over: a resolver between, such as Docker's, waits four
+  seconds for its own server before it answers. A server that was silent is asked behind the others for half a minute.
+- When every server said that it cannot say, they are asked again after a rest, of a quarter of a second and then of one: what they could not
+  find out is often there a moment later.
+- A worker that comes back to a lookup late reads what came in meanwhile before it takes the server for silent.
+- The error stream names the host nobody could say, and tells it apart from one whose last known addresses are used.
 - One lookup serves all who ask for the same name at once.
 - An answer counts when it comes from the server asked, over the socket the question left by, with its number and its question. The
   number is random, and the system gives the socket a random port.
@@ -788,6 +818,7 @@ they come from, so one visitor can fill the queue: the page is made for people w
 | `data/json.ck` | writes objects as JSON |
 | `network/queries.ck` | describes the graph's tables, asks them, and says what each route answers |
 | `network/acts.ck` | says what each route that writes hears, asks, changes and tells |
+| `network/doors.ck` | looks at the doors people use and says on the mesh what it saw |
 | `network/workers.ck` | starts the workers and answers requests in each |
 
 A data worker supplies the known TLS suites to the compiler as method rows. The compiler
@@ -829,6 +860,8 @@ that a waiting one takes the next free link, and how an answer in single bytes, 
 `ground/network-names.ck` asks two name servers it plays itself: both kinds of address, one that is silent, cannot say, answers for
 one kind only or for somebody else, sends an answer that is cut short, and names that are gone. It also cuts an answer at each octet, changes each octet, and
 holds the order of addresses against the examples of RFC 6724.
+`ground/network-doors.ck` plays the doors: open, 404, 502, a missing text, a text of an error, an answer cut short, silent, not listening, without an address, and all of them behind silent name servers.
+It holds the words, when a door is asked again and when a word is told again, and reads what was said on the mesh back into `/api/doors`.
 `ground/network-bodies.ck` cuts chunks at any two places and changes each octet, and holds the reading against a reader of the whole
 text. It cuts a request at each place and looks at what reaches the service behind, sends 131,072 octets both ways, bodies that break
 the rules or a limit, and bodies that come too late.
