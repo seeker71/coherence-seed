@@ -4232,8 +4232,12 @@ owner. Notes survive backtracking. Reusing a request accumulates answers.
 An ordinary load installs no observers. A restored compiler cannot be
 instrumented this way. Keep timing runs separate from collection.
 
-The compiler profile checks each case against the reference evaluator,
-requires a sampled compilation matching the published code, and replays
+The compiler profile checks each case against the reference evaluator.
+Collection observes the active backend once per successful compilation and
+checks its actual argument, including ABI specialization, and published code.
+A direct recipe backend such as x86_64 reports a site with no body index
+and the pair of `run.compiler` and the target as its owner. AArch64 reports
+the package body sites, checks its compilation sample and replays
 the first successful operand lookup against an independent linear scan.
 The lookup checks the first two slots directly when both exist, then
 searches the tail in order. The comparison also covers short and unequal
