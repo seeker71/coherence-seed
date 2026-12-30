@@ -2213,15 +2213,20 @@ elapsed nanoseconds (zero with timing off). `nums.executable-key` takes the
 same inputs that determine the eager recipe in `nums.search-plan`. It keeps
 the full return block, signature width and local count. Types still belong
 to the declaration and its entry guards. A change to lowering that reads
-more declaration fields must also extend this key. The compiler skips repeated
-adjacent versions when looking for occupied input keys. It clears those keys
-before use, compiles each distinct executable once and restores the previous
-table on return. This covers duplicate declarations and rollback across a
-deletion. A direct call by entry keeps the entry in the plan.
+more declaration fields must also extend this key.
+The compiler compares adjacent revisions by position. Within one call it
+carries forward the plan and compilation origin of each identical function.
+Moved or changed declarations go through lookup again, even when a signature
+change leaves the executable key intact. This gives each alias its own
+source evidence. The first revision still checks retained lowering evidence
+when installing. Standalone planning clears occupied keys before compiling
+each distinct executable once and restores the table on return. A direct call by entry keeps the entry in the plan.
 
 `nums.revise-search` takes an ordered list of search packages and the trusted
 content digest of that list. It checks the digest and requires the same ordered
-interface throughout the history, including method signatures. It compiles
+interface throughout the history, including method signatures. It builds the interface from the
+first package and checks each changed declaration against that original
+position, including intermediate revisions before a rollback. It compiles
 the history in one environment and installs the last package through
 `nums.load-search`. The loader rebuilds the entry guards and binds callers
 and callees in one layer. The temporary table supplies only locally compiled

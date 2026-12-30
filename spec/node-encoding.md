@@ -148,6 +148,8 @@ declaration and history digest, compares the plans with independent lowering
 and requires exactly the edited position to compile. Restoring the original
 package must restore its plans and declaration with no compilation and publish
 the rollback digest. The audit matches these rows to the incremental inventory.
+To check every intermediate plan and compilation position too, run
+`{ printf '**'; git ls-files '*.ck'; } | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-incremental-measure.ck`.
 Run the full and deep repository gates separately.
 
 ## 5. Leaf rules
