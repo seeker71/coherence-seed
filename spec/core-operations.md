@@ -1486,8 +1486,11 @@ An argument that may give several answers is bound before the call, so each of t
 what is called, how the call stands in its body and what is given.
 
 Form and NUMS share the argument spread recipe in `form/spread.ck`. Each loader binds
-it in its own layer so the target can see the other definitions there. The numeric
-entry `nums.spread` forwards existing calls to `op.spread`. The ARM64 compiler checks
+it in its own layer so the target can see the other definitions there. The stored
+Form recipe includes calls for zero through eight arguments. Each call reads the
+current target and parts from the invocation and retains no argument values. Wider
+calls still build a quoted call from the supplied parts. The numeric entry
+`nums.spread` forwards existing calls to `op.spread`. The ARM64 compiler checks
 the recipe visible to the caller before specializing it. A replacement stays with
 the walker. `ground/nums-compiled.ck` exercises a replacement and checks that native
 input validation observes a change to a held value.
