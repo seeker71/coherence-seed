@@ -330,6 +330,11 @@ The same conversion lets equality compare a computed number with an existing nod
 The store comparison passes two handles into `store.joined` and checks the returned
 node, its index entry and publication marks on both CPUs.
 
+Within an x86-64 floor leaf, loads of the same node share one copy of its canonical ID.
+A relative call reaches a stub that addresses the ID relative to RIP and jumps to the
+leaf’s common node lookup. The lookup returns directly to the caller. A cached handle
+must still be visible and name that entire ID after a move or a rollback.
+
 The generated x86-64 word backend preserves the callee-saved registers and restores RSP on
 each return. [AMD64 calling convention](https://gitlab.com/x86-psABIs/x86-64-ABI/-/blob/master/x86-64-ABI/low-level-sys-info.tex)
 A fail frame is laid out as the entry's own (handler, RBP, R14, R15, with R14 at it), so every exit of the

@@ -748,8 +748,7 @@ static Status rule(int comp, H bp, const void *payload, uint64_t n) {
   long long c = catn(bp); if (c < 0 || c >= 32 || c == (comp ? 16 : 1)) return S_OK;   /* lists and bytes have no rule, whatever their size */
   void *fn = cell_leaf(E(LEAF)); if (!fn) { if (in_cell(E(LEAF))) die("the cell of leaf holds no rules for this processor"); return S_OK; }
   int64_t arg[8] = { comp, c, (int64_t)(intptr_t)payload, (int64_t)n, 0, 0, (int64_t)(intptr_t)fb, 6 }; Ret r = host.call(fn, arg);
-  if (r.k) die("the leaf of the rules did not run");
-  return (Status)r.v;
+  if (r.k) die("the leaf of the rules did not run"); return (Status)r.v;
 }
 static uint64_t hash(int comp, H bp, const void *payload, uint64_t n) {   /* FNV-1a over 64 bits */
   uint64_t h = 14695981039346656037ull ^ (uint64_t)comp; const uint8_t *p = payload;
@@ -764,7 +763,7 @@ static void tables(void *fn, int op, int a, H from, H to) {   /* the seed's leaf
   if (r.k || r.v != (int64_t)to) die("the leaf of word-table did not put the nodes in their table, or take them out"); }
 static void regrow(int a, H *t, H from, H to, uint64_t want) {   /* a table by content made again for want, with [from, to); the first holds what a start makes before an image (catalogue, region/rest.ck) */
   if (from > to) die("cannot rebuild the content table below the lane's settled prefix");
-  uint64_t c = AR(a)->n ? AR(a)->n : 16384; while (want * 2 > c) c *= 2;
+  uint64_t c = AR(a)->n ? AR(a)->n : a == A_BY_CONTENT ? 1024 : 16384; while (want * 2 > c) c *= 2;
   room(a, c); memset(t, 0, (size_t)c * sizeof *t); AR(a)->n = c; if (to > from) tables(table_leaf(), 0, a, from, to);
 }
 static inline H found(const H *t, uint64_t c, uint64_t *i, int comp, H bp, const void *payload, uint64_t n, int far) {   /* or where it would go; */
@@ -870,13 +869,6 @@ static H byid(const uint8_t *id) {        /* a working node first, then a settle
   H h = icap ? idtab[idslot(idtab, icap, id)] : 0; if (!h && sicap) h = sidt[idslot(sidt, sicap, id)];
   return h && shared && !seenp(h, !ncp) ? 0 : h;          /* one a search may not see is not there for it */
 }
-/* Hints hold no roots. A slot reused after a fail, relocation or a change of lane must still name the whole id. */
-static H constant(const uint8_t *id) {
-  H h; uint8_t *slot = fb->me.constants + sizeof h * idstart(id, sizeof fb->me.constants / sizeof h);
-  fb->me.resolves++; memcpy(&h, slot, sizeof h);
-  if (known(h) && nd[h].ida && !memcmp(NID(h), id, 32)) { fb->me.hits++; return h; }
-  h = byid(id); memcpy(slot, &h, sizeof h); return h;
-}
 static const uint8_t ZERO[32];
 /* Section 2 read backwards: the node these canonical bytes are, every part already known. */
 static H from_bytes(const uint8_t *b, size_t len, Status *why) {
@@ -919,9 +911,9 @@ static int geti(H h, int64_t *out) {
   *out = (int64_t)u; return 1;
 }
 static H CK_LEAF_ABI mki(int64_t v) {
-  static H few[256]; H h; int64_t is; uint32_t n = v != 0;   /* hints, as constant's: nearly every number code hands over is a small one */
+  static H few[256]; H h; int64_t is;
   if ((uint64_t)v < 256 && (h = known(few[v])) && geti(h, &is) && is == v) return h;
-  while (n && n < 8 && (int64_t)((uint64_t)v << (64 - 8 * n)) >> (64 - 8 * n) != v) n++;   /* the fewest bytes, lowest first as the processors hold them */
+  uint32_t n = v ? (72 - __builtin_clzll(((uint64_t)v ^ (uint64_t)(v >> 63)) | 1)) / 8 : 0;   /* minimal signed width, including the sign bit */
   h = mk(0, E(INT), &v, n, NULL); if ((uint64_t)v < 256) few[v] = h; return h;   /* The maker can itself box an argument before declining. */
 }
 
@@ -1179,7 +1171,9 @@ static void kept_room(H h, ChoicePoint *q, uint64_t *rtop, int rooting) {
   if (!h || nd[h].comp || nd[h].bp != E(ROOM) || nd[h].n != 8) return;
   uint64_t at; memcpy(&at, bytes + nd[h].off, 8);
   if (at >= q->mtake && at < N(A_ROOMS)) { if (rooting) root(((Room *)(rooms + at))->bp); if (at + roomlen(at) > *rtop) *rtop = at + roomlen(at); } }
-static void forgot(H h) { uint64_t s = hash(nd[h].comp, nd[h].bp, payload_of(h), nd[h].n), i = s & (tcap - 1); while (tab[i] && tab[i] != h) i = (i + 1) & (tcap - 1); if (tab[i] == h) tab[i] = 0;   /* the working indexes forget h, newest first */
+static void forgot(H h, H from, H top) { uint64_t i;   /* A whole dense discard needs no second pass over the payloads. */
+  if (from == sw && (uint64_t)(top - from) * 64 >= tcap) { if (h == from) memset(tab, 0, tcap * sizeof *tab); }
+  else { uint64_t s = hash(nd[h].comp, nd[h].bp, payload_of(h), nd[h].n); i = s & (tcap - 1); while (tab[i] && tab[i] != h) i = (i + 1) & (tcap - 1); if (tab[i] == h) tab[i] = 0; }   /* the working indexes forget h, newest first */
   if (nd[h].ida && icap) { for (i = idstart(NID(h), icap); idtab[i] && idtab[i] != h; i = (i + 1) & (icap - 1)) {} if (idtab[i] == h) idtab[i] = TOMB; } }
 static void rekey(int a, void *t, H h, H n, int values) {   /* what a table keyed by handle holds for h goes with it to n; values: it holds a node, forwarded here */
   uint64_t v = 0, s = L[a].size; if (later(a, h)) memcpy(&v, (uint8_t *)t + s * h, s); if (v) { memset((uint8_t *)t + s * h, 0, s); charge(a, n); v = values ? fwd((H)v) : v; memcpy((uint8_t *)t + s * n, &v, s); } }
@@ -1239,7 +1233,7 @@ static void reclaim(ChoicePoint *q) {
   /* Before the first hole, handles and their older parts stay put. Keep both indexes for that prefix. */
   H same = fb->me.low; while (same < to && fw[same - fb->me.low] == same) same++;
   for (H h = fb->me.top; h-- > fb->me.low; ) {          /* only the suffix leaves the working indexes; fb->me.forwarding, they are settled, and their indexes are made again whole */
-    if (h >= same && (!fb->me.forwarding || ncp || shared)) forgot(h);
+    if (h >= same && (!fb->me.forwarding || ncp || shared)) forgot(h, same, fb->me.top);
     if (!fw[h - fb->me.low]) { if (later(A_CELLS, h)) held[h] = 0; if (later(A_FOREIGN_CELLS, h)) fcell[h] = 0; }
     if (!(fb->me.forwarding && fw[h - fb->me.low]) && later(A_BOUND_BY_NODE, h)) { bykey[h] = 0; unit_watch = -1; } if (later(A_PRINT_NUMBERS, h)) pnum[h] = 0;   /* fb->me.forwarding, a binding stays with its entry */
   }
@@ -1337,7 +1331,7 @@ COLD void commit(void) {
   else if (nn * 2 > scap) regrow(SA(S_BY_CONTENT), stab, 1, sw, nn);   /* both settled indexes have for them, before any moves, so a full leaves */
   for (H h = from; !shared && h < top; h++) m += nd[h].ida != 0;       /* nothing half done */
   if (m && (!sicap || (sub->ids + m) * 2 >= sicap)) idmake(SA(S_BY_ID), sidt, 1, top, 0);
-  for (H h = top; h-- > from; ) forgot(h);
+  for (H h = top; h-- > from; ) forgot(h, from, top);
   /* Settle oldest first. After the first collision, compact children and bytes at k and b and forward all references. */
   H to = from; uint64_t k = ~0ull, b = ~0ull;
   for (H h = from; h < top; h++) {
@@ -2052,7 +2046,7 @@ binary: if (c != 2) { fault(S_ARITY); return; }
 /* Generated code passes six values, an operation and a count with bits for node handles.
  * Bit 8 of the operation requests a number (tags 0, 2 missing, 3 decline), otherwise tag 4 carries a handle.
  * Gathered saves a cursor or appends an answer. List closes it. A decline restores the cell journal. */
-static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64_t a5, int64_t op, int64_t cm) {
+COLD Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64_t a5, int64_t op, int64_t cm) {
   int64_t v[6] = { a0, a1, a2, a3, a4, a5 }, m; H a[8] = {0}, x; uint32_t c = cm & 255, n = 0; int num = op >> 8 & 1; Status why;
   if (op == (NOTHING | 512)) {   /* A yielded nothing keeps the last ask's reason or the arithmetic reason encoded by the caller. */
     why = NOTHING_WHY(a0); if (why == S_DECLINED) { fault(S_KIND); faulted(); } if (why != S_OK) W->reason = notice(why); return (Ret){ 0, 4 }; }
@@ -2110,8 +2104,10 @@ static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64
 }
 /* The machine's value is the walker's: the leaf of the cell of frame reads it between two asks, so an ask leaves it as it found it. An
  * answer of nothing leaves its reason, as the operation walked would: code that answers that nothing hands back that reason. */
-static Ret CK_LEAF_ABI serve(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64_t a5, int64_t op, int64_t cm) {
-  if (op == NODE && cm == 1) { catalogue_ids(); H h = constant((const uint8_t *)(uintptr_t)a0); if (h) return (Ret){ h, 4 }; fault(S_NO_NODE); faulted(); }
+/* Hints hold no roots. Recheck a foreign lane’s visibility on the slow path, even for a full ID match. */
+COLD Ret resolve_id(const uint8_t *id, uint8_t *slot) { catalogue_ids(); H h = byid(id); memcpy(slot, &h, sizeof h);
+  if (!h) { fault(S_NO_NODE); faulted(); } return (Ret){ h, 4 }; }
+COLD Ret request(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64_t a5, int64_t op, int64_t cm) {
   if ((op & 255) == ASK_GIVE) return code_gives((uint64_t)a0);   /* the machine's value and reason move with what is kept */
   if ((op & 255) == ASK_ROOM_TRAIL) {   /* code's room store grows the trail the way the walker does, and declines only when that growth cannot stand */
     uint64_t need = (uint64_t)a0; const Area *rt = &fb->a[A_ROOM_TRAIL];
@@ -2119,9 +2115,13 @@ static Ret CK_LEAF_ABI serve(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int
     room(A_ROOM_TRAIL, need); return (Ret){ 0, 0 }; }
   if ((op & 255) == ASK_PEND) { if ((a3 & 3) == PEND_POP) { const uint32_t *p = pend + *(uint64_t *)(intptr_t)a0; Stood s = { p[PC_BOUND], p[PC_OUT], (uint32_t)nrtrail, 0, (uint32_t)N(A_ROOMS) }; if (nnoted > p[PC_NOTED]) path_left(p[PC_NOTED], 0, 0); restood(&s); }   /* a call taken up begins where it was put aside, as at a fail: holds and bindings put back, notes standing */ return (Ret){ (int64_t)pend_asked((uint64_t *)(intptr_t)a0, (uint64_t *)(intptr_t)a1, (uint64_t)a2, (uint64_t)a3 & 3), 0 }; }
   reason_noted(); H v = W->v, why = W->reason; Ret r = ask(a0, a1, a2, a3, a4, a5, op, cm); W->v = v;
-  if (!(r.k == 2 || (r.k == 4 && !r.v))) W->reason = why;
-  return r;
+  if (!(r.k == 2 || (r.k == 4 && !r.v))) W->reason = why; return r;
 }
+static Ret CK_LEAF_ABI serve(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64_t a5, int64_t op, int64_t cm) {
+  if (op == NODE && cm == 1) { const uint8_t *id = (const uint8_t *)(uintptr_t)a0; H h; uint8_t *slot = fb->me.constants + sizeof h * idstart(id, sizeof fb->me.constants / sizeof h);
+    fb->me.resolves++; memcpy(&h, slot, sizeof h); if (h && h >= lb && h < nn && nd[h].ida && !memcmp(NID(h), id, 32)) { fb->me.hits++; return (Ret){ h, 4 }; } return resolve_id(id, slot); }
+  if (op == BLUEPRINT && !W->loose) { if (cm == 1) return (Ret){ E(INT), 4 }; if (cm == 257 && a0 > 0 && a0 >= lb && (uint64_t)a0 < nn && nd[a0].bp) return (Ret){ nd[a0].bp, 4 }; }
+  return request(a0, a1, a2, a3, a4, a5, op, cm); }
 /* A binding's cost (spec/framebuffer.md): steps, the walker's steps that began in an activation of its recipe, or of a recipe with no
  * binding that it called; made, the nodes those steps made; uses, the times it was applied. under is looked at, not counted: at
  * every gap-th step each binding with an activation on the continuation is given the steps since the last look, once however often it
