@@ -172,7 +172,7 @@ What is still to come is in `make ask Q='saved("open-gaps")'`.
   and no open stream is told of it. A message is read here by its row. `since` compares moments by their octets,
   so one a part of a second later is later; Python leaves that to the rules of the database.
 
-- Traces of visits, the nodes whose id begins with `anonymous-meeting:`, are in no list, count, search or neighbourhood (`network.gathered?`), as in Python's list. One of them is told by its id.
+- Traces of visits, the nodes whose id begins with `anonymous-meeting:`, are in no list, count, search or neighbourhood (`network.visible-in-list?`), as in Python's list. One of them is told by its id.
 - The scene and story lists answer in English whatever `lang` says. `/api/concepts/stats` tells `user_edges` and `user_concepts` as 0, since no route makes them.
 - `/api/resolve/query` looks for up to eight telling words of the question inside the name, the words, the story, the tagline and the note of a node, so `sing` is met in `singing`. Two of them have to be there, or
   the only one. Python takes whole words, asks for two also of a question with one, and reads what a presence has made as well.
