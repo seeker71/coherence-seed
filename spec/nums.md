@@ -4239,9 +4239,17 @@ A direct recipe backend such as x86_64 reports a site with no body index
 and the pair of `run.compiler` and the target as its owner. AArch64 reports
 the package body sites, checks its compilation sample and replays
 the first successful operand lookup against an independent linear scan.
-The lookup checks the first two slots directly when both exist, then
-searches the tail in order. The comparison also covers short and unequal
-lists, missing and repeated names, false and zero values.
+The compiler substitutes leaf operands while walking their parent and
+recurses into nested forms. Integer literals stay fixed. The first two
+role names are compared directly when both exist. Other lookups scan in
+order. A match needs a value at the same position. A missing value leaves
+the operand in place, while an explicit false or zero replaces it.
+For a splice, the value supplies a list of instructions. A missing pair
+faults during expansion. A supplied empty list emits no words.
+
+The profile compares substitution with a recursive walk using a linear
+lookup. It checks a captured call before invoking the compiled code and tests
+nested forms, empty lists, repeated names and unequal binding lengths.
 
 The AArch64 compiler walks the pending functions by cursor. A duplicate
 or a function with no callees advances the cursor. New callees follow
