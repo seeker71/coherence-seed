@@ -2432,7 +2432,26 @@ use `nums.applied` to supply omitted type arguments before lowering.
 Ordinary attempts stop at 65,536 steps. A concrete specialization or
 a retry after exhausting indexed dispatch gets a threshold of 2,600
 dependency calls and a ceiling of 196,608 steps. The room and result
-limits stay fixed.
+limits stay fixed. The compiler setup comparison uses the AAPCS64
+service recipes from `nums/run.ck` and its arithmetic, compound and
+increment rules. Only this supplied plan and argument pair can use
+8,192 dependency calls within the same 196,608 steps.
+
+On AArch64 the probe uses the parameter homes and frame of a real
+two-argument addition to exercise assignment, increment, clipping
+and casts. Frame construction borrows the integer family inside a
+backtracking scope and checks that the previous cache state survives.
+The probe checks a move instruction against its encoding. The
+driver keeps the digests of the instruction list and emitted bytes,
+then builds the reference after probing. Doing this earlier advances
+the compiler's fresh labels and warms its tables for unrelated calls.
+
+With both digests checked, `run.on-machine` compares the requested
+bytes with the installed program before native entry. The comparison
+requires refusal of subtraction for the addition declaration, then
+checks native addition against `wadd` over pairs including the signed
+limits. This compares a particular compiler workload. The independent
+instruction and proof checks for `wadd` live in `ground/verified-wadd.ck`.
 
 After the search, the driver runs the repository's `network.here` plan
 on fresh buffers through ordinary, delayed and recorded execution.
