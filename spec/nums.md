@@ -1925,6 +1925,14 @@ The following paths run on that catalogue. The ground programs with the prefix
   program must equal the current one, even if it was previously approved for
   another declaration or an earlier version of the same caller. A mismatch
   faults with `e.image` before arguments reach the native program.
+  On a cache hit, `run.select-publication` checks approval for the exact
+  compiler, declaration and publication before comparing the era. It returns
+  the current publication or passes the key, era and history to `run.code-of`
+  for dependency checks. This lets Form compile the lookup independently
+  of the code that publishes a replacement.
+  `run.on-machine` reads parameter layouts from the signature. For up to
+  eight arguments it steps a stored call with the current program and
+  converted values. Wider calls build the operand list at invocation time.
   A float instance's machine form is the compiler applied
   to the function that returns the operator on its two parameters, and it is given only what
   its form would take: numbers of its layout, ints and integer layouts.
