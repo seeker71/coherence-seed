@@ -2245,9 +2245,13 @@ overwrite a protected entry. A later revision must repeat the same history or
 extend it by one package. Rollback appends a previously checked package.
 
 Installation also reuses plans across requests in the same running image.
-The compiler records each lowering rule it consults, including absent
-constant reducers and the slot table when used. It checks these reads
-against the rules loaded with the compiler before calling a handler.
+The compiler looks up operation rules and constant reducers through
+`nums.lowering-input`. During installation and replay it checks the
+live rule against the approved rule before calling a handler. The plan
+retains each read in order, including repeated operands, absent constant
+reducers and the slot table when used. The folding comparison in
+`ground/nums-incremental-measure.ck` changes each rule in turn and
+checks the refusal and the restored result.
 A later installation can reuse a plan when its executable key and
 recorded inputs still agree. A local approval covers the key, inputs,
 plan and previous versions. An unapproved cache row faults. Each complete
@@ -2391,7 +2395,9 @@ and chooses methods by the receiver's blueprint. Explicit type arguments
 on a call and its receiver pass through `nums.applied` in separate steps.
 The method retains its own template while the receiver binds its parameters.
 The probe uses Form library bindings for the JSON reader, lens, compiler
-and region layout. The Metal host, Metal batch and PostgreSQL packages
+and region layout. When a dependency needs a fresh interface test,
+the probe runs the compiler's own lowering and, when revisions are
+active, its guard cache checks. The Metal host, Metal batch and PostgreSQL packages
 are loaded through `part.load` so requests for bound recipes can build
 closures from their actual implementations. Loading a package supplies
 bindings. It gives no additional permission to run a native leaf or
@@ -2399,8 +2405,13 @@ contact a database. The probe indexes constructors alongside methods. Each invoc
 behavior. Reads also see the source declarations and existing cells.
 The probe can allocate up to 64 KiB of rooms per attempt. The three
 executions of one input share allocation identities by ordinal, kind
-and size. Each execution must acquire its own access to each room. A fixture
-can lend a buffer for its exact argument tuple. The probe charges
+and size. Each execution must acquire its own access to each room.
+For DEFLATE and other callers that address the rooms area by offset,
+the probe maps the entire access back to one live allocation. It uses
+the room token so writes roll back with the attempt. Room headers,
+padding, adjacent rooms and allocations from earlier attempts grant
+no access. The Git inflate fixture checks the decoded byte.
+A fixture can lend a buffer for its exact argument tuple. The probe charges
 its size, checks the bytes after the last store and verifies that
 rollback clears them.
 Controls check rollback, fresh reads, foreign tokens and the size limit.
