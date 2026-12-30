@@ -280,6 +280,28 @@ the loop creates a proof. Installation, which can create proofs, follows
 the declaration pass. The next call starts with no assumption about what
 is still valid, including during rollback.
 
+### What a generic check depends on
+
+`nums.fits-now` keeps an ordinary kind decision with the declarations
+it read, including missing names. A checked lookup compares the declaration cells
+with their recorded values before reuse. As in `nums.declared`, an absent
+cell reads as `no`. This covers indirect interfaces and
+declarations visible only inside a temporary scope. Member references
+also check the current declaration of their owner.
+
+A union can inspect the contents of a value. NUMS keeps the expanded
+alternatives and tests each incoming value against them. For example,
+after accepting a list of integers it still checks every element of the
+next list. Callable values bypass the cache.
+
+The cell `(nums.proofs (nums.fits-now wanted description))` holds the
+alternatives, the ordinary decision and the declaration reads.
+`nums.told-by-value` gives the description. The alternatives take
+precedence when present. Reading the cell alone cannot establish that
+its declarations still apply. The comparison in
+`ground/nums-incremental-measure.ck` exercises changes and rollback
+against fresh checks and calls a compiled entry with both kinds of list.
+
 ## A refusal is a signal
 
 A parameter or a result of another kind is refused by one rule, `nums.refusal`, and how it is handled is a row: the
