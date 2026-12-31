@@ -31,6 +31,9 @@ starts and checks actual image entry.
   that does nothing then takes 27.9 M instructions where it takes 16.6 M. Set `CK_FB` to
   publish a run by name. A published run remains available after exit until `fb drop NAME`, or until
   it is let go (below, "The regions of ended runs").
+- **On Android** no memory is shared by name: a region is its process's own (`memfd_create`), at 128 GiB, since a phone gives a
+  process 39 bits of addresses. `CK_MEMORY_BYTES` keeps the reservation inside them: with 64 MiB it is under 8 GiB. An app's programs lie in a folder
+  that holds nothing else, so `CK_HOME` says where the tree is; a run with `CK_NO_BOOT` reads `ice/seed.ck` and `form/print.ck` of it.
 - **The processes seen.** Every process of the bootstrap stands in one small shared object,
   `/ck.seen`: 1,024 rows of a process id and the name its region is published under, or none.
   A start takes away the rows of processes that are gone and writes its own, and its row goes
