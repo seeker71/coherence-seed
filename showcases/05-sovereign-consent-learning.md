@@ -1,6 +1,6 @@
 # Showcase 5 — Sovereign Consent, Satsang Circles, Witness & Value Ledgers, World Observations, Spoken Voice, Local Learning & Key Recovery
 
-> **▶ [Try Showcase 5 Live in Browser (`ck.wasm` Consent & Rank Adapter Lab)](https://seeker71.github.io/coherence-seed/#showcase=5)** · Step interactively through Alice ↔ Bob consent, excerpt SHA-256 hashing in WebAssembly, and listener pause refusal (`inbox.paused`).
+> **▶ [Try Showcase 5 Live in Browser (`ck.wasm` Live RFC 8032 Ed25519 Consent & Rank Adapter Lab)](https://seeker71.github.io/coherence-seed/#showcase=5)** · Generate live RFC 8032 Ed25519 keypairs inside WebAssembly (verified against RFC 8032 §7.1 test vectors 1–3, OpenSSL cross-verification, and small-order point rejection), sign Alice ↔ Bob share/listen/pause grants, test live excerpt tampering (`fault "signature.invalid"`), and rotate owner keys through signed recovery charters.
 
 > **Most AI platforms treat user data as a default-readable feed, merge unverified claims into global weights with silent regressions, and treat key loss as either permanent lockout or centralized admin override.**
 > **In `coherence-seed`, every human-facing and agent-facing boundary — private journals, witness claim audits, voluntary stewardship ledgers, calibrated physical world observations, resumable spoken voice turns, regression-proof local rank adapters, and crash-safe key recovery — runs on the same explicit, revocable, Ed25519-signed consent protocol.**
