@@ -1833,9 +1833,10 @@ The following paths run on that catalogue. The ground programs with the prefix
   it returns its input once. Other calls resolve the operands before lookup by
   format, base and resolved values. Named and inverse conditions therefore read
   the current rows. Dispatch still selects the current method on a hit.
-  `arm.bytes` selects each octet with a logical shift and a mask derived
-  from the byte width. It emits the low four bytes of each word in
-  little-endian order. On AArch64, `ground/nums-compiled.ck` compares
+  `arm.bytes` checks the word size and byte width once per call. For four
+  octets it emits the low byte and the bytes at shifts 8, 16 and 24 in
+  order. Replacing either width keeps the general shift and mask loop.
+  On AArch64, `ground/nums-compiled.ck` compares
   the walked recipe, its native image, the compiler service and the
   service after removing the image. It also checks fixed bytes, bad
   arguments and restoration of any previous fast binding.
