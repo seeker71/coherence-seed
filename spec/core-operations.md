@@ -1508,7 +1508,9 @@ the call's blueprint and gather it with the other callees. The literal must pass
 the checks for lowering arguments to local bindings without rewriting its body.
 The call still depends on both the operation and the recipe in the caller's view.
 A replacement visible there prevents specialization. An outside binding can
-intercept either one after installation. The entry guard loads a handle into
+intercept either one after installation. The guard keeps recipe handles from
+the lexical source. A closure produced by lifting has no stable source handle,
+so its temporary address stays out of the generated code. The guard loads a handle into
 a register when it exceeds the immediate field of the compare or indexed load.
 `ground/nums-compiled.ck` compares splitting instruction operands and resolving
 conditions before installation, in native code and after removal.
