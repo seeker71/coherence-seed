@@ -2478,6 +2478,7 @@ ground-files ground-files-form: ck
 
 include qwen/server.mk
 include hearing/hearing.mk
+include interpret/interpret.mk
 include participant/commands.mk participant/enrollment.mk mesh/cells.mk
 include ground/checks/circle.mk ground/checks/components.mk ground/checks/continuation.mk \
         ground/checks/learning.mk ground/checks/mesh.mk ground/checks/packages.mk ground/checks/participant.mk \

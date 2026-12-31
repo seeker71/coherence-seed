@@ -198,6 +198,10 @@ Use `CK_INFER_ORDER=fifo` to compare arrival order with GPU ranking. End of inpu
 
 `make hear SOUND=talk.m4a LANGUAGE=en` turns a sound file into text with the times of its words, on the GPU of a Mac with Apple silicon. The language packs are fetched when first needed ([hearing](spec/hearing.md)).
 
+### Interpreting
+
+`make interpret SAYS='Good morning.' LANGUAGE=en TO=de` tells a text in another language on the same GPU, and `make interpret-sound SOUND=talk.m4a LANGUAGE=de TO=en` does it from a sound. `make interpret-pack` fetches the weights, 1.35 GB ([interpreting](spec/interpreting.md)).
+
 ## Build and run
 
 ```bash
