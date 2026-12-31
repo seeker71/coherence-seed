@@ -2654,10 +2654,12 @@ and any blocked operation. The evidence digest includes failed attempts.
 An exhausted result buffer counts as blocked. A specialized example
 establishes behavior only for its chosen type arguments.
 
-When a free template function remains blocked and its initial generated
-arguments fail the signature check, the probe saves a continuation with
-the original evidence. It resumes after ordinary measurements so that
-specializing the function leaves later ordinary dependency traces intact.
+A free template function can answer with generated arguments that fail
+its signature check. If the original call answers or remains blocked
+with such arguments, the probe saves a continuation with the original
+evidence. The probe resumes after ordinary measurements so that
+specialization leaves their dependency traces intact. Only a checked
+answer can replace an existing answer.
 The probe checks its reflected body against the registered declaration.
 For an applied union it fills the first alternative and follows the
 first arm of any inner union. For parameters used by these inputs it
