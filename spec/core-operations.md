@@ -1861,6 +1861,14 @@ it starts at offset zero. The code checks the live target. A replacement outside
 unit can return execution to the walker before any label writes take effect.
 `ground/nums-compiled.ck` compares both paths and interrupts the writer before retrying.
 
+The AArch64 compiler remembers two facts about each recipe body it inspects.
+`emit.guard-ops` gives `step` before it scans the body, then each other explicit operation
+once in first-use order. The ordinary `emit.ops` walk still includes repetitions.
+`base.has-dyn?` remembers whether the body contains a dynamic call, including
+a negative answer. These notes share the compiler's working cells and live for
+the session. They describe syntax only. Each guard check looks up the binding
+in its owner's scope again, and a dynamic call still reads its live receiver.
+
 Repeated requests on the same path can reuse the last complete image for a name.
 After gathering the named calls, the compiler checks the saved stamp against the
 current rows, first live receiver, writer, host, process, binding and outside counts,
