@@ -24,12 +24,12 @@ deepseek-ask: qwen-ask
 deepseek-stop: qwen-stop
 qwen-build: .ck-qwen/native.metallib .ck-qwen/deep.metallib
 .ck-qwen/deep.metallib: deepseek/metal.ck
-.ck-qwen/native.metallib: qwen/metal.ck
+.ck-qwen/native.metallib: model/packed-metal.ck qwen/metal.ck
 
 .ck-qwen/native.metallib .ck-qwen/deep.metallib: ck lora/metal.ck lora/backward.ck qwen/server.mk
 	@set -eu; umask 077; test "$$(uname -sm)" = "Darwin arm64"; mkdir -p .ck-qwen; \
 	  tmp=$$(mktemp -d .ck-qwen/build.XXXXXXXX); trap 'rm -rf "$$tmp"' EXIT; \
-	  $(QWEN_CK) $(filter-out lora/metal.ck lora/backward.ck,$(filter %.ck,$^)) >"$$tmp/native.metal"; echo >>"$$tmp/native.metal"; \
+	  for part in $(filter-out lora/metal.ck lora/backward.ck,$(filter %.ck,$^)); do $(QWEN_CK) $$part; echo; done >"$$tmp/native.metal"; \
 	  $(QWEN_CK) lora/metal.ck >>"$$tmp/native.metal"; \
 	  $(QWEN_CK) lora/backward.ck >>"$$tmp/native.metal"; \
 	  xcrun -sdk macosx metal -std=macos-metal2.4 -c "$$tmp/native.metal" -o "$$tmp/native.air"; \
