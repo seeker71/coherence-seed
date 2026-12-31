@@ -4311,6 +4311,19 @@ step. The query checks the plan against fresh lowering and the reads
 against replay. It populates the ordinary plan history. Ordinary builds
 do not collect these samples.
 
+On macOS, `make -s profile-proofs` asks `nums.trusted` about each reflected
+body with its package declarations in scope. Each package has its own choice
+so its declarations unwind before the next one. The CSV records the path,
+body count, ordered site and result digests, elapsed nanoseconds and retired
+instructions. The samples include declaring the package, finding its bodies
+and checking them. Computing the two digests and printing the row come after
+the sample. A missing answer or fault identifies the package and site.
+A successful result can still keep runtime checks.
+
+Compare the first four columns with `make -s profile-proofs-installed`.
+That run also installs executable bodies using the normal search loader.
+The same inputs and answers let a reader compare the cost of those two paths.
+
 On Apple silicon, `make -s profile-compiler` runs the native compiler on
 the declarations in `ground/nums-compiler-cases.ck`. Each CSV row gives
 the time and retired instructions for obtaining code, the time for a
