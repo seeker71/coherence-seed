@@ -897,8 +897,8 @@ static H catalogue(uint64_t n) {
   for (; n; n >>= 8) b[len++] = (uint8_t)n;
   return mk(0, ROOT, b, len, &why);
 }
-static void store_init(void) {
-  Status why; uint8_t b[4];
+static void store_init(uint64_t records) {
+  Status why; uint8_t b[4]; regrow(SA(S_BY_CONTENT), stab, 1, 1, SEEDED + records + 1);
   mk(0, 0, "", 0, &why);                                  /* the root: blueprint nothing, no bytes */
   for (uint32_t n = 1; n < SEEDED; n++) { b[0] = (uint8_t)n; mk(0, ROOT, b, 1, &why); }
   memcpy(sub->magic, FB_SUBSTRATE_MAGIC, 8); memcpy(fb->magic, FB_MAGIC, 8);   /* from here a reader can make sense of the region */
@@ -928,6 +928,7 @@ static H read_nodes(const uint8_t *b, uint64_t len, Status *why, int vouching) {
   uint64_t count = len >= 20 ? LE4(b + 12) : 0, size = len >= 20 ? LE4(b + 16) : 0, at = 20; H x = 0; nopen = 0;
   if (len < 8 || memcmp(b, NODES_MAGIC, 8)) { *why = S_SYNTAX; return 0; }
   if (len < 20 || LE4(b + 8) != 1 || size > len - 20 || !count || count > size / 9) { *why = S_SHORT; return 0; }
+  if (nn == 1) store_init(count);   /* The seed supplies the leaf for later table growth. */
   room(A_READER_OPENED, count); *why = S_OK;
   for (uint64_t i = 0; i < count && !*why; i++) {
     if (size + 20 - at < 9 || b[at] > 1) { *why = size + 20 - at < 9 ? S_SHORT : S_KIND; break; }
@@ -2614,7 +2615,7 @@ static void published(void) { uint64_t n = off[A_STACK] - FB_PAGE; snprintf(aske
   if (!seen_name) shm_unlink(asked_name); snprintf(seen_slot->name, sizeof seen_slot->name, "%s", seen_name ? seen_name : ""); close(fd);   /* a failure leaves no name */
 }
 /* A start that will not use an image begins as fb_open left the region; what a look at an image did is gone. */
-static void fresh(Area t) { keep_own(); wipe(); put_own(); fb_reset(); fb->a[A_TEXT] = t; store_init(); }
+static void fresh(Area t) { keep_own(); wipe(); put_own(); fb_reset(); fb->a[A_TEXT] = t; }
 static void image_load(const Extent *e, uint32_t n) {   /* the pages over a region made zero, in their order: an image's base, then those that differ from it */
   keep_own(); wipe();
   for (uint32_t i = 0; i < n; i++) {
@@ -2860,9 +2861,8 @@ static int execute_image(const char *path, int warm, int keyed, char **starts) {
 static void fulls(void) { fault_at = txt("walked.fault"); for (int i = 0; i < A_COUNT + S_COUNT; i++) full_at[i] = seen_as(S_FULL, numeric_io ? mki(i) : txt(AREA_NAME[i])); }   /* fault keys belong below the collection floor, including after image restore */
 /* ice/seed.ck beside the executable, built by form/seed.ck, runs before anything is walked: it holds the leaves the walker needs in their cells
  * and, before them, the layout's facts that region/rest.ck is told, held in a cell that an image keeps with its nodes. */
-static char seed_path[PATH_MAX];
 static void sow(int seen) {
-  Status why; beside(seed_path, "ice/seed.ck");   /* read_seen keeps it */
+  static char seed_path[PATH_MAX]; Status why; beside(seed_path, "ice/seed.ck");   /* read_seen keeps it */
   if (!*home || access(seed_path, R_OK)) die("no seed beside the executable, ice/seed.ck");
   H x = file_records(seed_path, 1, &why), k = catalogue(REST_TOLD); int64_t v = 0;   /* the seed is what make header wrote from the writers: each node it holds is theirs */
   if (!x || !nd[x].comp || nd[x].bp != E(LIST) || nd[x].n < 2 || !geti(KID(x, 0), &v) || v != FB_VERSION || !nd[KID(x, 1)].comp) die("the seed beside the executable, ice/seed.ck, is not records of its rows, or was made for another layout");
@@ -2969,7 +2969,7 @@ static int command(int argc, char **argv) {
       for (int i = 3; i < argc; i++) av[k++] = argv[i];   /* region/rest.ck puts a stream after the program's loads and the program last */
       argv = av; argc = k; program_path = argv[2]; }
   }
-  text_base = ntext; store_init(); sow(0); fulls();
+  text_base = ntext; sow(0); fulls();
   char entered[PATH_MAX] = "";                              /* the start: the image seed-run opens, or the files before the program */
   int start = numeric_io ? 2 : 3, starts = numeric_io ? 1 : argc > 3 && (!strcmp(cmd, "run") || !strcmp(cmd, "text")) ? argc - 3 : 0;
   int skip = 0, keyed = image_enter(&starts, &argv, start, entered, &skip), warm = keyed > 0 ? keyed : 0;   /* warm: how many of the start's files it stands for */
@@ -2979,7 +2979,7 @@ static int command(int argc, char **argv) {
   for (uint32_t i = 0; warm && i < nbind + nout; i++) { Binding *b = i < nbind ? &bd[i] : &out[i - nbind]; b->steps = b->under = 0; b->delay = b->skip = 0; b->coded = b->uses = b->made = b->seen = b->ran = b->fell = 0; }   /* a run's costs are its own, not its start's */
   if (warm) fb->me.coded = fb->me.timed = 0;
   keyed = keyed >= 0; fb->me.entered = (uint32_t)warm;        /* the region says whether this run entered an image: how many of the start's files it stood for */
-  fulls(); if (!warm) sow(1);
+  if (!warm) { sow(1); } fulls();
   if (numeric_io) return execute_image(argv[2], warm, keyed, argv + start);
   if (argc >= 3 && (!strcmp(cmd, "run") || !strcmp(cmd, "text"))) {
     char saved[PATH_MAX] = ""; reading = 1; after_seen = in_cell(E(AFTER));               /* a start saves the longest part of it at rest, the part it entered with */
