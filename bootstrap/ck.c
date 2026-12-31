@@ -183,8 +183,8 @@ static void *h_region(const char *name, uint64_t n) {   /* the tables reserve ad
   void *p = win_view(fd, n, 1, 1, NULL);
 #else
 #ifdef __linux__
-  /* A 48-bit process cannot place the substrate at region+2^43 when the region sits near 0x7f……; 2 TiB leaves that place inside the lower half. */
-  void *want = (void *)(uintptr_t)0x20000000000ULL;
+  /* A 48-bit process cannot place the substrate at region+2^43 when the region sits near 0x7f……; 128 GiB leaves that place inside the lower half, and a phone's 39 bits have it too. */
+  void *want = (void *)(uintptr_t)0x2000000000ULL;
   int flags = MAP_SHARED | MAP_FIXED_NOREPLACE | MAP_NORESERVE | (fd < 0 ? MAP_ANON : 0);
   void *p = fd >= 0 && ftruncate(fd, (off_t)n) ? MAP_FAILED
     : mmap(want, n, PROT_READ | PROT_WRITE, flags, fd, 0);
