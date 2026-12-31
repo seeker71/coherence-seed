@@ -1861,6 +1861,16 @@ it starts at offset zero. The code checks the live target. A replacement outside
 unit can return execution to the walker before any label writes take effect.
 `ground/nums-compiled.ck` compares both paths and interrupts the writer before retrying.
 
+Repeated requests on the same path can reuse the last complete image for a name.
+The compiler discovers the reachable values again and asks for the unit key before
+looking up the image. The key travels with the writer, inferred rows, host, process,
+binding and outside counts, and dispatch options. The image and these inputs share
+a content stamp. This checks consistency within the running program. The cache
+has the same trust boundary as the compiler's other cells. A changed target or
+guard policy requires a new image. Backtracking restores the previous entry.
+A partial unit, an interrupted writer and a request collecting constants or
+diagnostics leave the previous entry alone.
+
 **The leaf answers a number or a node, or declines.** It declines when an overflow or a division by zero is
 left at its end, when it was given fewer arguments than the recipe reads, and when the machine
 stack, whose floor it reads from the region's head, has no room for its frame
