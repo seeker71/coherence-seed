@@ -299,9 +299,9 @@
       <div class="panel-inner">
         <div class="grid-2">
           <article class="card">
-            <h2>Two-Cell Sovereign Consent State Machine</h2>
+            <h2>Two-Cell Sovereign Consent State Machine (Live RFC 8032 Ed25519)</h2>
             <p class="lead">
-              Step through Alice's private journal, excerpt selection, dual-signed consent, and Bob's immediate pause. Every broker read executes a real Form policy recipe inside <code>ck.wasm</code>, producing authentic Form <code>fault "share.ungranted"</code>, <code>fault "inbox.paused"</code>, or settled delivery nodes with SHA-256 IDs.
+              Alice and Bob hold real RFC 8032 Ed25519 keypairs inside <code>ck.wasm</code>. Every share, listen, and pause signs the canonical excerpt SHA-256 with Ed25519, and every broker read verifies both signatures cryptographically before executing the Form policy recipe (producing authentic <code>fault "share.ungranted"</code>, <code>fault "signature.invalid"</code>, <code>fault "inbox.paused"</code>, or settled delivery nodes).
             </p>
             <div class="field-group">
               <label for="s5-private">Alice's private line (stays local, never leaves journal)</label>
@@ -314,15 +314,16 @@
             <div class="btn-row">
               <button type="button" class="btn primary" id="s5-grant">1 · Alice Signs Share</button>
               <button type="button" class="btn" id="s5-listen">2 · Bob Signs Listen</button>
-              <button type="button" class="btn" id="s5-read">3 · Broker Read</button>
+              <button type="button" class="btn" id="s5-read">3 · Verify &amp; Broker Read</button>
               <button type="button" class="btn" id="s5-pause">4 · Bob Signs Pause</button>
+              <button type="button" class="btn" id="s5-tamper">⚠ Tamper Excerpt</button>
               <button type="button" class="btn" id="s5-reset">Reset Circle</button>
             </div>
             <pre id="s5-circle-out" class="out"></pre>
 
-            <h3 style="margin-top:1.1rem">Crash-Safe Owner Key Recovery (<code>recovery/</code>, <code>spec/key-recovery.md</code>)</h3>
+            <h3 style="margin-top:1.1rem">Crash-Safe Owner Key Recovery (Live Ed25519 · <code>recovery/</code>)</h3>
             <p class="lead">
-              Before any key loss, the owner signs a recovery charter naming an independent delegate. Every apply step executes a real Form transfer recipe inside <code>ck.wasm</code>, producing authentic Form <code>fault "rekey.no-charter"</code>, <code>fault "rekey.cancelled"</code>, or a successor <code>peer.roster</code> node with live SHA-256 IDs.
+              Alice signs an Ed25519 recovery charter naming an independent delegate before any key loss. Applying recovery verifies both Alice's charter signature and the delegate's Ed25519 transfer signature inside <code>ck.wasm</code> before executing the Form transfer recipe (<code>fault "rekey.no-charter"</code>, <code>fault "rekey.cancelled"</code>, or successor <code>peer.roster</code>).
             </p>
             <div class="btn-row">
               <button type="button" class="btn primary" id="s5-rec-enroll">1 · Enroll Charter (Owner)</button>
@@ -526,6 +527,7 @@
               <button type="button" class="btn" id="jit-suite-btn">📊 Benchmark O0 vs O1 Suite</button>
               <button type="button" class="btn" id="jit-download-btn" disabled>⬇ .wasm</button>
               <button type="button" class="btn" id="jit-share-btn">🔗 Share</button>
+              <button type="button" class="btn" id="jit-reset-worker" title="Terminates and respawns the shared ck.wasm Web Worker across all tabs">↺ Reset Worker</button>
             </div>
             <label class="dropzone" id="jit-dropzone" for="jit-file-input">
               <span><strong>Drop any binary <code>.ck</code> file here</strong> or click to compile it directly to a fresh WebAssembly 1.0 module</span>

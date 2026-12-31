@@ -261,7 +261,8 @@ Form compiles itself into `ice/seed.ck` (`make header`), replacing the ~3,043-li
 - **Pure-Form x86-64 machine code & compiled answer line (`nums/floor-x86.ck`, `form/floor-x86.ck`, `ground/compile-unary-x86.ck`):** Form emits native x86-64 code leaves directly from NUMS (verified via `./ck run ground/compile-unary-x86.ck` → `node #33` `yes`), including entering the x86-64 answer line from compiled leaves (`c1c9430e`).
 - **Cross-process sibling call validation (`form/baseline.aarch64.ck`):** Compiled units with sibling callees verify visible callee bindings across process boundaries and packed startup images (`seed-run`), eliminating all 10 `stream.word` declines in `make check-image` (now **0 declines** across all `make check` flows).
 - **Hardware SHA-256 emitted from Form (`form/digest.aarch64.ck`):** On AArch64, Form emits native ARMv8 SHA-256 instructions matching `shasum` across 14 boundary sizes and 16 MiB streams (`make check-live`).
-- **Dynamic WebAssembly 1.0 JIT (`docs/ck.wasm`):** Compiles Form recipes or unmodified binary `.ck` files directly into fresh `\0asm` binaries with automatic TCO `loop` lowering inside the browser.
+- **Self-hosted pure-Form WebAssembly 1.0 compiler (`form/wasm.ck`, 0 bare reads, 0 lines of C):** Compiles Form words, `"hex\n..."` mode, or unmodified binary `CKNODES` v1 `.ck` files directly into validated `\0asm` WebAssembly 1.0 modules on `./ck` (`./ck text form/wasm.ck < ground/recursion.ck`) with checked overflow/div0/shift guards, TCO `loop` lowering, interprocedural scalar type inference, and GHC-style Worker/Wrapper lazy-`nothing` status parameters (`80 / 80` exact parity vs. native `./ck` + V8).
+- **Dynamic browser WebAssembly 1.0 JIT (`docs/ck.wasm`):** Compiles Form recipes or unmodified binary `.ck` files directly into fresh `\0asm` binaries with automatic TCO `loop` lowering, signed 64-bit interval range analysis, and Worker/Wrapper lazy-`nothing` ABI inside a Web Worker.
 - **Content-derived settled IDs (`make settle`):** Definition numbers are derived directly from their content identity across 111+ settled definitions (`settled-held`), keeping names decoupled in the lexicon.
 
 ### 4. Expression Parsing and Code Generation Inside Metal GPU Kernels (`make metal-expressions`)
@@ -294,10 +295,11 @@ done
 printf '%s\n' '(20 + (2 * 11))' '(4 / 2)' '(4 ** 2)' '(-9 >= -7)' | make -s metal-expressions
 ```
 
-### D. Verify Compiled vs. Walked Parity & 0-Decline Packed Metal Images
+### D. Verify Compiled vs. Walked Parity, Self-Hosted `form/wasm.ck` & 0-Decline Packed Metal Images
 
 ```sh
 printf %s ground/code-or-walker.ck | ./ck run ground/check-one.ck
+./ck text form/wasm.ck < ground/recursion.ck | node -e 'const fs=require("fs");const b=fs.readFileSync(0);WebAssembly.instantiate(b).then(({instance})=>console.log("valid:",WebAssembly.validate(b),"run():",instance.exports.run(),"status:",instance.exports.__ck_status.value));'
 make check-image
 ```
 
@@ -342,25 +344,26 @@ Metal: arm64 expression trees, machine code and results agree (coverage, differe
 declines: the flows' code declined 0 times, each a decline ground/kept-declines.ck keeps with its reason
 ```
 
-### 4. Sound Optimizing Dynamic NUMS → WebAssembly 1.0 JIT (`docs/ck.wasm` `O0` vs. `O1`)
+### 4. Self-Hosted `form/wasm.ck` & Sound Optimizing Dynamic NUMS → WebAssembly 1.0 JIT (`docs/ck.wasm` `O0` vs. `O1`)
 
-Verified via 4-way differential testing across native `./ck`, the `ck.wasm` NUMS tree-walker, and freshly JIT-compiled `O0` and `O1` WebAssembly 1.0 binaries (`WebAssembly.validate()` + execution in Node.js V8), plus a 10,000-call zero-linear-memory-leak soak test and headless Google Chrome 159 CDP verification across all 8 studio tabs (desktop `1440px` and mobile `390px`):
+Verified via 5-way differential testing across native `./ck`, the self-hosted pure-Form `form/wasm.ck` compiler, the `ck.wasm` NUMS tree-walker, and freshly JIT-compiled `O0` and `O1` WebAssembly 1.0 binaries (`WebAssembly.validate()` + execution in Node.js V8), plus a 10,000-call zero-linear-memory-leak soak test and headless Google Chrome 159 CDP verification across all 8 studio tabs (desktop `1440px` and mobile `390px`, including live infinite-loop Worker termination and recovery):
 
-- **4-way boundary & soundness suite:** `63 / 63` exact matches (`0` failures, `0` WASM traps — including `(div 10 0)` → `nothing "zero"`, `(div -9223372036854775808 -1)` → `nothing "range"`, `(shl 1 64)` → `nothing "range"`, `(not (div 1 0))` → `nothing "nothing-in"`, `(seq (div 1 0) 42)` → `42`, checked signed overflow in `add`/`sub`/`mul`, exact square overflow boundaries at `±3,037,000,499` vs. `±3,037,000,500`, non-tail self-call & `let`-shadowing specialization guards, uncut `need` + `choice` parity, and `(eq 1 yes)` → `no` via monomorphic static `Int`/`Bool`/`Mixed` scalar tracking), plus `15 / 15` bind, mutual-recursion, honest-decline, and direct export `__ck_status`-reset checks.
+- **Self-hosted pure-Form `form/wasm.ck` differential suite:** `80 / 80` exact matches against native `./ck` (`0` failures, `0` bare reads added to the repo's `87` total), compiling both Form source and unmodified binary `CKNODES` (`ground/recursion.ck` → `run() = 55n`, `__ck_status = 0`) with GHC-style Worker/Wrapper lazy-`nothing` status parameters and bound-name TCO (`100,000`-iteration depth).
+- **4-way boundary & soundness suite (`ck.wasm`):** `78 / 78` exact matches (`0` failures, `0` WASM traps — covering `(div 10 0)` → `nothing "zero"`, `(div -9223372036854775808 -1)` → `nothing "range"`, `(shl 1 64)` → `nothing "range"`, `(not (div 1 0))` → `nothing "nothing-in"`, `(seq (div 1 0) 42)` → `42`, checked signed overflow in `add`/`sub`/`mul`, exact square overflow boundaries at `±3,037,000,499` vs. `±3,037,000,500`, 4-way parameter demand analysis (`Unused`, `StrictDirect`, `StrictBinop`, `Conditional`) with Worker/Wrapper lazy `i32` status parameters and per-parameter TCO status locals, non-tail self-call & `let`-shadowing specialization guards, uncut `need` + `choice` parity, and `(eq 1 yes)` → `no` via monomorphic static `Int`/`Bool`/`Mixed` scalar tracking), plus `15 / 15` bind, mutual-recursion, honest-decline, and direct export `__ck_status`-reset checks.
 - **1,000-case randomized differential fuzzer:** `1,000 / 1,000` exact matches (`0` mismatches, `0` WASM traps; `60 / 60` native `./ck` 4-way spot-checks matched, covering parameterized calls and `let`-bound booleans).
-- **Adversarial resilience & zero-leak soak:** `5,000`-deep `add`/`let`/`if` nesting and `300`-deep `CKNODES` chains rejected cleanly (`0` traps), `20`-level exponential `CKNODES` DAG bomb declined in `1.96 ms`, `20` corrupted binary payloads handled with `0` traps, and `10,000` mixed eval/JIT/tone/6-PL calls completed in `2.57 s` (`3,884 calls/s`) with `0 B` linear-memory growth (`10,813,440 B → 10,813,440 B`).
-- **Measured `O0` (baseline sound) vs. `O1` (`WasmInst` IR, signed 64-bit interval range analysis + branch refinement, closed-world TCO loop specialization, small leaf inlining, power-of-2 strength reduction, multi-pass peephole & dead-local compaction), batched to ≥10 ms/sample after warmup with an XOR sink:**
+- **Adversarial resilience & zero-leak soak:** `5,000`-deep `add`/`let`/`if` nesting and `300`-deep `CKNODES` chains rejected cleanly (`0` traps), `20`-level exponential `CKNODES` DAG bomb declined in `4.31 ms`, `20` corrupted binary payloads handled with `0` traps, and `10,000` mixed eval/JIT/tone/6-PL calls completed in `4.14 s` (`2,417 calls/s`) with `0 B` linear-memory growth (`10,813,440 B → 10,813,440 B`).
+- **Measured `O0` (baseline sound with Worker/Wrapper lazy-`nothing` ABI) vs. `O1` (`WasmInst` IR, signed 64-bit interval range analysis + branch refinement, closed-world TCO loop specialization with clone profitability gating, small leaf inlining, power-of-2 strength reduction, multi-pass peephole & dead-local compaction), batched to ≥10 ms/sample after warmup with an XOR sink:**
 
 | Workload | Walker | JIT `O0` Size / Ops / p50 | JIT `O1` Size / Ops / p50 | `O1` Improvement |
 | --- | ---: | --- | --- | --- |
-| `fib(24)` (tree recursion) | skipped | `369 B` / `153` ops / `210.54 µs` | **`197 B` / `56` ops / `129.29 µs`** | `2.7×` fewer ops, `1.63×` faster |
-| `fib(14)` (walker parity) | `2,457 µs` | `369 B` / `153` ops / `1.77 µs` | **`197 B` / `56` ops / `1.02 µs`** | `2,411×` faster than walker |
-| `sum_tco(1M)` checked | skipped | `330 B` / `128` ops / `911.25 µs` | **`269 B` / `88` ops / `303.41 µs`** | `3.00×` faster (specialized TCO loop matches wrapping speed) |
-| `sum_tco(1M)` wrapping | skipped | `288 B` / `102` ops / `625.88 µs` | **`144 B` / `24` ops / `308.16 µs`** | `4.3×` fewer ops, `2.03×` faster (`0.31 ns/iter`) |
-| `collatz(837799)` 3-br TCO | `stack-depth` | `670 B` / `313` ops / `1.05 µs` | **`631 B` / `251` ops / `0.58 µs`** | `1.81×` faster, `O(1)` stack (`524` steps) |
-| `gcd_tco(1071, 462)` | `202 µs` | `296 B` / `103` ops / `0.014 µs` | **`208 B` / `55` ops / `0.011 µs`** | `1.9×` fewer ops, `1.24×` faster |
-| `const_fold_heavy` | `169 µs` | `590 B` / `277` ops / `0.011 µs` | **`87 B` / `3` ops / `0.008 µs`** | `6.8×` smaller, `92.3×` fewer ops |
-| `prng_mix(200k)` | skipped | `417 B` / `164` ops / `307.84 µs` | **`173 B` / `30` ops / `303.33 µs`** | `5.5×` fewer ops (`i64.mul` latency-bound) |
+| `fib(24)` (tree recursion) | skipped | `427 B` / `177` ops / `430.39 µs` | **`197 B` / `56` ops / `179.69 µs`** | `3.2×` fewer ops, `2.40×` faster (range refinement eliminates lazy status param) |
+| `fib(14)` (walker parity) | `3,475 µs` | `427 B` / `177` ops / `3.27 µs` | **`197 B` / `56` ops / `1.48 µs`** | `2,354×` faster than walker |
+| `sum_tco(1M)` checked | skipped | `391 B` / `159` ops / `2,558.05 µs` | **`419 B` / `168` ops / `397.37 µs`** | `6.44×` faster (specialized TCO clone matches wrapping speed) |
+| `sum_tco(1M)` wrapping | skipped | `349 B` / `133` ops / `1,924.00 µs` | **`144 B` / `24` ops / `392.14 µs`** | `5.5×` fewer ops, `4.91×` faster (`0.39 ns/iter`) |
+| `collatz(837799)` 3-br TCO | `stack-depth` | `757 B` / `356` ops / `2.08 µs` | **`725 B` / `315` ops / `1.83 µs`** | `1.13×` faster, `O(1)` stack (`524` steps) |
+| `gcd_tco(1071, 462)` | `249 µs` | `357 B` / `134` ops / `0.022 µs` | **`357 B` / `134` ops / `0.018 µs`** | `1.24×` faster, `13,800×` faster than walker |
+| `const_fold_heavy` | `224 µs` | `590 B` / `277` ops / `0.013 µs` | **`87 B` / `3` ops / `0.013 µs`** | `6.8×` smaller, `92.3×` fewer ops |
+| `prng_mix(200k)` | skipped | `478 B` / `195` ops / `601.10 µs` | **`173 B` / `30` ops / `403.73 µs`** | `6.5×` fewer ops, `1.49×` faster |
 
 ---
 
@@ -369,7 +372,7 @@ Verified via 4-way differential testing across native `./ck`, the `ck.wasm` NUMS
 - [`spec/nums.md`](../spec/nums.md), [`spec/kinds.md`](../spec/kinds.md), and [`spec/objects.md`](../spec/objects.md) — Component packages, kind solver, and zero-bootstrap transactional objects
 - [`nums/write-text.ck`](../nums/write-text.ck), [`nums/lang-antt.ck`](../nums/lang-antt.ck), [`nums/lang-rattle.ck`](../nums/lang-rattle.ck) — Polyglot writer and proof lenses
 - [`objects/objects.ck`](../objects/objects.ck) and [`ground/two-parents.ck`](../ground/two-parents.ck) — Form object system (0 bare reads) and ground verification
-- [`form/base.aarch64.ck`](../form/base.aarch64.ck), [`form/baseline.aarch64.ck`](../form/baseline.aarch64.ck), [`form/digest.aarch64.ck`](../form/digest.aarch64.ck) — Self-hosted AArch64 compilers and hardware SHA-256 emitter
+- [`form/base.aarch64.ck`](../form/base.aarch64.ck), [`form/baseline.aarch64.ck`](../form/baseline.aarch64.ck), [`form/digest.aarch64.ck`](../form/digest.aarch64.ck), [`form/wasm.ck`](../form/wasm.ck) — Self-hosted AArch64 and WebAssembly 1.0 compilers plus hardware SHA-256 emitter
 
 ---
 
