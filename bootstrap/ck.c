@@ -31,11 +31,6 @@
 #include <sys/resource.h>
 #ifdef __linux__
 #include <sys/statvfs.h>
-#ifdef __ANDROID__   /* Android names no shared memory: a region there is its process's own, of the same kind of pages */
-#include <sys/syscall.h>
-#define shm_open(name, flags, mode) ((int)syscall(__NR_memfd_create, name, 1u))
-#define shm_unlink(name) ((void)(name), 0)
-#endif
 #define GIVE_PAGE(p, reused) ((reused) ? 0 : madvise(p, FB_PAGE, MADV_REMOVE))
 #endif
 #include <sys/stat.h>
@@ -188,12 +183,8 @@ static void *h_region(const char *name, uint64_t n) {   /* the tables reserve ad
   void *p = win_view(fd, n, 1, 1, NULL);
 #else
 #ifdef __linux__
-  /* A 48-bit process cannot place the substrate at region+2^43 when the region sits near 0x7f……; 2 TiB leaves that place inside the lower half. */
-#ifdef __ANDROID__   /* a phone's process has 39 bits */
+  /* A 48-bit process cannot place the substrate at region+2^43 when the region sits near 0x7f……; 128 GiB leaves that place inside the lower half, and a phone's 39 bits have it too. */
   void *want = (void *)(uintptr_t)0x2000000000ULL;
-#else
-  void *want = (void *)(uintptr_t)0x20000000000ULL;
-#endif
   int flags = MAP_SHARED | MAP_FIXED_NOREPLACE | MAP_NORESERVE | (fd < 0 ? MAP_ANON : 0);
   void *p = fd >= 0 && ftruncate(fd, (off_t)n) ? MAP_FAILED
     : mmap(want, n, PROT_READ | PROT_WRITE, flags, fd, 0);
@@ -3044,9 +3035,6 @@ int main(int argc, char **argv) {
   const char *exe = (got || strchr(argv[0], '/')) && realpath(got ? raw : argv[0], real) ? real : argv[0], *slash = strrchr(exe, '/');
   struct stat image; running_file = exe; if (!stat(exe, &image)) file_signature(image, running_stamp);
   if (slash && (size_t)(slash - exe) + 16 < sizeof home) { snprintf(home, sizeof home, "%.*s", (int)(slash - exe) + 1, exe);
-#ifdef __ANDROID__   /* an app's programs lie in a folder that holds nothing else: the app says where the tree is */
-    if (getenv("CK_HOME") && strlen(getenv("CK_HOME")) + 16 < sizeof home) snprintf(home, sizeof home, "%s/", getenv("CK_HOME"));
-#endif
     beside(rest_buf, "region/rest.ck"); rest_path = access(rest_buf, R_OK) ? 0 : rest_buf; }
   fb_open();
   pthread_attr_init(&at);
