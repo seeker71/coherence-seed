@@ -2,6 +2,8 @@
 let wasmExports = null;
 let wasmByteLength = null;
 
+const WORKER_EPOCH = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+
 let dynModuleId = 0;
 let lastDynExports = null;
 let lastDynBytes = null;
@@ -20,6 +22,9 @@ const I64_MIN = -9223372036854775808n;
 const I64_MAX = 9223372036854775807n;
 
 function hexToBytes(hex) {
+  if (typeof hex !== 'string' || hex.length % 2 !== 0 || !/^[0-9a-fA-F]*$/.test(hex)) {
+    throw new Error('Invalid hexadecimal string (must have even length and only [0-9a-fA-F]).');
+  }
   const out = new Uint8Array(hex.length / 2);
   for (let i = 0; i < out.length; i++) {
     out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
@@ -147,14 +152,15 @@ const SUITE_WORKLOADS = [
 self.addEventListener('message', async (ev) => {
   const {
     id, op, code, text, lang, samplePath, rawBytes,
-    inspectOnly, runWalker, optLevel, exportName, args, moduleId,
+    inspectOnly, runWalker, optLevel, exportName, args, moduleId, workerEpoch,
+    seedText, seedHex, publicKeyHex, signatureHex, message,
   } = ev.data || {};
   try {
     const ex = await ensureWasm();
     const t0 = performance.now();
     let result;
     if (op === 'init') {
-      self.postMessage({ id, ok: true, ready: true, wasmBytes: wasmByteLength });
+      self.postMessage({ id, ok: true, ready: true, wasmBytes: wasmByteLength, workerEpoch: WORKER_EPOCH });
       return;
     } else if (op === 'evalWords') {
       result = invokeWasm(ex.ck_eval_words, enc.encode(code || ''));
@@ -209,6 +215,7 @@ self.addEventListener('message', async (ev) => {
             lastDynExportRetTypes.set(exp.name, exp.retType || (exp.name === 'run' ? lastDynRetType : 'int'));
           }
           result.dyn.moduleId = dynModuleId;
+          result.dyn.workerEpoch = WORKER_EPOCH;
           result.timings.instantiateMs = instantiateMs;
 
           const runMeta = (result.wasm.exports || []).find((e) => e.name === 'run');
@@ -268,6 +275,7 @@ self.addEventListener('message', async (ev) => {
             lastPlExportRetTypes.set(exp.wasmName, exp.retType || 'int');
           }
           result.wasm.moduleId = plModuleId;
+          result.wasm.workerEpoch = WORKER_EPOCH;
         } else {
           plModuleId++;
           lastPlDynExports = null;
@@ -281,6 +289,9 @@ self.addEventListener('message', async (ev) => {
         lastPlExportRetTypes = new Map();
       }
     } else if (op === 'invokePlWasm') {
+      if (workerEpoch !== undefined && workerEpoch !== WORKER_EPOCH) {
+        throw new Error('Worker was restarted since package compilation; please re-compile.');
+      }
       if (moduleId !== undefined && moduleId !== plModuleId) {
         throw new Error('Compiled package changed since selection; please re-run or re-select export.');
       }
@@ -468,7 +479,38 @@ self.addEventListener('message', async (ev) => {
           parity: diffParity,
         };
       }
+    } else if (op === 'ed25519Keygen') {
+      result = invokeWasm(ex.ck_ed25519_keygen, enc.encode(seedText || ''));
+    } else if (op === 'ed25519Sign') {
+      const sb = hexToBytes(seedHex || '');
+      const mb = enc.encode(message || '');
+      const sp = ex.ck_alloc(sb.length);
+      const mp = ex.ck_alloc(mb.length);
+      new Uint8Array(ex.memory.buffer, sp, sb.length).set(sb);
+      new Uint8Array(ex.memory.buffer, mp, mb.length).set(mb);
+      const outLen = ex.ck_ed25519_sign(sp, sb.length, mp, mb.length);
+      ex.ck_free(sp, sb.length);
+      ex.ck_free(mp, mb.length);
+      result = JSON.parse(dec.decode(new Uint8Array(ex.memory.buffer, ex.ck_out_ptr(), outLen)));
+    } else if (op === 'ed25519Verify') {
+      const pb = hexToBytes(publicKeyHex || '');
+      const sgb = hexToBytes(signatureHex || '');
+      const mb = enc.encode(message || '');
+      const pp = ex.ck_alloc(pb.length);
+      const sgp = ex.ck_alloc(sgb.length);
+      const mp = ex.ck_alloc(mb.length);
+      new Uint8Array(ex.memory.buffer, pp, pb.length).set(pb);
+      new Uint8Array(ex.memory.buffer, sgp, sgb.length).set(sgb);
+      new Uint8Array(ex.memory.buffer, mp, mb.length).set(mb);
+      const outLen = ex.ck_ed25519_verify(pp, pb.length, sgp, sgb.length, mp, mb.length);
+      ex.ck_free(pp, pb.length);
+      ex.ck_free(sgp, sgb.length);
+      ex.ck_free(mp, mb.length);
+      result = JSON.parse(dec.decode(new Uint8Array(ex.memory.buffer, ex.ck_out_ptr(), outLen)));
     } else if (op === 'invokeDyn') {
+      if (workerEpoch !== undefined && workerEpoch !== WORKER_EPOCH) {
+        throw new Error('Worker was restarted since compilation; please re-compile.');
+      }
       if (moduleId !== undefined && moduleId !== dynModuleId) {
         throw new Error('Compiled dynamic WASM module changed since selection; please re-select export.');
       }

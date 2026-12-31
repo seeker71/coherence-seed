@@ -346,7 +346,9 @@ stays and the file is read again after the same time.
 
 What a source sends is data. RSS, RSS 1.0 and Atom are read, by marks and without a schema. A name counts by the namespace its prefix is bound to where it stands,
 whatever the prefix is; one that is bound to nothing counts as it is written (`network.feed-schemas` has the namespaces). An address that is not `http` or `https` is left empty, and octets that are no UTF-8
-are read as Latin-1. Markup in a title or a text is gone through and its words kept, with a blank where a paragraph or another block begins or ends. The address of an item is
+are read as Latin-1. Markup in a title or a text is gone through and its words kept, with a blank where a paragraph or another block begins or ends.
+Most sources send a page as the words of a story, in marks of its own or written out with references: RSS always may, Atom says so by the type `html`. What it says is read the same way once more, so a reader sees words
+and no markup, one blank between two of them, without the last line that says where a post appeared first (`network.shown-words`). The address of an item is
 the text of its link; else the link that says `alternate` or no relation, a page before another form; else a `guid` that is an address. A link to the feed itself, to an enclosure or to the
 answers is not the item: where there is no other, the address is empty. A relative one is seen from `xml:base`, which
 the feed, its channel, the item and the link may each give, every one seen from the one around it; or from the address that was asked.
