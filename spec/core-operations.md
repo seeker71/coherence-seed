@@ -1864,9 +1864,11 @@ unit can return execution to the walker before any label writes take effect.
 `ground/nums-compiled.ck` compares both paths and interrupts the writer before retrying.
 
 Repeated requests on the same path can reuse the last complete image for a name.
-The compiler discovers the reachable values again and asks for the unit key before
-looking up the image. The key travels with the writer, inferred rows, host, process,
-binding and outside counts, and dispatch options. The image and these inputs share
+After gathering the named calls, the compiler checks the saved stamp against the
+current rows, first live receiver, writer, host, process, binding and outside counts,
+and dispatch options. It then discovers the reachable values again and checks the
+full unit key. A hit skips register inference and emission. A miss leaves compilation
+to the ordinary register pass and its fallback. The image and its inputs share
 a content stamp. This checks consistency within the running program. The cache
 has the same trust boundary as the compiler's other cells. A changed target or
 guard policy requires a new image. Backtracking restores the previous entry.
