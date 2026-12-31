@@ -1853,6 +1853,14 @@ takes an answer runs beneath the definition that gave it. For a recipe asked for
 the emitter can use the baseline compiler's `base.build` when loaded. Its native code suspends
 after giving an answer and resumes when the caller asks for the next one.
 
+On AArch64, a named recipe can also reach a call through a literal cell such as
+`(held jit.encoder)`. When the register pass cannot write it and the unit writer is
+loaded, `compile` asks `form/reach.ck` for the same recipe values and method bodies
+that a kept unit would use. Only the requested entry is installed, and only when
+it starts at offset zero. The code checks the live target. A replacement outside the
+unit can return execution to the walker before any label writes take effect.
+`ground/nums-compiled.ck` compares both paths and interrupts the writer before retrying.
+
 **The leaf answers a number or a node, or declines.** It declines when an overflow or a division by zero is
 left at its end, when it was given fewer arguments than the recipe reads, and when the machine
 stack, whose floor it reads from the region's head, has no room for its frame
