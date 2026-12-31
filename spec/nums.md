@@ -2635,7 +2635,7 @@ and complete. The driver checks any supplied answer and rejects
 duplicate input keys. Compare `offered_input` with
 `input` to see whether the selected call used the supplied arguments.
 An empty `offered_input` means the driver supplied no explicit input.
-A first fault or blocked call adds
+For generated arguments, a first fault or blocked call adds
 profiles with a record or list example, populated collections, positive
 scalars and a second width. The selected profile prefers an answer,
 then an empty search. `arguments` reports whether NUMS accepted the
@@ -2653,6 +2653,24 @@ the attempted type arguments and executable, status, input check, selection
 and any blocked operation. The evidence digest includes failed attempts.
 An exhausted result buffer counts as blocked. A specialized example
 establishes behavior only for its chosen type arguments.
+
+When a free template function remains blocked and its initial generated
+arguments fail the signature check, the probe saves a continuation with
+the original evidence. It resumes after ordinary measurements so that
+specializing the function leaves later ordinary dependency traces intact.
+The probe checks its reflected body against the registered declaration.
+For an applied union it fills the first alternative and follows the
+first arm of any inner union. For parameters used by these inputs it
+tries the function's example kind, defaulting to `int`. The probe uses
+`b.void` for the rest and leaves nested template parameters alone.
+The driver provides time inputs for earliest and latest and typed
+examples for documents and timestamps. Only concrete free functions
+use these examples. Comparing two integer literals reads no table rows. The result
+is an expression over `b.void` with a Boolean value. An instance can
+supply the result only if the arguments fit and every answer passes
+`nums.value-fits` against the specialized return kind. An empty search
+remains distinct from an answer. A supplied input stays on its original
+plan. It gets no generated replacement or specialization retry.
 
 If all profiles remain open after an initial dispatch limit, the probe
 can retry the original plan with the larger budget. This requires
