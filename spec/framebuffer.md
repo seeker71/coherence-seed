@@ -761,6 +761,10 @@ compiles itself to the same code. The check then runs code a writer vouches for,
 is saved. If a claim wrote shared compiler code but still could not keep the start, the ledger
 makes it due once more. On x86_64 the seed holds a ledger leaf that `x64.floor` writes, and the chooser runs by the same rule:
 `form/keep.ck` compiles there through `x64.floor` each root that `x64.takes?` finds it can write, in no tiers and with no lean.
+The x86_64 compiler indexes incoming argument kinds for each inference round. A scalar answer can
+still require private generator slots. A search inside `first` visits the alternatives in order,
+restoring the enclosing failure target before trying the remainder or returning the first answer.
+
 On both processors the compiler is loaded inside a way that fails once the code is noted, so what it bound is put back
 and the program sees the names it saw before: a package that asks whether the compiler is there (`crypto.compiler`)
 is answered as in a start that was not chosen.
