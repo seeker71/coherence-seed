@@ -26,12 +26,34 @@ import {
   renderWatDiff,
 } from './viz.js';
 
-const { call: callWasm } = createWasmClient(
+let currentWorkerEpoch = '';
+
+function invalidateWorkerState() {
+  currentDynModuleId = 0;
+  currentPlModuleId = 0;
+  lastCompiledWasmHex = '';
+  if (typeof cancelTour === 'function') cancelTour();
+  const callBtn = document.getElementById('jit-call-btn');
+  const dlBtn = document.getElementById('jit-download-btn');
+  const s2ExecBtn = document.getElementById('s2-wasm-exec');
+  const suiteBtn = document.getElementById('jit-suite-btn');
+  if (callBtn) callBtn.disabled = true;
+  if (dlBtn) dlBtn.disabled = true;
+  if (s2ExecBtn) s2ExecBtn.disabled = true;
+  if (suiteBtn) suiteBtn.disabled = false;
+  const diffWrap = document.getElementById('jit-diff-wrap');
+  const suiteWrap = document.getElementById('jit-suite-wrap');
+  if (diffWrap && diffWrap.textContent.includes('Comparing O0 baseline')) diffWrap.replaceChildren();
+  if (suiteWrap && suiteWrap.textContent.includes('Running 6-workload')) suiteWrap.replaceChildren();
+}
+
+const { call: callWasm, resetWorker } = createWasmClient(
   new URL('./worker.js', import.meta.url),
   (reason) => {
+    invalidateWorkerState();
     const pill = document.getElementById('wasm-status');
     if (pill) {
-      pill.textContent = `Worker error: ${reason}`;
+      pill.textContent = `Worker restarted: ${reason}`;
       pill.classList.remove('ok');
       pill.classList.add('err');
     }
@@ -589,6 +611,7 @@ async function runS2Pl() {
 
   if (result.wasm && result.wasm.compiled && result.wasm.exports.length > 0) {
     currentPlModuleId = result.wasm.moduleId || 0;
+    if (result.wasm.workerEpoch) currentWorkerEpoch = result.wasm.workerEpoch;
     renderSelectOptions(
       selEl,
       result.wasm.exports.map((e) => ({
@@ -730,7 +753,13 @@ document.getElementById('s2-wasm-exec').addEventListener('click', async () => {
   }
   const args = parsed.args;
   try {
-    const { result } = await callWasm({ op: 'invokePlWasm', exportName, args, moduleId: currentPlModuleId });
+    const { result } = await callWasm({
+      op: 'invokePlWasm',
+      exportName,
+      args,
+      moduleId: currentPlModuleId,
+      workerEpoch: currentWorkerEpoch,
+    });
     document.getElementById('s2-wasm-out').textContent =
       `Source PL (${currentS2SrcLang}) -> NUMS -> Dynamic WASM (${result.wasmBytes} B):\n` +
       `${label} with (${result.args.join(', ')}) => ${result.value}  (${result.runMs} ms)`;
@@ -885,18 +914,51 @@ document.getElementById('s4-run').addEventListener('click', safeAsync(runS4, 's4
 bindCmdEnter('s4-code', safeAsync(runS4, 's4-out'));
 
 // ============================================================================
-// Showcase 5: Sovereign Consent & Owner Key Recovery (Real Form Recipes in ck.wasm!)
+// Showcase 5: Sovereign Consent & Owner Key Recovery (Real RFC 8032 Ed25519 + Form in ck.wasm!)
 // ============================================================================
-const circleState = { shared: false, listening: false, paused: false, log: [] };
+const S5_DEFAULT_EXCERPT = 'I am ready to share one quiet insight.';
+const circleState = {
+  alice: null,
+  bob: null,
+  shared: false,
+  shareSig: '',
+  signedExcerptSha: '',
+  listening: false,
+  listenSig: '',
+  paused: false,
+  pauseSig: '',
+  pauseMsg: '',
+  log: [],
+};
 let circleQueue = Promise.resolve();
 
 function updateCircle(action) {
-  circleQueue = circleQueue.then(() => runCircleAction(action));
-  return circleQueue;
+  const p = circleQueue.then(() => runCircleAction(action));
+  circleQueue = p.catch(() => {});
+  return p;
+}
+
+async function ensureCircleKeys() {
+  if (circleState.alice && circleState.bob) return;
+  const [aRes, bRes] = await Promise.all([
+    callWasm({ op: 'ed25519Keygen', seedText: 'coherence-seed:circle:alice:v1' }),
+    callWasm({ op: 'ed25519Keygen', seedText: 'coherence-seed:circle:bob:v1' }),
+  ]);
+  if (!aRes.result?.ok || !bRes.result?.ok) throw new Error('Ed25519 keygen failed');
+  circleState.alice = aRes.result;
+  circleState.bob = bRes.result;
 }
 
 async function runCircleAction(action) {
+  await ensureCircleKeys();
   const priv = document.getElementById('s5-private').value;
+  if (action === 'reset') {
+    document.getElementById('s5-excerpt').value = S5_DEFAULT_EXCERPT;
+  } else if (action === 'tamper') {
+    const exEl = document.getElementById('s5-excerpt');
+    if (!exEl.value.includes('[tampered]')) exEl.value = `${exEl.value} [tampered]`;
+    circleState.log.push('⚠ Tampered excerpt in transit without Alice re-signing (Ed25519 verification will reject!).');
+  }
   const rawEx = document.getElementById('s5-excerpt').value;
   const ex = escapeFormStr(rawEx);
   const { result: exNode } = await callWasm({ op: 'evalWords', code: `"${ex}"` });
@@ -904,45 +966,121 @@ async function runCircleAction(action) {
     document.getElementById('s5-circle-out').textContent = `WASM hash error: ${exNode.error}`;
     return;
   }
-  const excerptId = exNode.output.sha256.slice(0, 24);
+  const excerptSha = exNode.output.sha256;
+  const excerptId = excerptSha.slice(0, 20);
   if (action === 'reset') {
     circleState.shared = false;
+    circleState.shareSig = '';
+    circleState.signedExcerptSha = '';
     circleState.listening = false;
+    circleState.listenSig = '';
     circleState.paused = false;
-    circleState.log = ['Circle established (Ed25519 peer.roster layout; broker-read runs as a live Form recipe in ck.wasm).'];
+    circleState.pauseSig = '';
+    circleState.pauseMsg = '';
+    circleState.log = [
+      `Circle established with live RFC 8032 Ed25519 keys in ck.wasm (Alice pk=${circleState.alice.publicKeyHex.slice(0, 16)}…, Bob pk=${circleState.bob.publicKeyHex.slice(0, 16)}…).`,
+    ];
   } else if (action === 'grant') {
+    const { result: sr } = await callWasm({
+      op: 'ed25519Sign',
+      seedHex: circleState.alice.seedHex,
+      message: `share:${excerptSha}`,
+    });
+    if (!sr.ok) throw new Error(sr.error || 'Ed25519 sign failed');
     circleState.shared = true;
-    circleState.log.push(`Alice signed ACTION=share for excerpt SHA-256 ${excerptId}… (private line never leaves local journal).`);
+    circleState.shareSig = sr.signatureHex;
+    circleState.signedExcerptSha = excerptSha;
+    circleState.log.push(`Alice Ed25519-signed ACTION=share for ${excerptId}… | sig=${sr.signatureHex.slice(0, 24)}…`);
   } else if (action === 'listen') {
+    const { result: sr } = await callWasm({
+      op: 'ed25519Sign',
+      seedHex: circleState.bob.seedHex,
+      message: `listen:${excerptSha}`,
+    });
+    if (!sr.ok) throw new Error(sr.error || 'Ed25519 sign failed');
     circleState.listening = true;
     circleState.paused = false;
-    circleState.log.push(`Bob signed ACTION=listen on opaque invitation for ${excerptId}….`);
+    circleState.pauseSig = '';
+    circleState.pauseMsg = '';
+    circleState.listenSig = sr.signatureHex;
+    circleState.log.push(`Bob Ed25519-signed ACTION=listen for ${excerptId}… | sig=${sr.signatureHex.slice(0, 24)}…`);
   } else if (action === 'pause') {
+    const pMsg = `pause:${circleState.alice.publicKeyHex}:${circleState.bob.publicKeyHex}`;
+    const { result: sr } = await callWasm({
+      op: 'ed25519Sign',
+      seedHex: circleState.bob.seedHex,
+      message: pMsg,
+    });
+    if (!sr.ok) throw new Error(sr.error || 'Ed25519 sign failed');
     circleState.paused = true;
     circleState.listening = false;
-    circleState.log.push('Bob signed ACTION=pause on new listener head.');
+    circleState.pauseSig = sr.signatureHex;
+    circleState.pauseMsg = pMsg;
+    circleState.log.push(`Bob Ed25519-signed ACTION=pause | sig=${sr.signatureHex.slice(0, 24)}…`);
   } else if (action === 'read') {
-    // Execute the authentic Form consent broker policy inside ck.wasm!
+    let shareSigOk = false;
+    if (circleState.shared && circleState.shareSig) {
+      const { result: vr } = await callWasm({
+        op: 'ed25519Verify',
+        publicKeyHex: circleState.alice.publicKeyHex,
+        signatureHex: circleState.shareSig,
+        message: `share:${excerptSha}`,
+      });
+      shareSigOk = Boolean(vr.ok && vr.valid);
+    }
+    let listenSigOk = false;
+    if (circleState.listening && circleState.listenSig) {
+      const { result: vr } = await callWasm({
+        op: 'ed25519Verify',
+        publicKeyHex: circleState.bob.publicKeyHex,
+        signatureHex: circleState.listenSig,
+        message: `listen:${excerptSha}`,
+      });
+      listenSigOk = Boolean(vr.ok && vr.valid);
+    }
+    let pauseSigOk = false;
+    if (circleState.paused && circleState.pauseSig) {
+      const { result: vr } = await callWasm({
+        op: 'ed25519Verify',
+        publicKeyHex: circleState.bob.publicKeyHex,
+        signatureHex: circleState.pauseSig,
+        message: circleState.pauseMsg,
+      });
+      pauseSigOk = Boolean(vr.ok && vr.valid);
+    }
     const brokerRecipe =
-      `(call {shared listening paused excerpt | ` +
+      `(call {shared shareOk listening paused excerpt | ` +
       `(if (not shared) (fault "share.ungranted") ` +
       `paused (fault "inbox.paused") ` +
+      `(not shareOk) (fault "signature.invalid") ` +
       `(not listening) (fault "inbox.paused") ` +
       `(tuple "delivered" "Alice" excerpt))} ` +
-      `${circleState.shared ? 'yes' : 'no'} ${circleState.listening ? 'yes' : 'no'} ${circleState.paused ? 'yes' : 'no'} "${ex}")`;
+      `${circleState.shared ? 'yes' : 'no'} ${shareSigOk ? 'yes' : 'no'} ` +
+      `${(circleState.listening && listenSigOk) ? 'yes' : 'no'} ${pauseSigOk ? 'yes' : 'no'} "${ex}")`;
     const { elapsedMs, result: r } = await callWasm({ op: 'evalWords', code: brokerRecipe });
     if (!r.ok) {
       circleState.log.push(`Broker recipe error: ${r.error}`);
     } else if (r.kind === 'fault') {
-      circleState.log.push(`ck.wasm broker-read -> REFUSED: fault ${r.output.words} (${r.fb.steps} steps, ${elapsedMs} ms)`);
+      circleState.log.push(
+        `ck.wasm Ed25519(share=${shareSigOk}, listen=${listenSigOk}, pause=${pauseSigOk}) + broker-read -> REFUSED: fault ${r.output.words} (${r.fb.steps} steps, ${elapsedMs} ms)`
+      );
     } else {
-      circleState.log.push(`ck.wasm broker-read -> DELIVERED: ${r.output.words} (SHA-256 ${r.output.sha256.slice(0, 16)}…, ${r.fb.steps} steps)`);
+      circleState.log.push(
+        `ck.wasm Ed25519(share=true, listen=true) + broker-read -> DELIVERED: ${r.output.words} (SHA-256 ${r.output.sha256.slice(0, 16)}…, ${r.fb.steps} steps)`
+      );
     }
   }
+  const grantLabel = !circleState.shared
+    ? 'none'
+    : circleState.signedExcerptSha === excerptSha
+      ? 'SIGNED'
+      : 'SIGNED (excerpt modified — signature mismatch!)';
   document.getElementById('s5-circle-out').textContent =
-    `Owner grant: ${circleState.shared ? 'ACTIVE' : 'none'} | Listener: ${circleState.paused ? 'PAUSED' : circleState.listening ? 'LISTENING' : 'silent (0 records)'}\n` +
+    `Alice Ed25519 pk:     ${circleState.alice.publicKeyHex.slice(0, 32)}…\n` +
+    `Bob Ed25519 pk:       ${circleState.bob.publicKeyHex.slice(0, 32)}…\n` +
+    `Owner grant: ${grantLabel} | Listener: ${circleState.paused ? 'PAUSED' : circleState.listening ? 'LISTENING' : 'silent (0 records)'}\n` +
     `Private line custody: Alice local journal only ("${priv.slice(0, 32)}${priv.length > 32 ? '…' : ''}")\n` +
-    `Excerpt content ID:   ${exNode.output.sha256}\n\n` +
+    `Excerpt content ID:   ${excerptSha}\n\n` +
     circleState.log.join('\n');
 }
 
@@ -950,69 +1088,146 @@ document.getElementById('s5-grant').addEventListener('click', safeAsync(() => up
 document.getElementById('s5-listen').addEventListener('click', safeAsync(() => updateCircle('listen'), 's5-circle-out'));
 document.getElementById('s5-read').addEventListener('click', safeAsync(() => updateCircle('read'), 's5-circle-out'));
 document.getElementById('s5-pause').addEventListener('click', safeAsync(() => updateCircle('pause'), 's5-circle-out'));
+document.getElementById('s5-tamper').addEventListener('click', safeAsync(() => updateCircle('tamper'), 's5-circle-out'));
 document.getElementById('s5-reset').addEventListener('click', safeAsync(() => updateCircle('reset'), 's5-circle-out'));
 
-const recState = { enrolled: false, cancelled: false, rotated: false, charterId: '', successorId: '', log: [] };
+const recState = {
+  owner: null,
+  delegate: null,
+  replacement: null,
+  enrolled: false,
+  cancelled: false,
+  rotated: false,
+  charterId: '',
+  charterSig: '',
+  cancelSig: '',
+  successorId: '',
+  log: [],
+};
 let recQueue = Promise.resolve();
 
 function updateRecovery(action) {
-  recQueue = recQueue.then(() => runRecoveryAction(action));
-  return recQueue;
+  const p = recQueue.then(() => runRecoveryAction(action));
+  recQueue = p.catch(() => {});
+  return p;
+}
+
+async function ensureRecoveryKeys() {
+  if (recState.owner && recState.delegate && recState.replacement) return;
+  const [oRes, dRes, rRes] = await Promise.all([
+    callWasm({ op: 'ed25519Keygen', seedText: 'coherence-seed:recovery:owner-v0' }),
+    callWasm({ op: 'ed25519Keygen', seedText: 'coherence-seed:recovery:delegate-1' }),
+    callWasm({ op: 'ed25519Keygen', seedText: 'coherence-seed:recovery:owner-v1' }),
+  ]);
+  if (!oRes.result?.ok || !dRes.result?.ok || !rRes.result?.ok) throw new Error('Ed25519 keygen failed');
+  recState.owner = oRes.result;
+  recState.delegate = dRes.result;
+  recState.replacement = rRes.result;
 }
 
 async function runRecoveryAction(action) {
+  await ensureRecoveryKeys();
   if (action === 'reset') {
     recState.enrolled = false;
     recState.cancelled = false;
     recState.rotated = false;
     recState.charterId = '';
+    recState.charterSig = '';
+    recState.cancelSig = '';
     recState.successorId = '';
-    recState.log = ['Episode 0 pristine (recovery transfer policy runs live as a Form recipe inside ck.wasm).'];
+    recState.log = [
+      `Episode 0 pristine (Owner pk=${recState.owner.publicKeyHex.slice(0, 14)}…, Delegate pk=${recState.delegate.publicKeyHex.slice(0, 14)}…).`,
+    ];
   } else if (action === 'enroll') {
-    const { result } = await callWasm({ op: 'evalWords', code: '(tuple "rekey.charter" "Alice" "satsang-demo" "delegate-pub-1")' });
-    if (!result.ok) {
-      document.getElementById('s5-rec-out').textContent = `WASM error: ${result.error}`;
+    const charterMsg = `rekey.charter:${recState.owner.publicKeyHex}:${recState.delegate.publicKeyHex}`;
+    const [{ result: nodeRes }, { result: sigRes }] = await Promise.all([
+      callWasm({ op: 'evalWords', code: `(tuple "rekey.charter" "${recState.owner.publicKeyHex}" "${recState.delegate.publicKeyHex}")` }),
+      callWasm({ op: 'ed25519Sign', seedHex: recState.owner.seedHex, message: charterMsg }),
+    ]);
+    if (!nodeRes.ok || !sigRes.ok) {
+      document.getElementById('s5-rec-out').textContent = `WASM error: ${nodeRes.error || sigRes.error}`;
       return;
     }
     recState.enrolled = true;
     recState.cancelled = false;
-    recState.charterId = result.output.sha256;
-    recState.log.push(`recovery/enroll.ck -> Charter enrolled. SHA-256: ${recState.charterId.slice(0, 20)}…`);
+    recState.cancelSig = '';
+    recState.charterId = nodeRes.output.sha256;
+    recState.charterSig = sigRes.signatureHex;
+    recState.log.push(`recovery/enroll -> Owner Ed25519-signed charter ${recState.charterId.slice(0, 16)}… | sig=${sigRes.signatureHex.slice(0, 20)}…`);
   } else if (action === 'cancel') {
     const cancelRecipe =
       `(call {enrolled rotated | (if (not enrolled) (fault "rekey.no-charter") ` +
       `rotated (fault "rekey.already-rotated") (tuple "rekey.cancel" "withdrawn"))} ` +
       `${recState.enrolled ? 'yes' : 'no'} ${recState.rotated ? 'yes' : 'no'})`;
     const { result } = await callWasm({ op: 'evalWords', code: cancelRecipe });
-    if (result.kind === 'fault') {
+    if (!result.ok) {
+      recState.log.push(`WASM error: ${result.error}`);
+    } else if (result.kind === 'fault') {
       recState.log.push(`ck.wasm recovery/cancel -> REFUSED: fault ${result.output.words} (${result.fb.steps} steps)`);
     } else {
+      const { result: cSig } = await callWasm({
+        op: 'ed25519Sign',
+        seedHex: recState.owner.seedHex,
+        message: `rekey.cancel:${recState.charterId}`,
+      });
+      if (!cSig.ok) throw new Error(cSig.error || 'Ed25519 sign failed');
       recState.cancelled = true;
-      recState.log.push(`ck.wasm recovery/cancel -> Withdrawn (${result.output.sha256.slice(0, 16)}…). Future transfers blocked.`);
+      recState.cancelSig = cSig.signatureHex;
+      recState.log.push(`ck.wasm recovery/cancel -> Owner Ed25519-signed withdrawal (sig=${cSig.signatureHex.slice(0, 20)}…). Future transfers blocked.`);
     }
   } else if (action === 'apply') {
+    let sigsValid = false;
+    let cancelVerified = false;
+    if (recState.enrolled && recState.charterSig) {
+      const charterMsg = `rekey.charter:${recState.owner.publicKeyHex}:${recState.delegate.publicKeyHex}`;
+      const transferMsg = `rekey.transfer:${recState.charterId}:${recState.replacement.publicKeyHex}`;
+      const { result: dSig } = await callWasm({
+        op: 'ed25519Sign',
+        seedHex: recState.delegate.seedHex,
+        message: transferMsg,
+      });
+      if (!dSig.ok) throw new Error(dSig.error || 'Ed25519 delegate sign failed');
+      const [{ result: v1 }, { result: v2 }] = await Promise.all([
+        callWasm({ op: 'ed25519Verify', publicKeyHex: recState.owner.publicKeyHex, signatureHex: recState.charterSig, message: charterMsg }),
+        callWasm({ op: 'ed25519Verify', publicKeyHex: recState.delegate.publicKeyHex, signatureHex: dSig.signatureHex, message: transferMsg }),
+      ]);
+      sigsValid = Boolean(v1.ok && v1.valid && v2.ok && v2.valid);
+    }
+    if (recState.cancelled && recState.cancelSig) {
+      const { result: vc } = await callWasm({
+        op: 'ed25519Verify',
+        publicKeyHex: recState.owner.publicKeyHex,
+        signatureHex: recState.cancelSig,
+        message: `rekey.cancel:${recState.charterId}`,
+      });
+      cancelVerified = Boolean(vc.ok && vc.valid);
+    }
     const applyRecipe =
-      `(call {enrolled cancelled rotated | ` +
+      `(call {enrolled sigsValid cancelled rotated | ` +
       `(if (not enrolled) (fault "rekey.no-charter") ` +
+      `(not sigsValid) (fault "signature.invalid") ` +
       `cancelled (fault "rekey.cancelled") ` +
-      `rotated (tuple "idempotent" "episode-1-fresh" "Alice-new-key") ` +
-      `(tuple "peer.roster" "episode-1-fresh" "Alice-new-key" "Bob-listener"))} ` +
-      `${recState.enrolled ? 'yes' : 'no'} ${recState.cancelled ? 'yes' : 'no'} ${recState.rotated ? 'yes' : 'no'})`;
+      `rotated (tuple "idempotent" "episode-1-fresh" "${recState.replacement.publicKeyHex}") ` +
+      `(tuple "peer.roster" "episode-1-fresh" "${recState.replacement.publicKeyHex}" "Bob-listener"))} ` +
+      `${recState.enrolled ? 'yes' : 'no'} ${sigsValid ? 'yes' : 'no'} ${cancelVerified ? 'yes' : 'no'} ${recState.rotated ? 'yes' : 'no'})`;
     const { elapsedMs, result } = await callWasm({ op: 'evalWords', code: applyRecipe });
-    if (result.kind === 'fault') {
+    if (!result.ok) {
+      recState.log.push(`WASM error: ${result.error}`);
+    } else if (result.kind === 'fault') {
       recState.log.push(`ck.wasm recovery/apply -> REFUSED: fault ${result.output.words} (${result.fb.steps} steps, ${elapsedMs} ms)`);
     } else if (recState.rotated) {
       recState.log.push(`ck.wasm recovery/apply -> Idempotent: ${result.output.words}`);
     } else {
       recState.rotated = true;
       recState.successorId = result.output.sha256;
-      recState.log.push(`ck.wasm recovery/apply -> ROTATED: ${result.output.words} (${result.fb.steps} steps, ${elapsedMs} ms)`);
+      recState.log.push(`ck.wasm Ed25519(charter=true, delegate=true) + recovery/apply -> ROTATED: ${result.output.words} (${result.fb.steps} steps, ${elapsedMs} ms)`);
       recState.log.push(`Successor Roster SHA-256: ${recState.successorId}`);
     }
   }
   const status = recState.rotated ? 'ROTATED (Episode 1 active, old key refused)' : recState.cancelled ? 'CANCELLED (transfer blocked)' : recState.enrolled ? 'CHARTER ENROLLED' : 'NO CHARTER';
   document.getElementById('s5-rec-out').textContent =
-    `Recovery State: ${status}\n` +
+    `Recovery State:    ${status}\n` +
+    `Replacement pk:    ${recState.replacement.publicKeyHex.slice(0, 32)}…\n` +
     (recState.charterId ? `Charter SHA-256:   ${recState.charterId}\n` : '') +
     (recState.successorId ? `Successor SHA-256: ${recState.successorId}\n` : '') +
     `\n` + recState.log.join('\n');
@@ -1280,6 +1495,7 @@ function renderJitResult(label, result, opts = {}) {
   }
 
   currentDynModuleId = result.dyn?.moduleId || 0;
+  if (result.dyn?.workerEpoch) currentWorkerEpoch = result.dyn.workerEpoch;
   lastCompiledWasmHex = result.wasm.hex;
   lastCompiledLabel = label.replace(/[^a-zA-Z0-9_-]+/g, '_');
   dlBtn.disabled = false;
@@ -1390,6 +1606,19 @@ document.getElementById('jit-diff-btn').addEventListener('click', safeAsync(runJ
 document.getElementById('jit-share-btn').addEventListener('click', (e) => {
   copyShareLink(`showcase=jit&code=${encodeB64Url(document.getElementById('jit-code').value)}`, e.currentTarget);
 });
+document.getElementById('jit-reset-worker').addEventListener('click', safeAsync(async () => {
+  const pill = document.getElementById('wasm-status');
+  invalidateWorkerState();
+  resetWorker('manually restarted');
+  const initRes = await callWasm({ op: 'init' });
+  if (initRes.workerEpoch) currentWorkerEpoch = initRes.workerEpoch;
+  const sizeLabel = initRes.wasmBytes ? `${Math.round(initRes.wasmBytes / 1024)} KiB` : 'ck.wasm';
+  pill.textContent = `ck.wasm ready · ${sizeLabel} · 6-PL ↔ NUMS + Sound O1 JIT + Ed25519 + Tone`;
+  pill.classList.remove('err');
+  pill.classList.add('ok');
+  document.getElementById('jit-race-out').textContent = 'Web Worker terminated and cleanly respawned — ready for next compilation.';
+  announce('Web Worker terminated and respawned cleanly');
+}, 'jit-race-out'));
 bindCmdEnter('jit-code', safeAsync(() => runJitCompile({ label: 'custom Form expression', runWalker: true }), 'jit-wat-out'));
 
 document.getElementById('jit-suite-btn').addEventListener('click', safeAsync(async (e) => {
@@ -1556,7 +1785,13 @@ document.getElementById('jit-call-btn').addEventListener('click', async () => {
   }
   const args = parsed.args;
   try {
-    const { result } = await callWasm({ op: 'invokeDyn', exportName, args, moduleId: currentDynModuleId });
+    const { result } = await callWasm({
+      op: 'invokeDyn',
+      exportName,
+      args,
+      moduleId: currentDynModuleId,
+      workerEpoch: currentWorkerEpoch,
+    });
     document.getElementById('jit-call-out').textContent =
       `Dynamic WASM call: ${result.exportName}(${result.args.join(', ')}) => ${result.value} (${result.retType})\n` +
       `Execution time:    ${result.runMs} ms (native browser WASM JIT on ${result.wasmBytes} B dynamically generated module)`;
@@ -1575,8 +1810,9 @@ syncFromHash();
   const pill = document.getElementById('wasm-status');
   try {
     const initRes = await callWasm({ op: 'init' });
+    if (initRes.workerEpoch) currentWorkerEpoch = initRes.workerEpoch;
     const sizeLabel = initRes.wasmBytes ? `${Math.round(initRes.wasmBytes / 1024)} KiB` : 'ck.wasm';
-    pill.textContent = `ck.wasm ready · ${sizeLabel} · 6-PL ↔ NUMS + Sound O1 JIT + 12-Band Tone`;
+    pill.textContent = `ck.wasm ready · ${sizeLabel} · 6-PL ↔ NUMS + Sound O1 JIT + Ed25519 + Tone`;
     pill.classList.add('ok');
     wasmBootReady = true;
     await ensureTabInitialized(tabCtrl.getActiveShowcase());
