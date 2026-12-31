@@ -700,9 +700,11 @@ profile of any run is in its region with nothing added:
   (`uses - ran - fell`) requested `base` explicitly. The decline table keeps actual declines.
 - `delay` and `skip` count eligible calls. After more than `walked.declines-past` declines since
   the last look, the chooser rests code that served none of the calls in between and offers it again
-  later (`walked.refused`). The next such look waits 64 times as long as the last one took
-  (`walked.heal-after`). Code that served fewer than four in five gets a `delay` of 256, and code
-  that served more gets none. A decline copies `delay` to `skip`. Each eligible call spends one
+  later (`walked.refused`). The next decline review waits 24 times as long as the previous
+  review took (`walked.heal-after`). If some calls completed in code but fewer than four in
+  five did, each full group of `walked.declines-past` new declines adds 256 eligible calls to
+  the retry delay, up to 4096. At four in five or better the delay returns to zero. A decline
+  copies `delay` to `skip`. Each eligible call spends one
   remaining skip in the walker. A successful retry leaves the next call eligible. Installing or
   removing code and starting a warm image clear both fields.
 
@@ -761,6 +763,11 @@ compiles itself to the same code. The check then runs code a writer vouches for,
 is saved. If a claim wrote shared compiler code but still could not keep the start, the ledger
 makes it due once more. On x86_64 the seed holds a ledger leaf that `x64.floor` writes, and the chooser runs by the same rule:
 `form/keep.ck` compiles there through `x64.floor` each root that `x64.takes?` finds it can write, in no tiers and with no lean.
+Automatic discovery keeps a separate entry for a nested continuation when normalization
+introduces a fallback to the walker. It checks both bodies for callees and marks each
+name before compiling it, including recursive calls. A family has one row per callee.
+The x86_64 compiler caches one hint per name. It checks a position against the current
+row and reuses a miss only for the same family.
 The x86_64 compiler indexes incoming argument kinds for each inference round. A scalar answer can
 still require private generator slots. A search inside `first` visits the alternatives in order,
 restoring the enclosing failure target before trying the remainder or returning the first answer.

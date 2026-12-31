@@ -625,14 +625,11 @@ top level of its program, so they are part of its start and are saved with it, a
 prepared for TLS saved the same way. The door to the host opens after the start, once in each process.
 The worker then resolves the socket and parent process calls once. Their addresses
 stay in process-local cells. Calls without a resolved address still use the symbol name.
-After preparation the data worker keeps one part of the periodic compiler check and leaves the
-other out. It never compiles while it serves, since that would stop it for seconds. What it does is
-look again at code that has given more than 32 calls back to the walker since the last look, for such a
-call is made twice. Where four in five calls or more end as code, it stays as it is. Where fewer do,
-each call given back leaves the next 256 to the walker (`delay`, `spec/framebuffer.md`). Code that
-served none of them rests: it is taken away for a second, and after each rest that did not help for
-twice as long, up to 64 seconds. So code that met an unusual run of requests returns by itself. `saved("declined")` over the
-worker's region says which recipes gave back and why.
+The data worker reviews compiled calls that fall back to the walker. It postpones retries
+when a binding repeatedly declines, then tries the binding again as traffic changes. The
+[framebuffer](framebuffer.md) describes the shared policy. The worker handles these reviews
+without compiling during service. The query `saved("declined")` over its region reports
+which recipes gave back control and why.
 
 Each worker holds up to 256 clients: those that greet, send a request, take a reply, stay idle or close, and those whose
 request was handed on. When every place is held, a new client takes the place of the one with the least time left, and
