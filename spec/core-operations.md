@@ -1503,6 +1503,16 @@ the recipe visible to the caller before specializing it. A replacement stays wit
 the walker. `ground/nums-compiled.ck` exercises a replacement and checks that native
 input validation observes a change to a held value.
 
+When a call supplies a literal recipe, the ARM64 compiler can use the recipe as
+the call's blueprint and gather it with the other callees. The literal must pass
+the checks for lowering arguments to local bindings without rewriting its body.
+The call still depends on both the operation and the recipe in the caller's view.
+A replacement visible there prevents specialization. An outside binding can
+intercept either one after installation. The entry guard loads a handle into
+a register when it exceeds the immediate field of the compare or indexed load.
+`ground/nums-compiled.ck` compares splitting instruction operands and resolving
+conditions before installation, in native code and after removal.
+
 On ARM64, pushed calls and yielding recipes reserve space for the return PC and continuation
 pointers. The compiler moves locals that overlap those slots above them and allocates temporary
 values after the locals. The frame must fit both. The argument mask still describes arguments.
