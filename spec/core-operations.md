@@ -1524,6 +1524,15 @@ The cache stores those nodes with the slot table as a checked record. Reading it
 recreates the nodes and verifies the record ID before attaching the code. This also
 covers constants introduced during lowering that the source recipe never named.
 
+After a let saves its value, the writer skips a reload only when the first
+instruction reads that slot back into the same register. For consecutive
+unboxed lets it passes the expected instruction to the next binding. Only
+that binding's opening words need inspection. The body and any restoration
+of a shadowed slot follow in order. A conversion or a specialized lowering
+still checks the first word of the complete sequence it produces. The
+compiled NUMS ground builds expected loads, saves and restores directly
+from argument use, including slot zero, shadowing and lifted places.
+
 For an AArch64 generator, a conditional needs both arm lengths before the
 writer can place its jumps. The writer keeps a tree of instruction chunks
 with their lengths in words. Each nested conditional contributes one subtree.
