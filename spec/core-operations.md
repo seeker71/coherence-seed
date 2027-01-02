@@ -1876,6 +1876,15 @@ reading the composite flag. It selects the seeded yes or no handle,
 keeping the result usable as a node or a branch condition. The slow
 path asks the operation through the same read fallback as `blueprint`.
 
+During a baseline build, `emit.serve` reuses the ordered words that
+`emit.fast` generates for an operation, register, argument count, mask
+and result mode. The branch distance inside that sequence follows from
+the argument count and result mode. Guard selection and the final call
+still happen at each use. A build takes a fresh serial and restores the
+outer serial on return. Each shape keeps only its last sequence, and a
+different build ignores it. Outside a build the emitter generates the
+sequence directly.
+
 The baseline writer keeps a function's word lists in `base.fragments`.
 A relocation flag places the two address instructions after the first list.
 Sizes include that pair. Decline checks see every list in order, and the
