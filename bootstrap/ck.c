@@ -2659,7 +2659,7 @@ static void show(int fd, const char *word, H v) {
 static H rest_read;
 static H rest_load(void) {
   size_t len; Status why; uint8_t *b = load(rest_path, &len); H r = read_nodes(b, len, &why, 0), p[2] = { txt(rest_path), mk(0, E(BYTES), b, len, &why) };
-  for (uint32_t i = 0; i < nbind; i++) { long long n = catn(bd[i].entry); if (n >= 0 && n < SEEDED) bykey[bd[i].entry] &= ~PM; }   /* the saver runs on the bootstrap's operations, whatever the start bound over them; the region is put back after */
+  if (!hidden) for (uint32_t i = 0; i < nbind; i++) { long long n = catn(bd[i].entry); if (n >= 0 && n < SEEDED) bykey[bd[i].entry] &= ~PM; }   /* the saver runs on the bootstrap's operations, whatever the start bound over them; the region is put back after */
   rest_read = mk(1, E(LIST), p, 2, &why); if (r) run(r);
   return r && W->outcome == 'n' && nd[W->v].comp && nd[W->v].n == 3 ? W->v : 0;
 }
