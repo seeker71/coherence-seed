@@ -2456,9 +2456,13 @@ recipe and the revision installer's own evaluator keep their normal paths.
 Early bootstrap uses fresh lowering. Calling `nums.search-function` itself
 still lowers from source and serves as an independent comparison.
 
-The compiler looks up operation rules and constant reducers through
-`nums.lowering-input`. During installation and replay it checks the
-live rule against the approved rule before calling a handler. The plan
+During ordinary lowering, `nums.search-operation` reads the live rule
+directly. Replacing the rule changes the next lookup. Replacing the
+dependency reader alone leaves that path untouched. When
+`nums.lowering-reads` holds a list, even an empty one, operation lookup
+goes through `nums.lowering-input`. Constant reducers use that reader in
+both modes. During installation and replay the reader checks the live
+rule against its approval before calling a handler. The plan
 retains each read in order, including repeated operands, absent constant
 reducers and the slot table when used. The folding comparison in
 `ground/nums-incremental-measure.ck` changes each rule in turn and
