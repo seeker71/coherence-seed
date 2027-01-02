@@ -1886,6 +1886,11 @@ function rows by name, keeping the first match. A missing name means
 the end of the table only once the index is complete. For an unindexed
 table the reader scans it.
 
+The effect analyses for marks and notes also index the exact function
+table they traverse. A rewritten table can differ from the one used
+during argument inference. The index belongs to the table. The two
+analyses still classify and propagate their effects independently.
+
 While gathering a growing function table, the writer remembers a slot
 or a miss for that exact table and callee. It resolves the binding in
 the caller's scope on every visit. A known slot still has to contain
