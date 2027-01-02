@@ -1536,10 +1536,10 @@ same name before loading `form/keep.ck`. Repeated IDs request one attachment. AR
 the reachable unit. On x86_64 each requested entry gets one standalone build attempt.
 If a build fails, discovery follows both the original calls and the normalized calls.
 For a successful unit it examines the normalized descendants once and requests standalone
-entries for calls removed by normalization. If any reachable compiled body can hand control
-back to the walker, the entry also needs its direct continuations. A previously scanned
-callee may itself become an entry. Discovery checks its own compiled unit without scanning
-the same closure again. The IDs scanned inside units and the IDs tried for standalone entry are separate sets.
+entries for calls removed by normalization. When an argument comes from a callee whose
+normalized body can hand execution back to the walker, the call consuming that argument
+also needs an entry. Discovery skips inert syntax and keeps separate sets of IDs scanned
+inside units and IDs tried for standalone entry.
 A shared callee can still be inlined into more than one caller.
 A plain list requests specific attachments. On ARM64 both direct request forms include
 reachable method implementations. A caller outside that forward path needs its own
@@ -1865,21 +1865,28 @@ it starts at offset zero. The code checks the live target. A replacement outside
 unit can return execution to the walker before any label writes take effect.
 `ground/nums-compiled.ck` compares both paths and interrupts the writer before retrying.
 
-The AArch64 compiler remembers two facts about each recipe body it inspects.
-`emit.guard-ops` gives `step` before it scans the body, then each other explicit operation
-once in first-use order. The ordinary `emit.ops` walk still includes repetitions.
-`base.has-dyn?` remembers whether the body contains a dynamic call, including
-a negative answer. These notes share the compiler's working cells and live for
-the session. They describe syntax only. Each guard check looks up the binding
-in its owner's scope again, and a dynamic call still reads its live receiver.
+The AArch64 compiler keeps the distinct operations and total operation count
+of a recipe body together in `emit.guard-info`. `emit.guard-ops` gives `step`
+before scanning the body, then each other operation once in first-use order.
+The ordinary `emit.ops` walk still includes repetitions. `base.has-dyn?`
+remembers whether the body contains a dynamic call, including a negative
+answer. These working cells describe syntax. Each guard still checks the
+binding in its owner's scope and each dynamic call reads its live receiver.
 
-On a cache miss the writer can use the register compiler to accelerate its own
-membership checks, decline scans and instruction packing. The sum of distinct
-operation guards per gathered recipe estimates how much work the unit will
-take. Small units stay on their existing paths. The optional pass requires
-an ordinary keyed AArch64 request with the normal entry checks. It leaves
-existing fast bindings in place. It detaches the helpers it installed on
-success, failure or fault. A cache hit skips this preparation.
+On a closed unit miss the writer can use the register compiler for its own
+membership checks, decline scans and instruction packing. `form.pass-plan`
+uses the recipe rows gathered for the unit key, including live dependencies.
+It compares their total operation count with each budget in `form.pass-costs`.
+Repeated operations contribute to the estimate. Data inside quotes and lists
+does not. The writer leaves existing fast bindings in place and detaches its
+temporary helpers on success, failure or fault. Image hits skip preparation.
+
+For entry `x`, `(held (join form.pass-plan (tuple x)))` gives the last saved
+image stamp and plan. Match the stamp with the third field of the corresponding
+`form.closed-entry` row before attributing it to that image. A plan records
+the estimated work and each helper's budget and decision. A decision to prepare
+is a request. The framebuffer's `ran` and `fell` counters show native use and
+fallback. Specialized emission modes can leave the plan empty.
 
 Repeated requests on the same path can reuse the last complete image for a name.
 After gathering the named calls, the compiler checks the saved stamp against the
