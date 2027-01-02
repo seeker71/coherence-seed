@@ -2247,6 +2247,13 @@ compiler bindings. Installed code belongs to the binding and survives rollback,
 so prepare again after replacing the search library. Ordinary package loads
 need no preparation.
 
+During a prepared proof pass, `nums.together` combines the kinds of two
+branches and `nums.said-only?` checks the current declaration of a call
+target. The compiled worker reads that declaration on each use. Replacing
+a template with a function can change what a call proves. Rolling back
+the replacement restores the previous answer. The recursive inference
+and settlement recipes still use the current arithmetic bindings.
+
 `nums.known-kind` reads the first binding for a local or parameter. In proof
 mode it looks up the proved key, so an unproved inner binding can shadow an
 outer proof. The same lookup serves walked and compiled searches. Preparing
