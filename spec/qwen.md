@@ -69,8 +69,12 @@ A `stop` array can supply nonempty stop strings. A positive `wait_ms` limits
 client polling approximately. Expiry leaves the request and eventual reply in the
 spool. It does not cancel inference. The default is to wait while the worker lives.
 
-Decoding is greedy. Nonzero temperature, grammar and envelope requests are
-refused.
+Decoding is greedy. A `temperature` other than zero is refused, as are grammar and
+envelope requests.
+
+The tokens around a chat prompt are rows in `qwen/framing.ck`, one row for each family. `make qwen-check` holds the
+Qwen row against the chat template stored in the weights file, and the temperatures that pass against those that do not.
+It runs no inference and needs no server.
 
 A prompt in chat mode can come in two parts, `prompt` and `lens`, read one after the other. With `"keep": 1`, Qwen keeps what it
 remembers at the end of `prompt`: the recurrent state in buffers of its own, keys and values where they are. A later
