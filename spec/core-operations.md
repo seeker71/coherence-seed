@@ -1524,6 +1524,14 @@ The cache stores those nodes with the slot table as a checked record. Reading it
 recreates the nodes and verifies the record ID before attaching the code. This also
 covers constants introduced during lowering that the source recipe never named.
 
+For an AArch64 generator, a conditional needs both arm lengths before the
+writer can place its jumps. The writer keeps a tree of instruction chunks
+with their lengths in words. Each nested conditional contributes one subtree.
+The jump over the second arm also crosses the instructions that undo the
+condition's temporary writes. A sequence that already emitted a prefix
+continues with ordinary words. The outer conditional emits the chunks in
+order. The compiled NUMS ground compares that stream with independently
+flattened arms, including temporary writes, multiple answers and declines.
 
 A generator can read a cell or temporarily change it with `hold` while yielding into a
 direct `all`. The saved frame carries the journal position. Leaving an alternative puts
