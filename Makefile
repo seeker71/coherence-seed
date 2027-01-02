@@ -4159,7 +4159,7 @@ recheck: ck
 	  printf '%s\n' "(seq $$files (note \"fence heals\" yes) (hold hands (tuple (bound fence.compare) 64)) \
 	    (let five $$five took (fast base.floor five) installed (fast base.floor) made (base.floor $$probe) \
 	      (when (if installed (not (fast base.floor)) no) $$answer)))" | words > "$$d/healed.ck"; \
-	  a=a; folder a; planted=$$(at p ./ck run ground/recheck-wrong.ck 2>&1); rm -rf "$$d/a/i"; folder a; fast=$$(at a ./ck run "$$d/compiles.ck" 2>&1) || :; ra=/ck.rk.a.$$$$; \
+	  a=a; folder a; planted=$$(at p ./ck run ground/recheck-wrong.ck 2>&1); rm -rf "$$d/a/i"; folder a; fast=$$(at a ./ck run "$$d/compiles.ck"); ra=/ck.rk.a.$$$$; \
 	  a=t; folder t; taken=$$(at t ./ck run "$$d/taken.ck"); \
 	  [ "$$taken" = 'node [#4 01]' ] || { echo "recheck: the planted counting code gave $$taken"; exit 1; }; \
 	  a=h; folder h; healed=$$(at h ./ck run "$$d/healed.ck"); \
