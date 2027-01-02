@@ -2239,6 +2239,12 @@ outer proof. The same lookup serves walked and compiled searches. Preparing
 it separately leaves the recursive kind rules free to call the current
 integer operations.
 
+`nums.callee` and `nums.call-kind` use `nums.base-of` to find the name of
+an applied call. Only a well-shaped application supplies a base. A plain
+function gives its signature directly. A bare template keeps its signature
+but gives no result kind until applied. Each lookup reads the current
+declaration, so replacement and rollback reach both questions together.
+
 `nums.declare-prefix` writes new and unchanged declarations in order. It stops
 before the first replacement. The loader withdraws obsolete methods and retires
 affected proofs before writing the new shape, then resumes the prefix. Both
