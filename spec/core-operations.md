@@ -1876,6 +1876,18 @@ reading the composite flag. It selects the seeded yes or no handle,
 keeping the result usable as a node or a branch condition. The slow
 path asks the operation through the same read fallback as `blueprint`.
 
+The AArch64 writer indexes the operation rows in `emit.does` when it
+loads them. Each lookup names the table, the kind of reader and the
+operation. Before following calls or inferring arguments it indexes the
+function rows by name, keeping the first match. A missing name means
+the end of the table only once the index is complete. For an unindexed
+table the reader scans it.
+
+This lets `emit.wants` yield argument positions without a permanent
+write during lookup. A caller can compile it explicitly and gather
+its answers in order. The suspension check still excludes generators
+that can make permanent writes or call native effects.
+
 During a baseline build, `emit.serve` reuses the ordered words that
 `emit.fast` generates for an operation, register, argument count, mask
 and result mode. The branch distance inside that sequence follows from
