@@ -71,6 +71,7 @@ Then open `http://127.0.0.1:8010/substrate/form`.
 | `POST /api/onboard`, `POST` and `GET /api/auth/keys`, `DELETE /api/auth/keys/{key_id}`, `GET /api/auth/whoami` | [a contributor's keys](#keys): asked for, listed, taken back, and who a key says is here |
 | `POST /api/contributors/graduate`, `POST /api/contributors/claim-by-identity` | [a visitor becomes a contributor](#people), and is found again |
 | `POST /api/edges`, `DELETE /api/edges/{edge_id}`, `PATCH /api/graph/nodes/{node_id}`, `POST /api/graph/nodes/{node_id}/revisions/{revision_number}/restore` | [joining and refining nodes](#joining-and-refining), with a contributor's key |
+| `POST /api/entity-views/{entity_type}/{entity_id}`, `DELETE /api/entity-views/{entity_type}/{entity_id}/{lang}` | a concept or an idea [told in another language](#told-in-another-language), and that taken back, with a contributor's key |
 | `POST /api/inspired-by`, `DELETE /api/inspired-by/{edge_id}` | who inspired a contributor, by name |
 | `POST /api/ideas`, `PATCH /api/ideas/{idea_id}` | [an idea kept, and changed](#ideas-voices-and-arrivals) |
 | `POST /api/concepts/{concept_id}/voices`, `POST /api/reactions/{entity_type}/{entity_id}`, `POST /api/federation/nodes/{node_id}/messages` | a voice, a reaction and a message kept |
@@ -283,6 +284,17 @@ and so is an address that belongs to another node by now.
 
 `POST /api/inspired-by` keeps the name as given and does not look for it on the web, as Python does, so `presences` and `creations` are empty and the weight is 0.4. A name that is here already
 is met again, whatever its letters' case. It does not attune the node to concepts anew.
+
+### Told in another language
+
+`POST /api/entity-views/{entity_type}/{entity_id}` tells a `concept` or an `idea` in one language. Anyone with a name here may, as with `PATCH`; the author is who proves it, and an `author_id` in the body is passed over.
+The body holds `lang`, one of `network.tongues`, and what is said: `content_title`, `content_description`, `content_markdown`. A part that is left out stays as that language has it.
+`author_type` is `original_human`, `translation_human` or `translation_machine`. A translation names `translated_from_lang`; `translated_from_hash` is taken from the wording told in that language now, for English without one from the node itself.
+A translation by a machine never becomes the language a concept is told in when nobody asks for one. `translator_model` and `notes` are kept as given.
+
+The new wording is `canonical` at once, and the one before it stays as `superseded`, so `GET /api/translations/{entity_type}/{entity_id}?lang=..` tells all of them. What says the same again writes nothing. Changes to one language of one thing take turns.
+
+`DELETE /api/entity-views/{entity_type}/{entity_id}/{lang}` takes back what is told in a language: the thing is told as it was written again, the row stays, and its `notes` say who took it back.
 
 ### Ideas, voices and arrivals
 
