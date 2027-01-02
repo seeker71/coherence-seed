@@ -2254,6 +2254,15 @@ a template with a function can change what a call proves. Rolling back
 the replacement restores the previous answer. The recursive inference
 and settlement recipes still use the current arithmetic bindings.
 
+`nums.places-known` enumerates parameter numbers starting at zero. The
+signature stores the result first, so parameter i reads position i + 1.
+Each parameter contributes a kind row and a proof row. The proof
+is `no` for an unchecked argument. A checked list uses the outer
+list kind in both rows. Empty and result-only signatures contribute no parameter rows.
+The prepared worker uses this same traversal. The arity and position now
+use `wadd` instead of per-parameter `wsub`. Other uses of subtraction, including the
+argument lookup in `nums.settled-parts`, still consult the current binding.
+
 `nums.known-kind` reads the first binding for a local or parameter. In proof
 mode it looks up the proved key, so an unproved inner binding can shadow an
 outer proof. The same lookup serves walked and compiled searches. Preparing
