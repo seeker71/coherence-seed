@@ -95,7 +95,10 @@ Manifest entries follow their last occurrence in the source list. The snapshot
 then includes imported definitions in depth-first order of first call, once per
 entry. This lets a reader follow every call that contributed to a digest, even
 when it crosses a file loaded by a step. A quotation names the entry alone and
-does not pull its implementation into the graph. Host loading order does not
+does not pull its implementation into the graph. During derivation, both hosts
+load the x86 translator at the same point in NUMS initialization. This keeps
+its argument checks and their dependencies consistent. Execution still selects
+the compiler for the running processor. Host loading order does not
 enter the environment id. This id does not prove that a replacement satisfies
 a contract or authorize its execution.
 

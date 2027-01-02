@@ -4143,7 +4143,7 @@ check-bare: ck check-c
 # start gave from an image saved before the prelude it stands for changed. saved("trusted") over the regions of those runs
 # names each, and the recheck refuses each.
 RECHECKED = lines [! (open ** :native, open ** :fast, open ** :compile, open ** :base.floor, open ** :base.leaf)]
-recheck: ck
+recheck: ck $(KINDS)
 	@set -eu; $(SAID) d=$(scratch_dir); trap 'for r in $$(cat "$$d/regions" 2> /dev/null); do $(call fb,drop $$r) > /dev/null 2>&1 || :; done; rm -rf "$$d"' EXIT; : > "$$d/regions"; \
 	  words() { ./ck text lens/to-nodes.ck lens/all.ck; }; named() { printf '%s\n' "region(\"$$1\") saved(\"trusted\") .0 | distinct" | ./ck text nums/ask.ck 2>&1 | tr '\n' ';'; }; \
 	  folder() { mkdir -p "$$d/$$1/i" "$$d/$$1/g" "$$d/$$1/c"; }; at() { k=$$1; shift; echo /ck.rk.$$k.$$$$ >> "$$d/regions"; env CK_IMAGES="$$d/$$a/i" CK_DIGESTS="$$d/$$a/g" CK_CODE="$$d/$$a/c" CK_FB=/ck.rk.$$k.$$$$ "$$@"; }; \

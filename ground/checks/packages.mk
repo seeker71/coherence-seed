@@ -1491,7 +1491,13 @@ settled-hosts: ck
 	    jobs="$$jobs $$!"; ran="$$ran $$cpu"; done; \
 	  for job in $$jobs; do wait "$$job"; done; \
 	  set -- $$ran; [ $$# -gt 1 ] || { echo "settled hosts: one processor runs here, nothing to derive beside it: not run"; exit 0; }; \
-	  differ() { LC_ALL=C join -t "$$(printf '\t')" "$$d/sorted.$$1" "$$d/sorted.$$2" | awk -F'\t' '("e" $$2 != "e" $$6) || $$3 != $$7 || $$4 != $$8 || $$5 != $$9 { print ($$4 == $$7), $$1 " (" $$4 "/" $$7 ")" }' | sort -s -k1,1 | cut -d' ' -f2-; }; \
+	  differ() { LC_ALL=C join -a 1 -a 2 -e missing -o 0,1.2,1.3,1.4,1.5,2.2,2.3,2.4,2.5 -t "$$(printf '\t')" "$$d/sorted.$$1" "$$d/sorted.$$2" | \
+	    awk -F'\t' 'function show(rank,field,a,b) { print rank, $$1 " (" field " " a "/" b ")" } \
+	      $$2 == "missing" || $$6 == "missing" { show(5,"entry",$$2,$$6); next } \
+	      "e" $$2 != "e" $$6 { show(1,"reference",$$2,$$6); next } \
+	      $$3 != $$7 { show(2,"body",$$3,$$7); next } \
+	      $$5 != $$9 { show(3,"status",$$5,$$9); next } \
+	      $$4 != $$8 { show(4,"meaning",$$4,$$8) }' | sort -s -k1,1 | cut -d' ' -f2-; }; \
 	  cmp -s "$$d/sorted.$$1" "$$d/sorted.$$2" || { echo "settled hosts: $$1 and $$2 differ in references or digests for $$(differ "$$1" "$$2" | head -4 | tr '\n' ' ')($$(differ "$$1" "$$2" | wc -l | tr -d ' ') in all)"; exit 1; }; \
 	  cmp "$$d/rows.$$1" "$$d/rows.$$2" || { echo "settled hosts: complete environments differ, including edge lists and order"; exit 1; }; \
 	  echo "settled hosts: $$1 and $$2 reconstruct matching references and digests for all $$(wc -l < "$$d/sorted.$$1" | tr -d ' ') definitions of SETTLED"

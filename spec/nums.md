@@ -1667,6 +1667,11 @@ it directly. Changing the definition gives a different key.
   local or parameter reference with one leaf index then passes through intact.
   Other shapes still enter settlement, so an expression inside a malformed
   reference gets the same treatment as before.
+  For a leaf target, `nums.settled-parts` emits the target first and collects
+  the arguments in the same pass. The argument positions still start at one.
+  An applied or indirect call needs the settled arguments before it can choose
+  its target or call kind. Pass `no` as the fourth argument for the original
+  arguments-only result. Pass `yes` only to include a plain call target.
   A checked generic call keeps a first-call recipe until it selects its implementation.
   Only the selected recipe enters the shared retirement list. A proved call registers
   at creation because its first invocation can already omit checks. The selector verifies
