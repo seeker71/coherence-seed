@@ -3015,7 +3015,7 @@ static void ending(int sig) {             /* outside a run nothing is half done,
 }
 static void leaving(void) {
   H l = fb->me.leave; if (!l || !pthread_equal(pthread_self(), walker)) return;
-  fb->me.leave = 0; parting = 1; finalize(l);
+  fb->me.leave = 0; parting = 1; live_floor = 0; finalize(l);   /* End collection on signal exit too, so settling a lane keeps the nodes used to count its pages. */
 }
 /* The process starts on the host's stack only long enough to move onto the region's. */
 typedef struct { int argc; char **argv; int rc; } Start;
