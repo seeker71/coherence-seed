@@ -1871,6 +1871,20 @@ remembers whether the body contains a dynamic call, including a negative
 answer. These working cells describe syntax. Each guard still checks the
 binding in its owner's scope and each dynamic call reads its live receiver.
 
+The baseline writer keeps a function's word lists in `base.fragments`.
+A relocation flag places the two address instructions after the first list.
+Sizes include that pair. Decline checks see every list in order, and the
+first list containing a refusal supplies the diagnostic. Placement packs
+each list directly into the image. A branch table that cannot reach its
+check routine faults before packing. The other writer keeps the flat
+`base.code` representation used by its lowering pass.
+
+Generator bindings share frame space with temporary values above the
+argument slots. A binding that overlaps a live temporary moves to a free
+slot, and generation of its body starts beyond the binding. This keeps
+the blueprint of a pending `pack` and the accumulator of an enclosing
+`all` live through each answer.
+
 Reference discovery saves the ordered operation heads of a body, including
 repeats and literal recipe heads. Only quotation hides a subtree here.
 This walk serves syntax queries, separate from the reachability rules for
