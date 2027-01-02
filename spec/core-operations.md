@@ -1954,6 +1954,18 @@ tests of the lowered body, including repetitions and empty results. Each
 round still asks which arguments the current callees want as integers and
 excludes those used as tests. Changing the lowered body changes the key.
 
+For arguments passed between functions, the compiler follows the chain of
+recipients. Each round keeps edges whose recipients still pass an argument
+on. The membership index lives only while filtering one round or removing
+arguments from the inferred integer sets. The edges keep their order
+and duplicates. On three vertices, a recipient can keep going indefinitely
+exactly when it can take three more steps. The compiled ground checks this
+independent rule over every directed graph on those vertices.
+
+Frame selection already checks the small body for a decline. Only a wide
+replacement needs that check again to decide which functions need stubs.
+The final check still covers the complete instruction stream.
+
 To decide whether a body can give several answers, `emit.body-many?` keeps
 the last result for that lowered body. It checks the current function's
 position, the ordered names and multiple-answer flags of the functions,
