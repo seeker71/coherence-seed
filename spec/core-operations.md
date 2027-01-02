@@ -1896,6 +1896,14 @@ write during lookup. A caller can compile it explicitly and gather
 its answers in order. The suspension check still excludes generators
 that can make permanent writes or call native effects.
 
+The baseline writer shares the ordered callees of a complete body
+through `emit.references`. To ask whether an unindexed expression
+calls one name, `base.calls?` remembers only that answer. Quoted
+calls stay hidden. These are syntax questions. The current binding
+still needs to be resolved. For frame allocation, `base.high` keeps
+the highest argument position plus one for the body and applies
+the caller's lower bound on each request.
+
 During a baseline build, `emit.serve` reuses the ordered words that
 `emit.fast` generates for an operation, register, argument count, mask
 and result mode. The branch distance inside that sequence follows from
