@@ -1871,6 +1871,15 @@ remembers whether the body contains a dynamic call, including a negative
 answer. These working cells describe syntax. Each guard still checks the
 binding in its owner's scope and each dynamic call reads its live receiver.
 
+Reference discovery saves the ordered operation heads of a body, including
+repeats and literal recipe heads. Only quotation hides a subtree here.
+This walk serves syntax queries, separate from the reachability rules for
+implicit steps and guards. A caller asking for the first reference or a
+membership test can stop early. Once `emit.references` needs the full walk,
+`emit.calls-in` and `emit.contains?` can read the saved heads. For several
+sought operations the latter indexes the query once. Hot recursive passes
+range directly over children of an already bound node.
+
 Before inference, `emit.as-lets` selects the rewrite for the current
 operation. Calls, choices and local bindings each have their own rules.
 When no rule applies, `emit.let-parts` lowers the children in order.
