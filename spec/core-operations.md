@@ -1538,7 +1538,8 @@ If a build fails, discovery follows both the original calls and the normalized c
 For a successful unit it examines the normalized descendants once and requests standalone
 entries for calls removed by normalization. When an argument comes from a callee whose
 normalized body can hand execution back to the walker, the call consuming that argument
-also needs an entry. Discovery skips inert syntax and keeps separate sets of IDs scanned
+also needs an entry. Discovery follows results through normalized lets using free reads,
+removes shadowed slots, skips inert syntax and keeps separate sets of IDs scanned
 inside units and IDs tried for standalone entry.
 A shared callee can still be inlined into more than one caller.
 A plain list requests specific attachments. On ARM64 both direct request forms include
