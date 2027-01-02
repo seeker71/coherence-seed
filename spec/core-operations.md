@@ -1871,6 +1871,14 @@ remembers whether the body contains a dynamic call, including a negative
 answer. These working cells describe syntax. Each guard still checks the
 binding in its owner's scope and each dynamic call reads its live receiver.
 
+Before inference, `emit.as-lets` selects the rewrite for the current
+operation. Calls, choices and local bindings each have their own rules.
+When no rule applies, `emit.let-parts` lowers the children in order.
+The binding, nesting and cut passes share `emit.lower-atom?` to leave
+data and single-leaf argument references intact. An argument with a
+compound payload still takes the recursive path. Lowering consults live
+bindings and the current fallback mode on each visit.
+
 During argument inference, `emit.truth-inputs` keeps the ordered argument
 tests of the lowered body, including repetitions and empty results. Each
 round still asks which arguments the current callees want as integers and
