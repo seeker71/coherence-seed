@@ -1886,6 +1886,11 @@ function rows by name, keeping the first match. A missing name means
 the end of the table only once the index is complete. For an unindexed
 table the reader scans it.
 
+While gathering a growing function table, the writer remembers a slot
+or a miss for that exact table and callee. It resolves the binding in
+the caller's scope on every visit. A known slot still has to contain
+the current body, and a larger table has its own positions.
+
 This lets `emit.wants` yield argument positions without a permanent
 write during lookup. A caller can compile it explicitly and gather
 its answers in order. The suspension check still excludes generators
