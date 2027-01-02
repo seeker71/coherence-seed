@@ -1659,6 +1659,9 @@ it directly. Changing the definition gives a different key.
   given what was made there, looked at on the way in, or answered by a function without kinds goes to a form that does not look
   again (`nums.sure-call`). What a member, a private function's argument or an argument of a function written in place is only said
   to be is no proof.
+  During settlement, a leaf target keeps its ordinary call. Only an applied
+  template can qualify for `nums.sure-call`. The compiler still resolves the
+  expected kinds and settles every argument, including nested generic calls.
   A checked generic call keeps a first-call recipe until it selects its implementation.
   Only the selected recipe enters the shared retirement list. A proved call registers
   at creation because its first invocation can already omit checks. The selector verifies
