@@ -1873,6 +1873,11 @@ remembers whether the body contains a dynamic call, including a negative
 answer. These working cells describe syntax. Each guard still checks the
 binding in its owner's scope and each dynamic call reads its live receiver.
 
+During argument inference, `emit.truth-inputs` keeps the ordered argument
+tests of the lowered body, including repetitions and empty results. Each
+round still asks which arguments the current callees want as integers and
+excludes those used as tests. Changing the lowered body changes the key.
+
 On a closed unit miss the writer can use the register compiler for its own
 membership checks, decline scans and instruction packing. `form.pass-plan`
 uses the recipe rows gathered for the unit key, including live dependencies.
