@@ -708,6 +708,9 @@ profile of any run is in its region with nothing added:
   copies `delay` to `skip`. Each eligible call spends one
   remaining skip in the walker. A successful retry leaves the next call eligible. Installing or
   removing code and starting a warm image clear both fields.
+- `over` and `laid`: the step at which a writer of code first asked for this binding, and the step at
+  which this binding was last given code. Code laid since may hold what was asked for, so a binding
+  that goes away takes that code with it.
 
 - `coded`: the clock's nanoseconds inside the binding's code, counted where the walker called it at
   the outermost call, as the member's `coded` is: code called beneath other code adds to the binding
@@ -749,11 +752,13 @@ enters an image begins at 0: `chosen` and `choosing`, how many times the chooser
 compile, saving the image and running `after`, then unbound startup steps, steps in surviving
 bindings added after startup, steps handed to the ledger and total walked steps. Unbound steps
 overlap the startup phases. Handed steps come from eligible startup bindings used by the program.
-On arm64 the stage installs `walked.rule`. The ledger records the implementation ID, so a
+A start on either processor holds `walked.rule`. The ledger records the implementation ID, so a
 replacement recipe starts with its own count. A run that enters an image claims a due rebuild
 under the ledger lock only when the entire start matches. A longer start walks first and
-earns its own handoffs. The chooser gets the steps recorded at the claim plus the cost of
-the compiler tiers, the compiler build and its readback check. On arm64 the claim also covers
+earns its own handoffs. The chooser gets the steps recorded at the claim, or, where that is more, the
+steps that fit in the time the start's runs have spent outside compiled code: the ledger keeps that time
+in the start's row (`walked.spent-at`), so on a processor that walks slower a choice may take as much longer.
+To them comes the cost of the compiler tiers, the compiler build and its readback check. The claim also covers
 the compiler reproducing itself before the requested recipes run. The walker
 checks that work at sampling points. While compiled code runs between samples, it checks
 processor time as it returns temporary nodes.
@@ -763,13 +768,15 @@ the start, writes it out, and reads it back held to its probe before it checks t
 compiles itself to the same code. The check then runs code a writer vouches for, and the start
 is saved. If a claim wrote shared compiler code but still could not keep the start, the ledger
 makes it due once more. On x86_64 the seed holds a ledger leaf that `x64.floor` writes, and the chooser runs by the same rule:
-`form/keep.ck` compiles there through `x64.floor` each root that `x64.takes?` finds it can write, in no tiers and with no lean.
+`form/keep.ck` compiles there through `base.floor` in the same tiers, `form/cross.ck` writes each unit again for that
+processor ([core operations](core-operations.md)), and there is no lean. Where no folder takes kept code,
+nothing is compiled for a start.
 Automatic discovery keeps a separate entry for a nested continuation when normalization
 introduces a fallback to the walker. It checks both bodies for callees and marks each
 name before compiling it, including recursive calls. A family has one row per callee.
-The x86_64 compiler caches one hint per name. It checks a position against the current
+`x64.floor` caches one hint per name. It checks a position against the current
 row and reuses a miss only for the same family.
-The x86_64 compiler indexes incoming argument kinds for each inference round. A scalar answer can
+`x64.floor` indexes incoming argument kinds for each inference round. A scalar answer can
 still require private generator slots. A search inside `first` visits the alternatives in order,
 restoring the enclosing failure target before trying the remainder or returning the first answer.
 
@@ -781,7 +788,9 @@ claim made on a busy machine excludes time spent waiting for the CPU. The lean t
 work since compilation with compiling the recipe and saving the image, in walked steps. Lean code
 holds the pid of the process that made it, so a start that leaned is not saved; a start's chooser
 leans only where `walked.lean-heat` asks, and the chooser inside a run (`walked.during`), which
-saves nothing, leans as the rows say. So a start whose recipes another tree compiled is saved with
+saves nothing, leans as the rows say. Since its work is not kept, it compiles only once the recipes it
+would take have walked for longer than the compiler takes to begin and `walked.during-each` for each of
+them, 200 ms as measured with what they call; until then the steps count toward the start's own choice. So a start whose recipes another tree compiled is saved with
 their code, and the next process over the same cache enters it and answers by code.
 Every tree on the machine shares its compilers in `CK_CODE`, otherwise `code` beside `images`, each under its whole
 key as `compiler-<key>-code` and `-lens`, so no tree writes over another's. `region/rest.ck` states each kept folder's

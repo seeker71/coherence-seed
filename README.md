@@ -359,7 +359,8 @@ operations written as nodes, and a running program can put any of them, or a new
 ./ck run ground/recursion.ck form/add.ck form/sub.ck
 ```
 
-`ground/on-form.ck` and `ground/on-code.ck` do it from inside a program, with `bind`. The reader
+`ground/on-form.ck` does it from inside a program, with `bind`, and `ground/native-add.ck` with the code of the same
+four operations. The reader
 and the printer of the stored form are operations like any other, and they too are written in
 form; this runs every ground program on them:
 

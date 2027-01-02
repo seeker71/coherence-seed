@@ -126,7 +126,7 @@ generator with its walk before and after replacing the target. For units with se
 code blocks the cache keeps each block's entry offset and length. The same ground
 program verifies calls through a restored recipe value and rejects a damaged entry.
 
-On arm64 the compiler can compile itself in tiers and reuse a complete compiler. Its
+On both processors the compiler can compile itself in tiers and reuse a complete compiler. Its
 key covers compiler inputs and the running executable. Before keeping it, a writer asks the code it made to compile
 the compiler again and keeps it only where that answers the same code, so a wrong compile
 is seen against the walker that made it. A lens beside another writer's code, which two
@@ -143,8 +143,8 @@ two of them with such a name bound, and checks what each leaves. `region/trim.ck
 before its code. At exit it checks the oldest file first, then selects up to 16 per scan,
 preferring larger files at equal age. Writers mark the folder after a write so a later
 visitor can resume interrupted cleanup. A stable pass with no removals clears the mark.
-`check-live` exercises recovery and concurrent trimming. The x86_64 backend emits its own leaves
-and runs its compiler through the walker.
+`check-live` exercises recovery and concurrent trimming. On x86_64 `form/cross.ck` writes each
+unit of the compiler again for that processor.
 A query's search below a node (`until`, as `lines open until(:quote) :child ...`) tests each node it meets. When the
 test is a kind (`:quote`) or a filter on one (`[:quote]`), `q.skip` checks the blueprint directly.
 A pair of kinds shares the same descent. The shortcuts require the dispatcher and all three

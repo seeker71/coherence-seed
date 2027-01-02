@@ -383,6 +383,26 @@ Before emitting AArch64 code, `emit.words-stand?` checks that each operation sti
 refers to the recipe its caller saw. A library that used `lt` or `f32.mul` keeps its
 original binding when a later program redefines that name.
 
+### One writer, two processors
+
+`base.floor` writes AArch64. On x86-64 `form/cross.ck` takes the unit it wrote and writes it again, word by word.
+What a word becomes is looked up by its kind (`cross.kinds`) and kept in a book, so each different word is worked out
+once. A sheet holds a row for each place of the unit: which entry of the book it is, where it goes, which flags are
+still read after it, how many octets it takes and where it stands. Thirteen AArch64 registers live in registers of x86-64 and
+the others in the unit's frame. Flags are kept only over the words that lie between the one that sets them and the
+last that reads them; a jump further down takes them along, and a jump is short where its target is near. A word of no
+known kind faults and names itself, as do flags still needed over a jump back, a call, a branch that tests a register or a
+place whose address is taken: the writer makes none of these, so one that appears is a mistake in it.
+`ground/crossed.ck` draws programs for every kind of word, with the operands at which the two processors differ: on
+arm64 the processor itself answers them, on x86-64 what `form/cross.ck` wrote does, and one expectation holds both.
+One process runs them, so the order in which several see a store is not held there; an exclusive store is a locked
+swap, and a store that publishes is followed by a full fence.
+The float operations of `nums/f32.ck` are words of the lean writer, which writes for arm64: there `base.floor` gives the
+call back for one, and on x86-64 `emit.gather` declines a unit that needs one before any of it is written.
+On x86-64 `form/compile.aarch64.ck` loads `form/base.aarch64.ck` beneath itself where the program has none yet, so
+`compile` binds what `base.build` writes, and a word the program binds over later does not reach the writer. A call in
+which that code meets a `nothing` on the way may be handed to the recipe behind it, which answers.
+
 ### Code asks the bootstrap
 
 The machine's `serve`, at the place of the region's head the layout's rows give it, is the address of one function of the
@@ -961,6 +981,17 @@ whether or not the path that made them was kept. `held` reads it like any cell. 
 the binding beneath, or the bootstrap's own code, and a fail restores what it took away. Mind
 that `all`, and so `(tuple ..)`, fails between its answers: a binding or an unbinding made inside
 one of them is gone before the next.
+
+Code follows the words it was written over. A writer asks for each of them in the two-part form
+`(bound word owner)`; the seeded words count as asked for from the start. When such a word comes to
+mean something else, by a binding, a release, a fail that takes either back or the end of a layer,
+the code written since it was asked for is taken from every binding that sees the change, and the
+recipe answers. A call that is inside code then, or suspended between two of its answers, goes on
+in the walker. A fail that takes a release back does not bring the code back.
+Code bound from outside that holds a word of the program, and code of the program that holds one from
+outside, hold the newest. Where that word has an older meaning too, a caller that does not see the
+newest is answered by the recipe. Code a program keeps and attaches itself, or binds as what a word
+means, is vouched for by that program: nothing is taken from it.
 
 With these a run can watch itself and change what runs it. In `form/heat.ck`, `heat.watch`
 puts a `lazy` on `call`. It evaluates the target once and counts calls until the policy
@@ -1549,8 +1580,8 @@ cell before replay, so a guarded suspension returns to the walker in that case. 
 generator that can publish permanent notes or native effects still needs the walker.
 
 For automatic discovery, store a `form.roots` record of entry IDs in the cell of the
-same name before loading `form/keep.ck`. Repeated IDs request one attachment. ARM64 builds
-the reachable unit. On x86_64 each requested entry gets one standalone build attempt.
+same name before loading `form/keep.ck`. Repeated IDs request one attachment. Both processors
+build the reachable unit.
 If a build fails, discovery follows both the original calls and the normalized calls.
 For a successful unit it examines the normalized descendants once and requests standalone
 entries for calls removed by normalization. When an argument comes from a callee whose
@@ -1559,7 +1590,7 @@ also needs an entry. Discovery follows results through normalized lets using fre
 removes shadowed slots, skips inert syntax and keeps separate sets of IDs scanned
 inside units and IDs tried for standalone entry.
 A shared callee can still be inlined into more than one caller.
-A plain list requests specific attachments. On ARM64 both direct request forms include
+A plain list requests specific attachments. Both direct request forms include
 reachable method implementations. A caller outside that forward path needs its own
 request. The watcher supplies a recipe for its roots and can also include callers
 of methods reached from those roots.
@@ -1567,10 +1598,10 @@ of methods reached from those roots.
 When a prepared recipe resolves a callable, a numeric ID can go straight to its
 binding. A nested call to `nums.search-function` hands construction of a new recipe
 back to the walker. This keeps the lowering machinery out of the lookup unit.
-The x86_64 compiler reuses eligibility decisions within one preparation. A later
+`x64.floor` reuses eligibility decisions within one preparation. A later
 preparation checks the callees again, even if the caller itself is unchanged.
 
-For each x86_64 unit, the compiler marks recipes with exposed yields and propagates
+For each unit, `x64.floor` marks recipes with exposed yields and propagates
 the marks to their callers until no row changes. The key includes the complete row
 set, so changing a callee invalidates the result for its callers.
 A generator passes node handles to its consumer. A continuation unboxes a scalar only

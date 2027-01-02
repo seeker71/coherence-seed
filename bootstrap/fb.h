@@ -70,7 +70,7 @@ typedef struct { H bp; H by; uint64_t lim; H recipe; uint32_t off; uint32_t n; u
 typedef struct { H bp; H by; uint32_t all; H node; uint32_t i; uint32_t env; uint32_t k; uint32_t mfr; uint32_t mlink; uint32_t mact; uint32_t marg; uint32_t coll; uint32_t mbind; uint32_t mtrail; uint32_t mafter; uint32_t mroom; uint32_t mnode; uint32_t mcoll; uint32_t hand; uint8_t pad[4]; uint64_t mkids; uint64_t mbytes; uint64_t mtake; uint64_t mids; } ChoicePoint;
 typedef struct { H bp; H by; uint32_t id; H v; } Gathered;
 typedef struct { H bp; H by; H leaf; uint32_t off; } Code;
-typedef struct { H bp; H by; H entry; H impl; uint32_t prev; uint32_t sees; H fast; uint32_t uses; uint64_t steps; uint64_t under; uint32_t made; uint32_t seen; uint32_t ran; uint32_t fell; uint64_t coded; uint32_t delay; uint32_t skip; } Binding;
+typedef struct { H bp; H by; H entry; H impl; uint32_t prev; uint32_t sees; H fast; uint32_t uses; uint64_t steps; uint64_t under; uint32_t made; uint32_t seen; uint32_t ran; uint32_t fell; uint64_t coded; uint32_t delay; uint32_t skip; uint64_t over; uint64_t laid; } Binding;
 typedef struct { H bp; H by; H key; H old; } Trail;
 typedef struct { H bp; H by; uint32_t writes; uint8_t pad[4]; uint64_t size; } Room;
 typedef struct { H bp; H by; uint32_t old; uint8_t pad[4]; uint64_t at; } RoomTrail;
