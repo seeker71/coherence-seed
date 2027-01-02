@@ -1536,8 +1536,10 @@ same name before loading `form/keep.ck`. Repeated IDs request one attachment. AR
 the reachable unit. On x86_64 each requested entry gets one standalone build attempt.
 If a build fails, discovery follows both the original calls and the normalized calls.
 For a successful unit it examines the normalized descendants once and requests standalone
-entries for calls removed by normalization, since the walker can still take those paths.
-The IDs scanned inside units and the IDs tried for standalone entry are separate sets.
+entries for calls removed by normalization. If any reachable compiled body can hand control
+back to the walker, the entry also needs its direct continuations. A previously scanned
+callee may itself become an entry. Discovery checks its own compiled unit without scanning
+the same closure again. The IDs scanned inside units and the IDs tried for standalone entry are separate sets.
 A shared callee can still be inlined into more than one caller.
 A plain list requests specific attachments. On ARM64 both direct request forms include
 reachable method implementations. A caller outside that forward path needs its own
