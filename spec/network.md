@@ -121,6 +121,8 @@ What is still to come is in `make ask Q='saved("open-gaps")'`.
 - `/api/concepts`, `/api/concepts/domain/{domain}` and `/api/concepts/{concept_id}` tell `name` and `description` in the language of `lang`, else in the first one of
   `Accept-Language` that is among `network.tongues`, from the `canonical` row of `entity_views`; without one they come as they were written. Python has a missing wording made by a machine.
   One concept asked for without a language comes in the one it was last written in, as in Python, and `language_meta` says which.
+  Its story comes in that language too when a person wrote or translated it. A machine's translation of a story is told in French and Portuguese (`network.wordings-asked`); in another language the story stays
+  as it was written, and `GET /api/translations/concept/{concept_id}?lang=..` still tells the one that is kept.
 - Elsewhere a name written in another language is that service's own work: a request with `lang` or `Accept-Language` for one goes to
   `NETWORK_UPSTREAM`.
 - `/api/graph/nodes/{node_id}/edges` takes an old name of a node as well as its present one. The Python service looks for old names
