@@ -2230,6 +2230,12 @@ compiler bindings. Installed code belongs to the binding and survives rollback,
 so prepare again after replacing the search library. Ordinary package loads
 need no preparation.
 
+`nums.known-kind` reads the first binding for a local or parameter. In proof
+mode it looks up the proved key, so an unproved inner binding can shadow an
+outer proof. The same lookup serves walked and compiled searches. Preparing
+it separately leaves the recursive kind rules free to call the current
+integer operations.
+
 `nums.declare-prefix` writes new and unchanged declarations in order. It stops
 before the first replacement. The loader withdraws obsolete methods and retires
 affected proofs before writing the new shape, then resumes the prefix. Both
