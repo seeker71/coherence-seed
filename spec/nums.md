@@ -1662,6 +1662,11 @@ it directly. Changing the definition gives a different key.
   During settlement, a leaf target keeps its ordinary call. Only an applied
   template can qualify for `nums.sure-call`. The compiler still resolves the
   expected kinds and settles every argument, including nested generic calls.
+  For a compound argument, settlement first reads the expected kind. That
+  lookup can observe a replacement of the index operation. A literal or a
+  local or parameter reference with one leaf index then passes through intact.
+  Other shapes still enter settlement, so an expression inside a malformed
+  reference gets the same treatment as before.
   A checked generic call keeps a first-call recipe until it selects its implementation.
   Only the selected recipe enters the shared retirement list. A proved call registers
   at creation because its first invocation can already omit checks. The selector verifies
