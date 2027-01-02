@@ -1503,6 +1503,18 @@ the recipe visible to the caller before specializing it. A replacement stays wit
 the walker. `ground/nums-compiled.ck` exercises a replacement and checks that native
 input validation observes a change to a held value.
 
+When a call supplies a literal recipe, the ARM64 compiler can use the recipe as
+the call's blueprint and gather it with the other callees. The literal must pass
+the checks for lowering arguments to local bindings without rewriting its body.
+The call still depends on both the operation and the recipe in the caller's view.
+A replacement visible there prevents specialization. An outside binding can
+intercept either one after installation. The guard keeps recipe handles from
+the lexical source. A closure produced by lifting has no stable source handle,
+so its temporary address stays out of the generated code. The guard loads a handle into
+a register when it exceeds the immediate field of the compare or indexed load.
+`ground/nums-compiled.ck` compares splitting instruction operands and resolving
+conditions before installation, in native code and after removal.
+
 On ARM64, pushed calls and yielding recipes reserve space for the return PC and continuation
 pointers. The compiler moves locals that overlap those slots above them and allocates temporary
 values after the locals. The frame must fit both. The argument mask still describes arguments.
@@ -1842,6 +1854,42 @@ above it. What a search keeps between answers lies in its frame for this reason:
 takes an answer runs beneath the definition that gave it. For a recipe asked for on its own,
 the emitter can use the baseline compiler's `base.build` when loaded. Its native code suspends
 after giving an answer and resumes when the caller asks for the next one.
+
+On AArch64, a named recipe can also reach a call through a literal cell such as
+`(held jit.encoder)`. When the register pass cannot write it and the unit writer is
+loaded, `compile` asks `form/reach.ck` for the same recipe values and method bodies
+that a kept unit would use. Only the requested entry is installed, and only when
+it starts at offset zero. The code checks the live target. A replacement outside the
+unit can return execution to the walker before any label writes take effect.
+`ground/nums-compiled.ck` compares both paths and interrupts the writer before retrying.
+
+The AArch64 compiler remembers two facts about each recipe body it inspects.
+`emit.guard-ops` gives `step` before it scans the body, then each other explicit operation
+once in first-use order. The ordinary `emit.ops` walk still includes repetitions.
+`base.has-dyn?` remembers whether the body contains a dynamic call, including
+a negative answer. These notes share the compiler's working cells and live for
+the session. They describe syntax only. Each guard check looks up the binding
+in its owner's scope again, and a dynamic call still reads its live receiver.
+
+On a cache miss the writer can use the register compiler to accelerate its own
+membership checks, decline scans and instruction packing. The sum of distinct
+operation guards per gathered recipe estimates how much work the unit will
+take. Small units stay on their existing paths. The optional pass requires
+an ordinary keyed AArch64 request with the normal entry checks. It leaves
+existing fast bindings in place. It detaches the helpers it installed on
+success, failure or fault. A cache hit skips this preparation.
+
+Repeated requests on the same path can reuse the last complete image for a name.
+After gathering the named calls, the compiler checks the saved stamp against the
+current rows, first live receiver, writer, host, process, binding and outside counts,
+and dispatch options. It then discovers the reachable values again and checks the
+full unit key. A hit skips register inference and emission. A miss leaves compilation
+to the ordinary register pass and its fallback. The image and its inputs share
+a content stamp. This checks consistency within the running program. The cache
+has the same trust boundary as the compiler's other cells. A changed target or
+guard policy requires a new image. Backtracking restores the previous entry.
+A partial unit, an interrupted writer and a request collecting constants or
+diagnostics leave the previous entry alone.
 
 **The leaf answers a number or a node, or declines.** It declines when an overflow or a division by zero is
 left at its end, when it was given fewer arguments than the recipe reads, and when the machine
