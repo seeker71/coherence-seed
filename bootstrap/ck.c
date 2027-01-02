@@ -2680,13 +2680,13 @@ static void kept_trimmed(void) {
   char path[PATH_MAX]; Status why; struct stat mark; unsigned due = 0; const char *dirs[] = { kept_at, kept_code[0], kept_code[1] };
   for (int i = 0; i < 3; i++) if (trim_path(path, dirs[i]) && !lstat(path, &mark) && S_ISDIR(mark.st_mode)) due |= 1u << i;
   if (!due || spent() || !rest_path || snprintf(path, sizeof path, "%sregion/trim.ck", home) >= (int)sizeof path || access(path, R_OK)) return;
-  Machine m = *W; hidden = nbind; top = OWN | PM; H seed = facts(), v = rest_load(), h = v ? rest_call(v, 2, &seed, 1) : 0;
+  Stood before = stood(); Machine m = *W; hidden = nbind; top = OWN | PM; H seed = facts(), v = rest_load(), h = v ? rest_call(v, 2, &seed, 1) : 0;
   H t = h ? file_records(path, 0, &why) : 0;
   if (t) run(t);
   t = t && W->outcome == 'n' && nd[W->v].comp && nd[W->v].n == 1 ? W->v : 0;
   for (int i = 0; t && i < 3; i++) if ((due & (1u << i)) && trim_path(path, dirs[i]) && !rmdir(path)) {
     H a[3] = { h, txt(dirs[i]), mki(kept_most[i]) }; if (!rest_call(t, 0, a, 3)) written_cache(dirs[i]); else if (!i) tallied(1); }
-  hidden = 0; top = ~COOL; m.ncode = W->ncode; m.ids = W->ids; *W = m;
+  restood(&before); hidden = 0; top = ~COOL; m.ncode = W->ncode; m.ids = W->ids; *W = m;
 }
 /* region/rest.ck checks the catalogue, layout and reads. Map its answer and replace the files with the spread start.
  * Return the number entered (0 for a miss, -1 without a cache). skip counts omitted optional files. */
@@ -2915,6 +2915,9 @@ static int64_t ledger_call(LedgerCall *c) {
   if (r.k) die("the leaf of the ledger did not run");
   return r.v;
 }
+static void fresh_profile(void) { fb->me.coded = fb->me.timed = 0; /* the program starts after the compiler claim */
+  for (uint32_t i = 0; i < nbind + nout; i++) { Binding *b = i < nbind ? &bd[i] : &out[i - nbind]; b->steps = b->under = b->delay = b->skip = 0; b->coded = b->uses = b->made = b->seen = b->ran = b->fell = 0; }
+}
 static void walked_begin(void) {                            /* the program begins: what the start's bindings have walked so far */
   int64_t v[4]; began_n = nbind; began_out = nout; if (!walked_rule(v) || !(began = malloc(((size_t)nbind + 1) * sizeof *began))) return;
   for (uint32_t i = 0; i < nbind; i++) began[i] = bd[i].fast ? UINT64_MAX : bd[i].steps;  /* Code attached during the run is absent from the saved start. */
@@ -2973,13 +2976,10 @@ static int command(int argc, char **argv) {
   char entered[PATH_MAX] = "";                              /* the start: the image seed-run opens, or the files before the program */
   int start = numeric_io ? 2 : 3, starts = numeric_io ? 1 : argc > 3 && (!strcmp(cmd, "run") || !strcmp(cmd, "text")) ? argc - 3 : 0;
   int skip = 0, keyed = image_enter(&starts, &argv, start, entered, &skip), warm = keyed > 0 ? keyed : 0;   /* warm: how many of the start's files it stands for */
+  optional = 0; fb->me.entering = fb->me.trodden; fb->me.entered = (uint32_t)warm; keyed = keyed >= 0;
   if (starts) argc = start + starts;                          /* the start as region/rest.ck spread it */
   if (skip) { for (int i = start; i + skip < argc; i++) argv[i] = argv[i + skip]; argc -= skip; starts -= skip; }   /* the start without its optional first files */
-  optional = 0; fb->me.entering = fb->me.trodden;
-  for (uint32_t i = 0; warm && i < nbind + nout; i++) { Binding *b = i < nbind ? &bd[i] : &out[i - nbind]; b->steps = b->under = 0; b->delay = b->skip = 0; b->coded = b->uses = b->made = b->seen = b->ran = b->fell = 0; }   /* a run's costs are its own, not its start's */
-  if (warm) fb->me.coded = fb->me.timed = 0;
-  keyed = keyed >= 0; fb->me.entered = (uint32_t)warm;        /* the region says whether this run entered an image: how many of the start's files it stood for */
-  if (!warm) { sow(1); } fulls();
+  if (warm) fresh_profile(); else sow(1); fulls();
   if (numeric_io) return execute_image(argv[2], warm, keyed, argv + start);
   if (argc >= 3 && (!strcmp(cmd, "run") || !strcmp(cmd, "text"))) {
     char saved[PATH_MAX] = ""; reading = 1; after_seen = in_cell(E(AFTER));               /* a start saves the longest part of it at rest, the part it entered with */
@@ -2991,7 +2991,7 @@ static int command(int argc, char **argv) {
     fb->me.deciding = fb->me.trodden - edge; edge = fb->me.trodden;
     reading = 0; if (keyed && image_save(starts, argv + 3, warm ? entered : 0, saved)) { fb->me.imaged++; snprintf(start_image, sizeof start_image, "%s", saved); }
     LedgerCall cost = { .op = 4, .fresh = fb->me.claimed && code_written && !again, .ns = (host.clock(1) - t0) * again, .sum = (int64_t)per }; if (cost.fresh | cost.ns | cost.sum) ledger_call(&cost);   /* what saving the start again and compiling a recipe took of this process on the processor, kept by that start */
-    fb->me.saving = fb->me.trodden - edge; edge = fb->me.trodden;
+    fb->me.saving = fb->me.trodden - edge; edge = fb->me.trodden; if (fb->me.claimed) fresh_profile();
     if (!reborn()) { say("not bound: ", "after"); return 1; }
     fb->me.resuming = fb->me.trodden - edge; fb->me.unbound = nobody.steps; walked_begin();
     fb->me.started = 1; hand_e = catalogue(HANDS); H end = txt("walked.end"), hands = hand_e ? in_cell(hand_e) : 0; /* code and its reference share the growth interval */

@@ -804,8 +804,8 @@ socket deadlines continue to use the host monotonic clock. So
 `make ask Q='region("/ck.name") saved("walked-share")'` answers the walked steps, the uses, the uses
 code answered and declined, the two times, and `trodden`, every step the process walked; `saved("walked")` the
 same for each binding by its walked steps. What a start walks, the compiling done in it among it, is not in the sums
-over the bindings, which a run that enters an image begins at 0; `trodden` holds it, and what a fail put back,
-and the printing of the answer. It is the walker's own count, a word of the process's own like the times.
+over the bindings, which a warm run resets after any compiler claim; `trodden` holds it, and what a fail put back,
+and the printing of the answer. Trimming the cache releases its private bindings before reporting. It is the walker's own count, a word of the process's own like the times.
 The walked ledger opens for reading and writing with creation and without truncation. Writers lock
 the same file before reading and hold the lock through the update. The ledger leaf reports a failed
 lock, read, seek, write or close to its caller.
