@@ -114,6 +114,14 @@ qwen-stop:
 	@set -eu; d="$$QWEN_DIR"; test -s "$$d/default"; for m in qwen38-q4 qwen38-q8 ds4flash ds41flash; do \
 	  if test -p "$$d/$$m.in"; then rm -f "$$d/$$m.ready"; printf 000000000000 9<>"$$d/$$m.in" >&9; fi; done
 
+# The chat framing (qwen/framing.ck) is the one the weights' own template writes, and only greedy requests pass (qwen/greedy.ck).
+# It reads the vocabulary and the template of the checkpoint and runs no inference, so it needs no server and no free GPU.
+.PHONY: qwen-check
+qwen-check: ck
+	@set -eu; umask 077; d=.ck-qwen; mkdir -p $$d; printf %s "$$QWEN_MODELS/Qwen3.8-27B-Q4_K_M.gguf" >$$d/framing.path; \
+	  $(QWEN_CK) ground/qwen-framing.ck 3<$$d/framing.path </dev/null >$$d/framing.found || \
+	    { sed 's/^[a-z]* //' $$d/framing.found | ./ck text lens/show-canonical.ck lens/all.ck >&2; exit 1; }; cat $$d/framing.found; echo
+
 .PHONY: lora-verify
 lora-verify: qwen-build
 	@set -eu; umask 077; tmp=$$(mktemp -d .ck-qwen/verify.XXXXXXXX); trap 'rm -rf "$$tmp"' EXIT; \
