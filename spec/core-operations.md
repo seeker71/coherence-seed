@@ -1871,6 +1871,14 @@ a negative answer. These notes share the compiler's working cells and live for
 the session. They describe syntax only. Each guard check looks up the binding
 in its owner's scope again, and a dynamic call still reads its live receiver.
 
+On a cache miss the writer can use the register compiler to accelerate its own
+membership checks, decline scans and instruction packing. The sum of distinct
+operation guards per gathered recipe estimates how much work the unit will
+take. Small units stay on their existing paths. The optional pass requires
+an ordinary keyed AArch64 request with the normal entry checks. It leaves
+existing fast bindings in place. It detaches the helpers it installed on
+success, failure or fault. A cache hit skips this preparation.
+
 Repeated requests on the same path can reuse the last complete image for a name.
 After gathering the named calls, the compiler checks the saved stamp against the
 current rows, first live receiver, writer, host, process, binding and outside counts,
