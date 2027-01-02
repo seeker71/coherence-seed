@@ -1486,13 +1486,11 @@ the replaced operation. Internal calls share the decision. After removal, rollba
 the next unit entry checks the remaining interceptors before resuming compiled execution.
 This guard is conservative across units.
 
-An explicitly prepared unit can return a cached value without compiling its initializer.
-For a choice that returns a truthy argument unchanged and otherwise writes a cell with
-`note`, the JIT emits an internal `emit.deopt` exit on the write branch. A miss declines
-to the original recipe, so initialization still runs under its normal bindings and the
-next call tests the current value again. The optimization applies to prepared units on
-both processors. The compiler's own recipes are compiled without that exit, whichever program asks
-for them: they fill such cells all the time they work, and one exit hands a whole unit to the walker.
+Prepared units compile both arms of a first choice whose first arm needs a call. A failed
+test tries the alternative inside the unit. A cell initializer also keeps both arms, so
+a miss runs its write under the same journal as the read. A hit skips the initializer.
+A dynamic `step` and a change of binding scope through `outside` leave the unit only
+when reached. A quoted step that folds to an integer stays inside the unit.
 What `emit.lets` and `emit.deopt` held before a unit is made stands again after it, so the roots a
 program finds and the name its unit is kept under are the same whether the compiler was made or found.
 The chooser can look while a program compiles something of its own. It then lays out the notes
