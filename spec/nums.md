@@ -2220,6 +2220,21 @@ and actual answers. `make check-full` requires complete agreement for the genera
 
 ### Execution of a search declaration
 
+Bulk proof passes can prepare the current search bindings once. After loading
+the session libraries, step `nums/prepare-search.ck` and evaluate
+`(outcome (step (nums.prepare-search work)))` with the expected number of
+declarations. The plan skips small batches and other targets. On AArch64 it
+compiles the missing workers together. The answer names each installation or
+decline. A decline leaves the Form recipe in use. The outcome releases temporary
+compiler bindings. Installed code belongs to the binding and survives rollback,
+so prepare again after replacing the search library. Ordinary package loads
+need no preparation.
+
+`nums.declare-prefix` writes new and unchanged declarations in order. It stops
+before the first replacement. The loader withdraws obsolete methods and retires
+affected proofs before writing the new shape, then resumes the prefix. Both
+paths use the same reversible declaration cells.
+
 A package has the blueprint `(b.instance b.package r.search)`. Each `r.type` associates
 a resolved identity with its declaration. Loading declares the whole package before
 installing methods, so one declaration can refer to another by id. `nums.load-search` takes
