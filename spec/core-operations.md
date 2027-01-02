@@ -1876,6 +1876,14 @@ tests of the lowered body, including repetitions and empty results. Each
 round still asks which arguments the current callees want as integers and
 excludes those used as tests. Changing the lowered body changes the key.
 
+To decide whether a body can give several answers, `emit.body-many?` keeps
+the last result for that lowered body. It checks the current function's
+position, the ordered names and multiple-answer flags of the functions,
+and whether dynamic calls can push answers. Changes to integer arguments
+alone leave that decision intact. One round shares the ordered list with
+its rows through a temporary hold. `emit.many?` still walks the body when
+any of those inputs changes.
+
 On a closed unit miss the writer can use the register compiler for its own
 membership checks, decline scans and instruction packing. `form.pass-plan`
 uses the recipe rows gathered for the unit key, including live dependencies.
