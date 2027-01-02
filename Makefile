@@ -50,11 +50,9 @@ IMAGES = "$$(image_dir=$$(mktemp -d "$(IMAGE_ROOT)/.ck-images.XXXXXX") && CDPATH
 # A running check can remove its private tree while another caller enumerates source.
 FIND_NODES = find . \( -path './.*' -o -path ./scratchpad \) -prune -o -name '*.ck'
 # A start saves its images in the user's cache unless CK_IMAGES says where, and what make runs shares that folder with every
-# checkout and with ./ck run directly; a check that must start cold makes a folder of its own ($(IMAGES)). The folder is held to
-# 256 MB (region/save.ck's `most`, or CK_IMAGES_BYTES) and a sixteenth of the free disk, removing the image used longest ago: one
-# content's add start, codec starts and lens starts are 49 MB, so at 64 MB a second checkout at another content pushed every image of
-# the first out and each start in turn ran cold (10.9 G instructions for the add start), while three contents in turn, 148 MB, stayed
-# warm (86 to 170 M); 256 MB holds five, and a checkout's own stale images, and those whose maker no longer holds them, are replaced.
+# checkout and with ./ck run directly. The default keeps 256 MiB for peers and up to 256 MiB for the largest image.
+# CK_IMAGES_BYTES sets a total instead. Both policies trim least recently used images against a sixteenth of free disk.
+# A check that must start cold makes a folder of its own ($(IMAGES)).
 # Builds inherit the caller's scheduling class. On Darwin, CK_APPLICATION=1 requests interactive priority for a booted walker.
 # A run with no image of its start compiles the walker's leaves and the digest again before it walks, about a second of a core, and saves
 # the start at rest. The full run makes that image once, in $(START_IMAGES), where it stays until the compiler or the seed changes, and

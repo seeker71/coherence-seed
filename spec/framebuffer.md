@@ -171,10 +171,11 @@ function of what was read, and is saved once; every later start with the same na
   and removes the images used longest ago, never the one just saved nor one another kept image is
   saved over, and only what it wrote: a
   name of hex digits and `.image` or a witness's `.seen`, a regular file by `lstat`, this user's, beginning
-  with an image signature (`CKREST3\n` or `CKREST1\n`) or a witness signature (`CKREST2\n`) matching the file name. A witness older than ten seconds whose image is missing is removed. A builder's temporary file of that name older than ten seconds goes too. They are
-  removed until they hold
-  no more than 256 MB (`CK_IMAGES_BYTES`, in decimal digits, sets another; anything else is not
-  read) and a sixteenth of the disk's free space.
+  with an image signature (`CKREST3\n` or `CKREST1\n`) or a witness signature (`CKREST2\n`) matching the file name. A witness older than ten seconds whose image is missing is removed. A builder's temporary file of that name older than ten seconds goes too.
+  The default leaves 256 MiB for other starts alongside the largest image, counting at most
+  256 MiB of that image as extra space. This lets workers with different starts share a cache.
+  A decimal `CK_IMAGES_BYTES` sets the total instead. Both limits are capped at a sixteenth of free
+  disk. The writer never removes the image it just published, even if that alone exceeds the cap.
   An image's last use is its modified time: a save sets it, and an entry sets it again on the
   image and on the witness the entry read, so a look at an image that did not enter it is no use.
 - **The image** is a head, its extents, the region's pages that hold anything, each at its place,
