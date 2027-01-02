@@ -1871,6 +1871,11 @@ remembers whether the body contains a dynamic call, including a negative
 answer. These working cells describe syntax. Each guard still checks the
 binding in its owner's scope and each dynamic call reads its live receiver.
 
+For `leaf`, the AArch64 register pass checks the node handle before
+reading the composite flag. It selects the seeded yes or no handle,
+keeping the result usable as a node or a branch condition. The slow
+path asks the operation through the same read fallback as `blueprint`.
+
 The baseline writer keeps a function's word lists in `base.fragments`.
 A relocation flag places the two address instructions after the first list.
 Sizes include that pair. Decline checks see every list in order, and the
